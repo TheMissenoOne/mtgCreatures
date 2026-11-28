@@ -808,3 +808,27 @@ MECHANICS = {
     "skip_stat": ("this creature enters with N +N/+N counters on it | this creature enters with two +N/+N counters on it | if this creature was kicked, it enters with two +N/+N counters on it | this creature's power and toughness are each equal to the number of creatures you control | this creature's power is equal to the number of cards in your hand | this creature enters with two -N/-N counters on it | backup N | modular N | ravenous | devour N | tribute N | soulbond", None),
     "skip_kw": ("flying, vigilance | flying, haste | flying, trample | first strike | flying, lifelink | trample, haste | reach, trample | deathtouch, lifelink | defender, flying | vigilance, trample | flying, first strike | first strike, haste | flying, deathtouch | reach, vigilance | vigilance, haste | vigilance | defender | deathtouch | lifelink", None),
 }
+
+
+# ==========================================================
+# SET / PLANE MECHANICS (backend/set_mechanics.py) merged into MECHANICS
+# ==========================================================
+from set_mechanics import SET_MECHANICS  # noqa: E402
+
+MECHANICS.update(SET_MECHANICS)
+
+
+def _drop_example(key, *phrases):
+    """Remove example phrases that now belong to a set mechanic, so they don't compete."""
+    ex, spec = MECHANICS[key][:2]
+    kept = [e for e in ex.split(" | ") if not any(p in e for p in phrases)]
+    MECHANICS[key] = (" | ".join(kept), spec)
+
+
+_drop_example("skip_meta", "start your engines", "you get {E}{E}", "proliferate", "saddle N", "daybound", "nightbound")
+_drop_example("tokens", "fabricate N", "mobilize N")
+_drop_example("monstrosity", "bolster N")
+_drop_example("scry", "it explores")
+_drop_example("spell_surge", "landfall")
+_drop_example("skip_cost_kw", "plot {M}{M}", "offspring {M}")
+_drop_example("conditional_pump", "threshold")
