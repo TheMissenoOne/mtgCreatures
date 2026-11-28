@@ -22,19 +22,12 @@ const HTML = `<style>
     z-index: 0;
     margin-left: 2px;
     margin-right: 2px;
-    -webkit-columns: 400px;
-       -moz-columns: 400px;
-            columns: 400px;
-    -webkit-column-gap: 40px;
-       -moz-column-gap: 40px;
-            column-gap: 40px;
-    -webkit-column-fill: auto;
-       -moz-column-fill: auto;
-            column-fill: auto;
+    columns: 360px;
+    column-gap: 36px;
+    column-fill: balance;
+    column-rule: 1px solid #e3d2ae;
   }
-  :host([data-two-column]) #content-wrap {
-    max-width: 860px;
-  }
+  ::slotted(property-block), ::slotted(property-line), ::slotted(.tactics) { break-inside: avoid; }
   ::slotted(h2), ::slotted(h3) {
     font-family: Georgia, 'Times New Roman', serif;
     border-bottom: 1px solid #7A200D;

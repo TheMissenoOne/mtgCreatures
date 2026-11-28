@@ -21,6 +21,7 @@ SOURCE = ROOT / "data" / "source"
 sys.path.insert(0, str(ROOT / "backend"))
 
 from config import CHALLENGE_RATINGS, COLOR_TRAITS, CR_LADDER, get_trait_budget  # noqa: E402
+from stats_calculator import DAMAGE_PER_ROUND, DPR_SLACK, attack_damage  # noqa: E402
 from creature_converter import MonsterProcessor, CardConverter  # noqa: E402
 
 ABILITIES = ("STR", "DEX", "CON", "INT", "WIS", "CHA")
@@ -130,6 +131,12 @@ def check_records(cards, out, aggregate=True):
             assert int(avg) == want, f"{who}: {avg} ({n}d{sides} {sign}{bonus}) should average {want}"
         assert not re.search(r"\d+d\d+\s*[+\-−]\s*\d+\s*[+\-−]\s*\d", text), f"{who}: chained dice bonus"
         assert not re.search(r"\d+d\d+[+\-−]\d", text), f"{who}: unspaced dice bonus"
+
+        # 3b. Damage per round stays near the DMG table for the CR
+        per_round, single = attack_damage(r["Actions"])
+        limit = DAMAGE_PER_ROUND[cr] * DPR_SLACK + 3
+        assert per_round <= limit and single <= limit, \
+            f"{who}: CR {cr} deals {per_round:.0f}/round (biggest hit {single:.0f}), DMG ~{DAMAGE_PER_ROUND[cr]}"
 
         # 4. DC
         assert row["DC"] <= r["DC"] <= row["DC"] + 2, f"{who}: DC {r['DC']} at CR {cr}"

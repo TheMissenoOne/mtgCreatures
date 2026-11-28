@@ -15,8 +15,16 @@ const HTML = `<style>
   ::slotted(:not(:first-child)) {
     font-weight: normal;
     font-style: italic;
-    font-size: 12px;
+    font-size: 13px;
     margin: 0;
+  }
+  ::slotted(:nth-child(3)) {
+    font-style: normal;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.65;
+    margin-top: 0.15em;
   }
 </style>
 <slot></slot>`;
