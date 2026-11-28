@@ -415,6 +415,37 @@ def cmd_merge(args):
     return 0
 
 
+LOCAL_URL = "http://127.0.0.1:8080/v1/chat/completions"  # llama.cpp llama-server
+
+
+def cmd_local(args):
+    """Flavor todo cards with a local OpenAI-compatible server (llama.cpp); saves every 25 cards."""
+    reqs = todo(None, args.limit)
+    cards = _load(CARDS_FILE, {})
+    ok = bad = 0
+    for n, (oid, q) in enumerate(reqs.items(), 1):
+        body = {"model": "local", "temperature": 0.7, "max_tokens": 3000,
+                "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user_message(q)}],
+                "response_format": {"type": "json_schema", "json_schema": {"name": "flavor", "schema": SCHEMA}},
+                "chat_template_kwargs": {"enable_thinking": False}}
+        req = urllib.request.Request(args.url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=900) as r:
+                data = json.loads(json.load(r)["choices"][0]["message"]["content"])
+        except Exception as exc:  # server hiccup or invalid JSON: skip the card, it stays todo
+            print("FAIL %s: %s" % (oid, exc))
+            continue
+        entry, rejects = accept(q["blocks"], data)
+        bad += len(rejects)
+        if entry:
+            cards[oid] = {**entry, "h": q["h"], "by": "local"}
+            ok += 1
+        if n % 25 == 0 or n == len(reqs):
+            _save(CARDS_FILE, cards)
+            print("local: %d/%d cards, accepted %d, rejected blocks %d" % (n, len(reqs), ok, bad), flush=True)
+    return 0
+
+
 # ---------------------------------------------------------------- lore
 
 def _clean_lore(text):
@@ -643,6 +674,10 @@ def main(argv=None):
     p.add_argument("--batch-size", type=int, default=20)
     p.set_defaults(fn=cmd_extract)
     sub.add_parser("merge", help="validate subagent output into the cache").set_defaults(fn=cmd_merge)
+    p = sub.add_parser("local", help="flavor todo cards with a local llama.cpp server")
+    p.add_argument("--limit", type=int)
+    p.add_argument("--url", default=LOCAL_URL)
+    p.set_defaults(fn=cmd_local)
     sub.add_parser("check").set_defaults(fn=cmd_check)
     args = ap.parse_args(argv)
     return args.fn(args)

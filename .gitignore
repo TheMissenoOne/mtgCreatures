@@ -76,3 +76,4 @@ data/flavor/batches/
 data/flavor/out/
 data/flavor/card_batches/
 data/flavor/card_out/
+.claude/
