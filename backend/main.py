@@ -53,6 +53,9 @@ INDEX = SITE_DATA / "index.json"
 UA = "mtgCreatures-build/1.0"
 SCRYFALL_BULK = "https://api.scryfall.com/bulk-data"
 BULK_MAX_AGE = 7 * 86400
+# Universes Beyond originals (first printing in a UB product); classic cards reprinted in UB sets stay.
+UB_QUERY = "https://api.scryfall.com/cards/search?q=is%3Aub+t%3Acreature+not%3Areprint&unique=cards"
+UB_CACHE = ROOT / "data" / "cache" / "ub_oracle_ids.json"
 WIKI_API = "https://mtg.wiki/api.php"
 WIKI_PAGE = "https://mtg.wiki/page/"
 
@@ -344,14 +347,38 @@ def write_site(records: dict) -> None:
     print(f"index: {INDEX.stat().st_size} bytes")
 
 
+def ub_oracle_ids() -> set:
+    """Oracle ids of Universes Beyond creature originals, from Scryfall search; cached like the bulk file."""
+    if UB_CACHE.exists() and time.time() - UB_CACHE.stat().st_mtime < BULK_MAX_AGE:
+        return set(load_json(UB_CACHE))
+    ids, url = set(), UB_QUERY
+    try:
+        while url:
+            with _open_url(url) as r:
+                page = json.load(r)
+            ids.update(c["oracle_id"] for c in page["data"] if c.get("oracle_id"))
+            url = page.get("next_page") if page.get("has_more") else None
+            time.sleep(0.1)  # Scryfall asks for 50-100 ms between requests
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as exc:
+        if UB_CACHE.exists():
+            logger.warning("UB lookup failed (%s); using stale cache", exc)
+            return set(load_json(UB_CACHE))
+        raise
+    write_json(sorted(ids), UB_CACHE, indent=0)
+    return ids
+
+
 def build(src: Path, force: bool, report_types: bool, report_matches: int = 0) -> int:
     stage_cards(src, force)
+    ub = ub_oracle_ids()
     base = MonsterProcessor().process_monsters(load_base_creatures())
     if not base:
         logger.error("No base creatures processed. Aborting.")
         return 1
     converter = CardConverter(base)
-    converted = converter.convert_cards(list(read_staged()))
+    staged = [c for c in read_staged() if c.get("oracle_id") not in ub]
+    logger.info("Excluded %d Universes Beyond cards", len(ub))
+    converted = converter.convert_cards(staged)
     pages = load_json(WIKI_CACHE) if WIKI_CACHE.exists() else {}
     planes = load_json(PLANES) if PLANES.exists() else {}
     records, preflavor = {}, {}
