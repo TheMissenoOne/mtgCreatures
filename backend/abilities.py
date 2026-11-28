@@ -86,7 +86,7 @@ def build_library(base_creatures: Dict[str, Any]) -> List[Dict[str, Any]]:
 def mechanic_entries() -> tuple:
     """(entries, example texts, owner entry index per example) from config.MECHANICS."""
     entries, texts, owner = [], [], []
-    for key, (examples, spec) in MECHANICS.items():
+    for key, (examples, spec, *_) in MECHANICS.items():
         if spec is None:
             e = {"title": key, "html": "", "cost": 0, "field": "", "source": "skip", "base_cr": None, "text": ""}
         elif isinstance(spec, str):
@@ -99,6 +99,11 @@ def mechanic_entries() -> tuple:
             texts.append(mtg_norm(ex))
             owner.append(len(entries) - 1)
     return entries, texts, np.array(owner)
+
+
+def mechanic_keywords() -> Dict[str, int]:
+    """{Scryfall keyword: position in the mechanic_entries() list} from the `kw` meta of MECHANICS."""
+    return {kw: i for i, (examples, spec, *meta) in enumerate(MECHANICS.values()) for kw in (meta[0]["kw"] if meta else [])}
 
 
 def ability_lines(card: Dict[str, Any]) -> List[str]:
@@ -123,6 +128,7 @@ class AbilityIndex:
         # Curated entries sit after the base library; lib_vecs (the fallback) covers only the base part.
         entries, texts, self.mech_owner = mechanic_entries()
         self.mech_base = len(self.lib)
+        self.kw_index = {kw: self.mech_base + i for kw, i in mechanic_keywords().items()}
         self.lib += entries
         self.mech_vecs = embed(texts)
         self.desc_vecs = embed(list(DESCRIPTORS.values()))
@@ -146,6 +152,9 @@ class AbilityIndex:
         monster library only as fallback.
         """
         best: Dict[int, tuple] = {}
+        for kw in card.get("keywords") or []:  # exact Scryfall keyword of a set mechanic: certain
+            if kw in self.kw_index:
+                best[self.kw_index[kw]] = (kw, self.kw_index[kw], 1.0)
         for line in ability_lines(card):
             i, score = self.mechanic(line)
             if score >= MECH_THRESHOLD:

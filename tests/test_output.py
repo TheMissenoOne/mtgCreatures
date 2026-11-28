@@ -369,7 +369,7 @@ MECH_LABELS = [  # (oracle line, expected curated block title; None = no ability
 ("When this creature enters, exile target creature an opponent controls with greater power.","Banishing Gaze (Recharge 6)"),
 ("Whenever this creature attacks, sacrifice a creature or land, then draw a card.",None),
 ("Whenever this creature attacks or blocks, create a Food token.","Provisions"),
-("Metalcraft \u2014 This creature gets +1/+0 as long as you control three or more artifacts.","Bloodied Fury"),
+("Metalcraft \u2014 This creature gets +1/+0 as long as you control three or more artifacts.","Alloy Plating"),
 ("{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.","Surge of Strength"),
 ]
 
@@ -388,6 +388,59 @@ def check_mechanics():
         got = entry["title"] if score >= abilities.MECH_THRESHOLD and entry["source"] != "skip" else None
         right += got == want
     assert right >= MECH_FLOOR, f"mechanic dictionary: {right}/{len(MECH_LABELS)} labelled lines right"
+
+
+SET_LABELS = [  # real set-mechanic oracle lines (card name noted) -> expected curated block
+
+("Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on it.", "Heroic Resolve"),
+("Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.", "Tremor Strike"),
+("Magecraft — Whenever you cast or copy an instant or sorcery spell, put a +1/+1 counter on target creature you control.", "Arcane Resonance"),
+("Constellation — Whenever an enchantment you control enters, put a +1/+1 counter on target creature.", "Starlit Boon"),
+("Enrage — Whenever this creature is dealt damage, exile target creature an opponent controls until this creature leaves the battlefield.", "Wild Fury"),
+("Boast — {4}{R}: Create a 5/5 red Dragon creature token with flying.", "Battle Boast"),
+("Delirium — This creature gets +1/+1 and has menace as long as there are four or more card types among cards in your graveyard.", "Fevered Mind"),
+("Morbid — This creature enters with four +1/+1 counters on it if a creature died this turn.", "Fed by Death"),
+("Eerie — Whenever an enchantment you control enters and whenever you fully unlock a Room, put a +1/+1 counter on target creature.", "Unnerving Chill"),
+("Threshold — This creature gets +7/+7 as long as there are seven or more cards in your graveyard.", "Gathered Dead"),
+("Exhaust — {2}{R}: Put a +1/+1 counter on this creature. It gains double strike until end of turn.", "Overdrive"),
+("Corrupted — When this creature enters, if an opponent has three or more poison counters, destroy target creature or planeswalker an opponent controls.", "Corrupted Strike"),
+("Raid — When this creature enters, if you attacked this turn, you may return target creature to its owner's hand.", "Raider's Boon"),
+("Alliance — Whenever another creature you control enters, this creature gains deathtouch until end of turn.", "Alliance Bond"),
+("Channel — {3}{R}, Discard this card: It deals 4 damage to target creature.", "Spirit Channel (Recharge 6)"),
+("Mobilize 1", "War Party"),
+("Afflict 4", "Afflicting Aura"),
+("When this creature enters, it connives.", "Shady Deal"),
+("Whenever this creature attacks, manifest dread.", "Hidden Horror"),
+("Outlast {1}{B}", "Steady Growth"),
+("Inspired — Whenever this creature becomes untapped, each opponent loses 1 life. You gain life equal to the life lost this way.", "Renewed Vigor"),
+("Metalcraft — This creature gets +1/+0 as long as you control three or more artifacts.", "Alloy Plating"),
+("Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, creatures you control get +1/+0 until end of turn.", "Coven Bond"),
+("Fabricate 2", "Tinker's Choice"),
+("Soulshift 4", "Soul Passage"),
+("Start your engines!", "Building Speed"),
+("Offspring {2}", "Little One"),
+]
+
+SET_FLOOR = 25  # of len(SET_LABELS); all 27 right when tuned
+
+
+def check_set_mechanics():
+    """Set/plane mechanics: labelled real lines, the exact Scryfall keyword path, and plane notes."""
+    import abilities
+    import card_flavor
+    index = CardConverter(MonsterProcessor().process_monsters(load_base_list())).abilities
+    right = 0
+    for line, want in SET_LABELS:
+        i, score = index.mechanic(line)
+        entry = index.lib[i]
+        right += (entry["title"] if score >= abilities.MECH_THRESHOLD and entry["source"] != "skip" else None) == want
+    assert right >= SET_FLOOR, f"set mechanics: {right}/{len(SET_LABELS)} labelled lines right"
+    # one-word lines (Exalted, Heroic) are dropped by ability_lines; the keyword field catches them at score 1.0
+    for kw, want in (("Exalted", "Lone Champion"), ("Landfall", "Tremor Strike"), ("Valiant", "Heroic Resolve")):
+        card = {"name": "Kw Test", "oracle_text": kw, "keywords": [kw]}
+        hits = [(index.lib[i]["title"], s) for _, i, s in index.retrieve(card)]
+        assert hits and hits[0] == (want, 1.0), (kw, hits)
+    assert card_flavor.mech_notes([{"title": "Moonbound"}]) and "Innistrad" in card_flavor.mech_notes([{"title": "Moonbound"}])[0]
 
 
 def digest():
@@ -418,6 +471,7 @@ def test_output():
     check_probes()
     check_abilities()
     check_mechanics()
+    check_set_mechanics()
     check_determinism()
     return base, out, crs
 

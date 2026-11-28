@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flavor  # noqa: E402
+from config import MECHANICS  # noqa: E402
 
 ROOT = flavor.ROOT
 SHARDS = ROOT / "site" / "data" / "shards"
@@ -37,6 +38,7 @@ PAGES_FILE = ROOT / "data" / "wiki" / "pages.json"
 LORE_FILE = ROOT / "data" / "wiki" / "lore.json"
 PLANES_FILE = ROOT / "data" / "wiki" / "planes.json"
 PREFLAVOR = ROOT / "data" / "build" / "preflavor.json"
+KEYS_FILE = ROOT / "data" / "flavor" / "block_keys.json"  # legacy title-only blocks: {oid: {block id: block_key}}
 WIKI_API = "https://mtg.wiki/api.php"
 UA = "mtgCreatures-build/1.0"
 
@@ -126,6 +128,65 @@ def plane_for(rec, planes=None, lore=None):
     return (p["name"], lore.get(p["page"], "")) if p else ("", "")
 
 
+def block_key(b):
+    """Identity of one block: its id plus tokenized template. A cached block is valid while this still matches."""
+    return hashlib.sha1(("%s\0%s" % (b["id"], b["template"])).encode("utf-8")).hexdigest()[:10]
+
+
+_legacy = None
+
+
+def _legacy_keys():
+    global _legacy
+    if _legacy is None:
+        _legacy = _load(KEYS_FILE, {})
+    return _legacy
+
+
+def valid_blocks(oid, entry, blocks, h=None):
+    """-> {block id: cached block} still valid for the card's current *blocks*.
+
+    New entries carry `k` (block_key) per block. Legacy blocks: `src` must equal the template; title-only
+    ones are vouched for by block_keys.json, or by a matching whole-card hash *h* (old cache semantics).
+    """
+    whole = h is not None and entry.get("h") == h
+    out = {}
+    for b in blocks:
+        got = entry.get("blocks", {}).get(b["id"])
+        if not got:
+            continue
+        key = block_key(b)
+        if "k" in got:
+            ok = got["k"] == key
+        elif "src" in got:
+            ok = got["src"] == b["template"]
+        else:
+            ok = whole or _legacy_keys().get(oid, {}).get(b["id"]) == key
+        if ok:
+            out[b["id"]] = got
+    return out
+
+
+def is_done(oid, entry, blocks, h=None):
+    """No block lacks valid cached flavor and the card has tactics."""
+    return bool(entry) and "tactics" in entry and len(valid_blocks(oid, entry, blocks, h)) == len(blocks)
+
+
+_NOTES = None
+
+
+def mech_notes(blocks):
+    """'Mechanic (planes): how it shows there' for blocks that came from a set mechanic with a plane hint."""
+    global _NOTES
+    if _NOTES is None:
+        _NOTES = {}
+        for spec_entry in MECHANICS.values():
+            spec = spec_entry[1]
+            if len(spec_entry) > 2 and isinstance(spec, tuple):
+                _NOTES[spec[0].rstrip(".")] = "%s (%s): %s" % (spec[0], spec_entry[2]["planes"], spec_entry[2]["flavor"])
+    return [_NOTES[b["title"].rstrip(".")] for b in blocks if b["title"].rstrip(".") in _NOTES]
+
+
 def fingerprint(rec, blocks, lore, plane=("", "")):
     keys = [rec.get("name", ""), rec.get("type_line", ""), rec.get("oracle_text", ""), rec.get("flavor_text", ""),
             [(b["id"], b["template"]) for b in blocks], lore, list(plane)]
@@ -161,6 +222,8 @@ def accept(blocks, data, extra_terms=None):
                 got.update(src=b["template"], out=text)
         if got:
             entry["blocks"][b["id"]] = got
+    for b in blocks:  # every block the model saw is now answered, whether or not anything of it was kept
+        entry["blocks"].setdefault(b["id"], {})["k"] = block_key(b)
     tactics = data.get("tactics") if isinstance(data, dict) else None
     if isinstance(tactics, str) and tactics.strip():
         tactics = " ".join(tactics.split())
@@ -169,7 +232,9 @@ def accept(blocks, data, extra_terms=None):
             rejects.append("tactics: too long or contains numbers/markup")
         else:
             entry["tactics"] = tactics
-    return (entry if entry["blocks"] or "tactics" in entry else None), rejects
+    entry["tactics"] = entry.get("tactics", "")  # "" = answered, nothing usable: not a todo forever
+    kept = any(len(v) > 1 for v in entry["blocks"].values()) or entry["tactics"]
+    return (entry if kept else None), rejects
 
 
 _cards = None
@@ -210,11 +275,11 @@ def apply_card(rec):
         if not entry:
             return rec
         blocks = blocks_of(rec)
-        if entry.get("h") != fingerprint(rec, blocks, lore_for(rec, pages, lore), plane_for(rec, planes, lore)):
-            return rec
+        good = valid_blocks(rec["oracle_id"], entry, blocks,
+                            fingerprint(rec, blocks, lore_for(rec, pages, lore), plane_for(rec, planes, lore)))
         for prefix, field in (("T", "Traits"), ("A", "Actions")):
             if isinstance(rec.get(field), str):
-                rec[field] = _rewrite_field(rec[field], prefix, entry["blocks"])
+                rec[field] = _rewrite_field(rec[field], prefix, good)
         if entry.get("tactics"):
             rec["tactics"] = entry["tactics"]
     except Exception:
@@ -249,7 +314,7 @@ def build_requests(ids=None):
         blocks = blocks_of(rec)
         if blocks:
             text, plane = lore_for(rec, pages, lore), plane_for(rec, planes, lore)
-            reqs[oid] = {"rec": rec, "blocks": blocks, "lore": text, "plane": plane,
+            reqs[oid] = {"rec": rec, "blocks": blocks, "lore": text, "plane": plane, "notes": mech_notes(blocks),
                          "h": fingerprint(rec, blocks, text, plane)}
     return reqs
 
@@ -264,6 +329,8 @@ def user_message(q):
     if q["plane"][0]:
         lines.append("Plane: %s. MTG Wiki plane background (context only, paraphrase, never quote): %s"
                      % q["plane"])
+    if q.get("notes"):
+        lines.append("Plane mechanic notes: " + "; ".join(q["notes"]))
     lines.append("Blocks:\n" + json.dumps([{"id": b["id"], "title": b["title"], "template": b["template"],
                                             "rewrite": b["rewrite"]} for b in q["blocks"]], ensure_ascii=False))
     return "\n".join(lines)
@@ -279,8 +346,27 @@ def estimate(reqs):
 
 def todo(ids=None, limit=None):
     cards = _load(CARDS_FILE, {})
-    reqs = {o: q for o, q in build_requests(ids).items() if cards.get(o, {}).get("h") != q["h"]}
+    reqs = {o: q for o, q in build_requests(ids).items() if not is_done(o, cards.get(o), q["blocks"], q["h"])}
     return dict(list(reqs.items())[:limit]) if limit else reqs
+
+
+def cmd_migrate(args):
+    """One-time: vouch for legacy title-only blocks (no src, no k) of cards whose whole-card hash matches the
+    CURRENT build, into block_keys.json. Run it on a build made BEFORE a dictionary change; deterministic."""
+    cards, keys = _load(CARDS_FILE, {}), _load(KEYS_FILE, {})
+    n = 0
+    for oid, q in sorted(build_requests().items()):
+        e = cards.get(oid)
+        if not e or e.get("h") != q["h"]:
+            continue
+        for b in q["blocks"]:
+            got = e["blocks"].get(b["id"])
+            if got and "src" not in got and "k" not in got:
+                keys.setdefault(oid, {})[b["id"]] = block_key(b)
+                n += 1
+    _save(KEYS_FILE, keys)
+    print("block keys: %d new, %d cards in %s" % (n, len(keys), KEYS_FILE))
+    return 0
 
 
 def cmd_submit(args):
@@ -599,7 +685,8 @@ def self_test():
     bad_text = good.replace("and it knows", "knows")
     entry, rej = accept(blocks, {"blocks": [{"id": "T0", "title": "Hound 2", "text": bad_text},
                                             {"id": "A0", "title": "Rending Fangs", "text": ""}], "tactics": "Bites 3 times."}, terms)
-    assert len(rej) == 3 and set(entry["blocks"]) == {"A0"} and "tactics" not in entry, (entry, rej)
+    assert len(rej) == 3 and entry["blocks"]["T0"] == {"k": block_key(blocks[0])} and entry["blocks"]["A0"]["title"] \
+        and not entry["tactics"], (entry, rej)
     flavor_blocks = blocks_of({"Actions": rec["Actions"].replace("7 (2d6) piercing damage.", "7 (2d6) piercing damage "
                                "and the target is knocked prone unless it is large or larger in size.")})
     a = flavor_blocks[0]
@@ -616,7 +703,27 @@ def self_test():
         got = apply_card(dict(rec))
         assert "<h4>Hound Nose.</h4><p>%s</p>" % good in got["Traits"] and "<h4>Rending Fangs.</h4>" in got["Actions"], got
         assert got["tactics"] and "+4 to hit" in got["Actions"] and got["Actions"].count("<p>") == 1, got
-        assert apply_card({**rec, "oracle_text": "Flying"}).get("tactics") is None, "stale hash applied"
+        # per block: a changed template drops only that block's flavor; the rest of the card keeps it
+        moved = {**rec, "Traits": rec["Traits"].replace("smell", "scent")}
+        part = apply_card(dict(moved))
+        assert "Hound Nose" not in part["Traits"] and "<h4>Rending Fangs.</h4>" in part["Actions"] and part["tactics"], part
+        assert is_done("oid", entry, blocks, "x") and not is_done("oid", entry, blocks_of(moved), "x"), "is_done"
+        assert not is_done("oid", {k: v for k, v in entry.items() if k != "tactics"}, blocks, "x"), "no tactics must be todo"
+        # legacy entries (no k): src guards prose blocks, title-only blocks need the whole-card hash or a block_keys.json entry
+        legacy = {"blocks": {"T0": {"title": "Hound Nose", "src": blocks[0]["template"], "out": good}, "A0": {"title": "Rending Fangs"}},
+                  "tactics": "t", "h": "stale"}
+        assert set(valid_blocks("oid", legacy, blocks, "now")) == {"T0"}, "legacy title-only block kept without proof"
+        assert set(valid_blocks("oid", {**legacy, "h": "now"}, blocks, "now")) == {"T0", "A0"}
+        global _legacy
+        _legacy = {"oid": {"A0": block_key(blocks[1])}}
+        assert set(valid_blocks("oid", legacy, blocks, "now")) == {"T0", "A0"}, "block_keys.json ignored"
+        changed = blocks_of({**rec, "Actions": rec["Actions"].replace("piercing damage.", "piercing damage and the target is knocked prone.")})
+        assert set(valid_blocks("oid", legacy, changed, "now")) == {"T0"}
+        _legacy = {}
+        assert mech_notes([{"title": "Heroic Resolve"}, {"title": "Bite"}]) == [
+            "Heroic Resolve (Theros, Bloomburrow): a mortal hero emboldened by the gods' favor"]
+        assert "Plane mechanic notes: Heroic Resolve" in user_message(
+            {"rec": rec, "lore": "", "plane": ("", ""), "blocks": blocks, "notes": mech_notes([{"title": "Heroic Resolve"}])})
         assert fingerprint(rec, blocks, "lore") != entry["h"], "lore not in cache key"
         assert fingerprint(rec, blocks, "", ("Theros", "x")) != entry["h"], "plane not in cache key"
         assert plane_for({"set": "ths"}, {"ths": {"name": "Theros", "page": "Theros (plane)"}}, {"Theros (plane)": "t"}) == ("Theros", "t")
@@ -668,6 +775,7 @@ def main(argv=None):
     p.add_argument("--yes", action="store_true")
     p.set_defaults(fn=cmd_submit)
     sub.add_parser("collect").set_defaults(fn=cmd_collect)
+    sub.add_parser("migrate", help="one-time: write block_keys.json for legacy title-only blocks").set_defaults(fn=cmd_migrate)
     p = sub.add_parser("extract", help="write batch files for Claude Code subagents")
     p.add_argument("--limit", type=int)
     p.add_argument("--ids", nargs="*")
