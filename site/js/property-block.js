@@ -7,7 +7,7 @@ const HTML = `<style>
     line-height: 1.5;
     display: block;
   }
-  ::slotted(h4) { margin: 0; display: inline; font-weight: normal; font-style: italic; }
+  ::slotted(h4) { margin: 0 0.35em 0 0; display: inline; font-weight: bold; font-style: italic; font-size: inherit; }
   ::slotted(p:first-of-type) { display: inline; text-indent: 0; }
   ::slotted(p) { text-indent: 1em; margin: 0; }
 </style>

@@ -21,6 +21,8 @@ from stats_calculator import (
     StatBlockCalculator,
     apply_trait_adjustments,
     defensive_stats,
+    DAMAGE_PER_ROUND,
+    cap_attack_damage,
     dice_expression,
     get_cr_from_challenge,
     parse_armor_class,
@@ -409,7 +411,7 @@ class CardConverter:
         )
 
         self._calculate_abilities(creature, float(Fraction(cr_key)), types, card)
-        self._merge_type_attributes(creature, primary_types, name_types, row)
+        self._merge_type_attributes(creature, primary_types, name_types, row, cr_key)
 
         if "flavor_text" in card:
             creature["description"] = card["flavor_text"]
@@ -422,12 +424,14 @@ class CardConverter:
         self._add_retrieved_abilities(creature, card, row, traits["budget_left"])
 
         if not creature["Actions"]:
-            damage = dice_expression(max(1.0, row["Hit Points"] / 4), 6, max(0, creature["STR_mod"]))
+            damage = dice_expression(DAMAGE_PER_ROUND[cr_key], 6, max(0, creature["STR_mod"]))
             creature["Actions"] = (
                 "<property-block><h4>Strike.</h4><p><i>Melee Weapon Attack:</i> "
                 f"+{row['attack']} to hit, reach 5 ft., one target. "
                 f"<i>Hit:</i> {damage} bludgeoning damage.</p></property-block>"
             )
+
+        creature["Actions"] = cap_attack_damage(creature["Actions"], cr_key)
 
         # 3. Every absolute DC in the text is the creature's own DC.
         for field in ("Traits", "Actions"):
@@ -519,7 +523,8 @@ class CardConverter:
                         html = html.replace(k, v)
                 if entry["base_cr"]:
                     base_row = CHALLENGE_RATINGS[entry["base_cr"]]
-                    html = scale_rolls(html, row["Hit Points"] / base_row["Hit Points"],
+                    html = scale_rolls(html, DAMAGE_PER_ROUND[get_cr_from_challenge(creature["Challenge"])]
+                                       / DAMAGE_PER_ROUND[entry["base_cr"]],
                                        row["attack"] - base_row["attack"], row["attack"])
                 self._append_blocks(creature, entry["field"], html)
             lines.append((line, entry["title"], score, status))
@@ -693,6 +698,7 @@ class CardConverter:
         primary_types: List[str],
         name_types: List[str],
         row: Dict[str, Any],
+        cr_key: str,
     ) -> None:
         """Merge Traits/Actions/Languages/Senses/Speed from matched base creatures.
 
@@ -712,8 +718,8 @@ class CardConverter:
 
         for base in bases:
             base_row = CHALLENGE_RATINGS[get_cr_from_challenge(base["Challenge"])]
-            # ponytail: baseline HP ratio stands in for a damage-per-round table.
-            factor = row["Hit Points"] / base_row["Hit Points"]
+            base_cr = get_cr_from_challenge(base["Challenge"])
+            factor = DAMAGE_PER_ROUND[cr_key] / DAMAGE_PER_ROUND[base_cr]
             for field in ("Traits", "Actions"):
                 scaled = scale_rolls(
                     base.get(field, ""), factor, row["attack"] - base_row["attack"], row["attack"]

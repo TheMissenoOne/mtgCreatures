@@ -194,6 +194,7 @@ h1:focus-visible, h2:focus-visible { outline: 3px solid var(--focus); }
 
 .filters { flex: none; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.6rem 0.8rem; max-height: 50%; overflow-y: auto; }
 .filters details { display: flex; flex-direction: column; }
+.filters .field, .filters details, .filters .quick { flex: none; }
 .filters details > :not(summary) { margin-top: 0.6rem; }
 .filters summary {
   cursor: pointer; font-size: 0.9rem; font-weight: 600; padding: 0.35rem 0.2rem;
@@ -239,15 +240,16 @@ a.row:hover .row-name { text-decoration: underline; text-underline-offset: 3px; 
 .sentinel { height: 1px; border: 0 !important; }
 
 .detail { min-width: 0; }
-.detail-inner { max-width: 900px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.detail-inner { max-width: 940px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.8rem; }
 #detailBody { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
 .welcome { margin-top: 2rem; }
 .welcome h2, .detail h1.plain { margin: 0 0 0.5rem; font-family: var(--font-serif); font-size: 1.4rem; line-height: 1.25; }
 .welcome p { margin: 0 0 0.5rem; }
 .back-btn { display: none; align-self: flex-start; }
 .unofficial { margin: 0; font-size: 0.85rem; color: var(--text-dim); }
-.card-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem; font-size: 0.85rem; }
+.card-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.2rem 0.1rem 0; font-size: 0.85rem; background: none; border: 0; }
 .card-bar .type-line { flex-basis: 100%; font-style: italic; color: var(--text-dim); }
+#detailBody { gap: 0.6rem; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .detail-actions > span { display: inline-flex; }
 .stat-wrap { min-width: 0; }

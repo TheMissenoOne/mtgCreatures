@@ -170,7 +170,7 @@ def dice_expression(target: float, sides: int = 6, bonus: int = 0) -> str:
     return f"{avg} ({count}d{sides}{tail})"
 
 
-def scale_rolls(html: str, factor: float, attack_delta: int = 0, spell_attack: int = 0) -> str:
+def scale_rolls(html: str, factor: float, attack_delta: int = 0, spell_attack: Any = 0) -> str:
     """Scale every damage roll in *html* by *factor* and shift attack bonuses.
 
     Printed averages are always recomputed from the emitted dice. Weapon
@@ -192,10 +192,57 @@ def scale_rolls(html: str, factor: float, attack_delta: int = 0, spell_attack: i
 
     def _to_hit(m: re.Match) -> str:
         if m.group(2):
-            return f"+{spell_attack} to hit with spell attacks"
+            return m.group(0) if spell_attack is None else f"+{spell_attack} to hit with spell attacks"
         return f"+{max(0, int(m.group(1)) + attack_delta)} to hit"
 
     return _TO_HIT_RE.sub(_to_hit, _DICE_RE.sub(_roll, html))
+
+
+# DMG "Monster Statistics by Challenge Rating": damage per round.
+# ponytail: lives here, not in CHALLENGE_RATINGS, to keep config.py untouched.
+DAMAGE_PER_ROUND = dict(zip(CHALLENGE_RATINGS, (
+    1, 3, 5, 8, 14, 20, 26, 32, 38, 44, 50, 56, 62, 68, 74, 80, 86, 92, 98,
+    104, 110, 116, 122, 128, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230,
+)[:len(CHALLENGE_RATINGS)]))
+# Per-round damage may exceed the table by this much (and a few points of slack).
+DPR_SLACK = 1.15
+_NUMBER_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+_BLOCK_RE = re.compile(r"<property-block>.*?</property-block>", re.S)
+
+
+def _block_damage(block: str) -> float:
+    return sum(int(m.group("avg") or m.group("flat") or 0) for m in _DICE_RE.finditer(block))
+
+
+def attack_damage(actions: str) -> Tuple[float, float]:
+    """Return (damage per round, biggest single attack) for an Actions block.
+
+    Attacks are the blocks with "Hit:"; Multiattack repeats the average attack.
+    """
+    hits = [_block_damage(b) for b in _BLOCK_RE.findall(actions) if "Hit:" in b]
+    if not hits:
+        return 0.0, 0.0
+    n = 1
+    for b in _BLOCK_RE.findall(actions):
+        if "<h4>Multiattack" in b:
+            words = re.findall(r"\b(two|three|four|five|six|\d)\b", b.lower())
+            n = max([_NUMBER_WORDS.get(w) or int(w) for w in words] or [1])
+    return n * sum(hits) / len(hits) if n > 1 else max(hits), max(hits)
+
+
+def cap_attack_damage(actions: str, cr_key: str) -> str:
+    """Scale every attack's damage down so the round stays near the DMG table."""
+    target = DAMAGE_PER_ROUND[cr_key]
+    for i in range(5):  # dice rounding can overshoot a little; shave again
+        per_round, single = attack_damage(actions)
+        per_round = max(per_round, single)  # no lone hit above the round budget either
+        if per_round <= target:
+            break
+        factor = target / per_round * 0.9 ** i
+        actions = _BLOCK_RE.sub(
+            lambda m: scale_rolls(m.group(0), factor, 0, None) if "Hit:" in m.group(0) else m.group(0), actions
+        )
+    return actions
 
 
 # ----------------------------------------------------------------------
