@@ -481,13 +481,13 @@ Examples:
     parser.add_argument(
         "--output",
         default=None,
-        help="Output JSON file path. Default: data/source/monsters_5etools.json",
+        help="Output JSON file path. Default: data/source/monsters_srd.json",
     )
     args = parser.parse_args()
 
     if args.output is None:
         project_root = Path(__file__).parent.parent
-        args.output = str(project_root / "data" / "source" / "monsters_5etools.json")
+        args.output = str(project_root / "data" / "source" / "monsters_srd.json")
 
     if not args.sources and not args.local_dir:
         parser.error("Provide --sources or --local-dir (or both).")

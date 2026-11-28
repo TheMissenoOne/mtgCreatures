@@ -1,92 +1,83 @@
-"""Configuration and data definitions for MTG to D&D conversion.
-Este arquivo mantém as estruturas anteriores (CHALLENGE_RATINGS, ATTRIBUTES, etc.)
-e adiciona BALANCEAMENTO NUMÉRICO para cada trait/keyword/mecânica de Ravnica,
-além de incluir traits específicos dos blocos Ravnica (Original, RTR, Guilds).
+"""Configuration and data definitions for the MTG to D&D 5e conversion.
 
-TRAIT COST SYSTEM (D&D 5e aligned):
-- Cada trait tem um "cost" em pontos de complexidade (0-5).
-- CR 0-2: máximo 2 pontos (tipicamente 1 trait simples ou nenhum).
-- CR 3-5: máximo 4 pontos (2-3 traits pequenos/1 trait médio).
-- CR 6-8: máximo 5 pontos (2-3 traits médios).
-- CR 9+: máximo 7 pontos (múltiplos traits potentes).
-- Traits reduzidos (lite versions em parenteses) custam metade do cost.
+Holds the CR baseline table, the score -> CR ladder, and for every keyword /
+colour trait both its stat-block HTML (KEYWORDS / COLOR_TRAITS) and its numeric
+balance entry (KEYWORD_BALANCE / COLOR_TRAIT_BALANCE).
 
-Design notes:
-- Traits agora focam em ações/reações 5e (Legendary Actions, Reactions, etc).
-- Cada keyword/trait tem:
-    * uma representação HTML (compatível com statblock5e) em KEYWORDS / COLOR_TRAITS
-    * custo (cost); impacts na seleção e frequência de aplicação.
-    * dicionário numérico correspondente em KEYWORD_BALANCE / COLOR_TRAIT_BALANCE
-      que contém ajustes de CR e modificadores mecânicos (dpr, hp, saves).
+Trait cost system: every trait has a complexity "cost"; the sum of applied
+trait costs may not exceed TRAIT_BUDGETS for the creature's CR.
 """
 
 # ==========================================================
-# D&D 5e Challenge Rating data (unchanged)
+# D&D 5e Challenge Rating data
 # ==========================================================
 
 CHALLENGE_RATINGS = {
-    "0": {"Challenge": "0 (10 XP)", "Armor Class": 10, "Hit Points": 10, "bonus": 1, "DC": 10},
-    "1/8": {"Challenge": "1/8 (25 XP)", "Armor Class": 13, "Hit Points": 15, "bonus": 2, "DC": 13},
-    "1/4": {"Challenge": "1/4 (50 XP)", "Armor Class": 13, "Hit Points": 20, "bonus": 2, "DC": 13},
-    "1/2": {"Challenge": "1/2 (100 XP)", "Armor Class": 13, "Hit Points": 30, "bonus": 3, "DC": 13},
-    "1": {"Challenge": "1 (200 XP)", "Armor Class": 13, "Hit Points": 40, "bonus": 3, "DC": 13},
-    "2": {"Challenge": "2 (450 XP)", "Armor Class": 13, "Hit Points": 50, "bonus": 3, "DC": 13},
-    "3": {"Challenge": "3 (700 XP)", "Armor Class": 14, "Hit Points": 65, "bonus": 4, "DC": 13},
-    "4": {"Challenge": "4 (1100 XP)", "Armor Class": 14, "Hit Points": 80, "bonus": 4, "DC": 14},
-    "5": {"Challenge": "5 (1800 XP)", "Armor Class": 15, "Hit Points": 95, "bonus": 4, "DC": 15},
-    "6": {"Challenge": "6 (2300 XP)", "Armor Class": 15, "Hit Points": 110, "bonus": 4, "DC": 15},
-    "7": {"Challenge": "7 (2900 XP)", "Armor Class": 15, "Hit Points": 130, "bonus": 5, "DC": 15},
-    "8": {"Challenge": "8 (3900 XP)", "Armor Class": 16, "Hit Points": 150, "bonus": 5, "DC": 16},
-    "9": {"Challenge": "9 (5000 XP)", "Armor Class": 16, "Hit Points": 170, "bonus": 5, "DC": 16},
-    "10": {"Challenge": "10 (5900 XP)", "Armor Class": 17, "Hit Points": 200, "bonus": 5, "DC": 16},
-    "11": {"Challenge": "11 (7200 XP)", "Armor Class": 17, "Hit Points": 220, "bonus": 5, "DC": 17},
-    "12": {"Challenge": "12 (8400 XP)", "Armor Class": 17, "Hit Points": 240, "bonus": 6, "DC": 18},
-    "13": {"Challenge": "13 (10000 XP)", "Armor Class": 18, "Hit Points": 260, "bonus": 6, "DC": 18},
-    "14": {"Challenge": "14 (11500 XP)", "Armor Class": 18, "Hit Points": 280, "bonus": 6, "DC": 18},
-    "15": {"Challenge": "15 (13000 XP)", "Armor Class": 18, "Hit Points": 300, "bonus": 6, "DC": 18},
-    "16": {"Challenge": "16 (15000 XP)", "Armor Class": 18, "Hit Points": 320, "bonus": 6, "DC": 18},
-    "17": {"Challenge": "17 (18000 XP)", "Armor Class": 19, "Hit Points": 330, "bonus": 6, "DC": 19},
-    "18": {"Challenge": "18 (20000 XP)", "Armor Class": 19, "Hit Points": 350, "bonus": 6, "DC": 19},
-    "19": {"Challenge": "19 (22000 XP)", "Armor Class": 19, "Hit Points": 370, "bonus": 7, "DC": 19},
-    "20": {"Challenge": "20 (25000 XP)", "Armor Class": 19, "Hit Points": 400, "bonus": 7, "DC": 19},
-    "21": {"Challenge": "21 (33000 XP)", "Armor Class": 20, "Hit Points": 450, "bonus": 7, "DC": 20},
-    "22": {"Challenge": "22 (41000 XP)", "Armor Class": 20, "Hit Points": 500, "bonus": 7, "DC": 20},
-    "23": {"Challenge": "23 (50000 XP)", "Armor Class": 20, "Hit Points": 550, "bonus": 8, "DC": 21},
-    "24": {"Challenge": "24 (62000 XP)", "Armor Class": 21, "Hit Points": 600, "bonus": 8, "DC": 21},
-    "25": {"Challenge": "25 (75000 XP)", "Armor Class": 21, "Hit Points": 650, "bonus": 8, "DC": 21},
-    "26": {"Challenge": "26 (90000 XP)", "Armor Class": 21, "Hit Points": 700, "bonus": 8, "DC": 21},
-    "27": {"Challenge": "27 (105000 XP)", "Armor Class": 22, "Hit Points": 800, "bonus": 8, "DC": 22},
-    "28": {"Challenge": "28 (120000 XP)", "Armor Class": 22, "Hit Points": 900, "bonus": 9, "DC": 22},
-    "29": {"Challenge": "29 (135000 XP)", "Armor Class": 22, "Hit Points": 1000, "bonus": 9, "DC": 22},
-    "30": {"Challenge": "30 (155000 XP)", "Armor Class": 22, "Hit Points": 1100, "bonus": 9, "DC": 23},
+    # Baseline row per CR: XP, AC, HP, proficiency ("bonus"), save DC, attack bonus.
+    # Rows below CR 1 use standard 5e values; HP baselines are tuned to real
+    # low-CR monsters rather than the DMG table.
+    "0":   {"Challenge": "0 (10 XP)", "Armor Class": 11, "Hit Points": 3, "bonus": 2, "DC": 10, "attack": 2},
+    "1/8": {"Challenge": "1/8 (25 XP)", "Armor Class": 13, "Hit Points": 9, "bonus": 2, "DC": 13, "attack": 3},
+    "1/4": {"Challenge": "1/4 (50 XP)", "Armor Class": 13, "Hit Points": 13, "bonus": 2, "DC": 13, "attack": 3},
+    "1/2": {"Challenge": "1/2 (100 XP)", "Armor Class": 13, "Hit Points": 22, "bonus": 2, "DC": 13, "attack": 3},
+    "1": {"Challenge": "1 (200 XP)", "Armor Class": 13, "Hit Points": 30, "bonus": 3, "DC": 13, "attack": 3},
+    "2": {"Challenge": "2 (450 XP)", "Armor Class": 13, "Hit Points": 45, "bonus": 3, "DC": 13, "attack": 3},
+    "3": {"Challenge": "3 (700 XP)", "Armor Class": 14, "Hit Points": 65, "bonus": 4, "DC": 13, "attack": 4},
+    "4": {"Challenge": "4 (1100 XP)", "Armor Class": 14, "Hit Points": 80, "bonus": 4, "DC": 14, "attack": 5},
+    "5": {"Challenge": "5 (1800 XP)", "Armor Class": 15, "Hit Points": 95, "bonus": 4, "DC": 15, "attack": 6},
+    "6": {"Challenge": "6 (2300 XP)", "Armor Class": 15, "Hit Points": 110, "bonus": 4, "DC": 15, "attack": 6},
+    "7": {"Challenge": "7 (2900 XP)", "Armor Class": 15, "Hit Points": 130, "bonus": 5, "DC": 15, "attack": 6},
+    "8": {"Challenge": "8 (3900 XP)", "Armor Class": 16, "Hit Points": 150, "bonus": 5, "DC": 16, "attack": 7},
+    "9": {"Challenge": "9 (5000 XP)", "Armor Class": 16, "Hit Points": 170, "bonus": 5, "DC": 16, "attack": 7},
+    "10": {"Challenge": "10 (5900 XP)", "Armor Class": 17, "Hit Points": 200, "bonus": 5, "DC": 16, "attack": 7},
+    "11": {"Challenge": "11 (7200 XP)", "Armor Class": 17, "Hit Points": 220, "bonus": 5, "DC": 17, "attack": 8},
+    "12": {"Challenge": "12 (8400 XP)", "Armor Class": 17, "Hit Points": 240, "bonus": 6, "DC": 18, "attack": 8},
+    "13": {"Challenge": "13 (10000 XP)", "Armor Class": 18, "Hit Points": 260, "bonus": 6, "DC": 18, "attack": 8},
+    "14": {"Challenge": "14 (11500 XP)", "Armor Class": 18, "Hit Points": 280, "bonus": 6, "DC": 18, "attack": 8},
+    "15": {"Challenge": "15 (13000 XP)", "Armor Class": 18, "Hit Points": 300, "bonus": 6, "DC": 18, "attack": 8},
+    "16": {"Challenge": "16 (15000 XP)", "Armor Class": 18, "Hit Points": 320, "bonus": 6, "DC": 18, "attack": 9},
+    "17": {"Challenge": "17 (18000 XP)", "Armor Class": 19, "Hit Points": 330, "bonus": 6, "DC": 19, "attack": 10},
+    "18": {"Challenge": "18 (20000 XP)", "Armor Class": 19, "Hit Points": 350, "bonus": 6, "DC": 19, "attack": 10},
+    "19": {"Challenge": "19 (22000 XP)", "Armor Class": 19, "Hit Points": 370, "bonus": 7, "DC": 19, "attack": 10},
+    "20": {"Challenge": "20 (25000 XP)", "Armor Class": 19, "Hit Points": 400, "bonus": 7, "DC": 19, "attack": 10},
+    "21": {"Challenge": "21 (33000 XP)", "Armor Class": 20, "Hit Points": 450, "bonus": 7, "DC": 20, "attack": 11},
+    "22": {"Challenge": "22 (41000 XP)", "Armor Class": 20, "Hit Points": 500, "bonus": 7, "DC": 20, "attack": 11},
+    "23": {"Challenge": "23 (50000 XP)", "Armor Class": 20, "Hit Points": 550, "bonus": 8, "DC": 21, "attack": 11},
+    "24": {"Challenge": "24 (62000 XP)", "Armor Class": 21, "Hit Points": 600, "bonus": 8, "DC": 21, "attack": 12},
+    "25": {"Challenge": "25 (75000 XP)", "Armor Class": 21, "Hit Points": 650, "bonus": 8, "DC": 21, "attack": 12},
+    "26": {"Challenge": "26 (90000 XP)", "Armor Class": 21, "Hit Points": 700, "bonus": 8, "DC": 21, "attack": 12},
+    "27": {"Challenge": "27 (105000 XP)", "Armor Class": 22, "Hit Points": 800, "bonus": 8, "DC": 22, "attack": 13},
+    "28": {"Challenge": "28 (120000 XP)", "Armor Class": 22, "Hit Points": 900, "bonus": 9, "DC": 22, "attack": 13},
+    "29": {"Challenge": "29 (135000 XP)", "Armor Class": 22, "Hit Points": 1000, "bonus": 9, "DC": 22, "attack": 13},
+    "30": {"Challenge": "30 (155000 XP)", "Armor Class": 22, "Hit Points": 1100, "bonus": 9, "DC": 23, "attack": 14},
 }
+
+# Score -> CR ladder: the first entry whose upper bound exceeds the score wins;
+# scores past the last bound are rounded to the nearest whole CR (max 30).
+# Bounds tuned on the Ravnica fixture: a vanilla 1/1 common for 1 mana scores
+# 1.69 (CR 1/8), a vanilla 2/2 common for 2 mana scores 2.69 (CR 1/2).
+CR_LADDER = [
+    (1.5, "0"), (2.0, "1/8"), (2.5, "1/4"), (3.0, "1/2"), (3.6, "1"),
+    (4.0, "2"), (4.6, "3"), (5.2, "4"), (5.75, "5"),
+]
 
 
 ATTRIBUTES = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
 
-CREATURE_TYPES = [
-    "Viashino", "Shaman", "Drake", "Vedalken", "Nephilim", "Advisor",
-    "Mutant", "Leviathan", "Soldier", "Archon", "Bird", "Griffin",
-    "Barbarian", "Wurm", "Archer", "Thrull", "Jellyfish", "Shade",
-    "Shapeshifter", "Dinosaur", "Phoenix", "Slug", "Antelope", "Sheep",
-    "Minion", "Fish", "Praetor", "Hellion", "Monk", "Pilot", "Lammasu",
-    "Mercenary",
-]
-
 # ==========================================================
-# COLOR TRAITS (HTML for statblock) - mantemos HTML
+# COLOR TRAITS (stat-block HTML). Keys are internal colour-pair identifiers;
+# titles and text are setting-agnostic.
 # ==========================================================
-# (melhorados anteriormente; aqui mantemos as strings para compatibilidade)
 COLOR_TRAITS = {
-    "azorius": "<property-block><h4>Azorius Authority.</h4><p>Once per combat, the creature can cast <em>Hold Person</em> (DC based on CR) without components. It has advantage on Intelligence (History) and Investigation checks related to law and governance.</p></property-block>",
+    "azorius": "<property-block><h4>Lawful Authority.</h4><p>Once per combat, the creature can cast <em>Hold Person</em> (DC based on CR) without components. It has advantage on Intelligence (History) and Investigation checks related to law and governance.</p></property-block>",
 
-    "dimir": "<property-block><h4>Dimir Operative.</h4><p>The creature has advantage on Dexterity (Stealth). During the first round of combat, attacks made against surprised creatures are automatic critical hits.</p></property-block>",
+    "dimir": "<property-block><h4>Shadow Operative.</h4><p>The creature has advantage on Dexterity (Stealth). During the first round of combat, attacks made against surprised creatures are automatic critical hits.</p></property-block>",
 
-    "rakdos": "<property-block><h4>Rakdos Fervor.</h4><p>When reduced below half its hit points, the creature gains advantage on attack rolls and adds 1d8 fire damage to all attacks until the end of its next turn.</p></property-block>",
+    "rakdos": "<property-block><h4>Blood Fervor.</h4><p>When reduced below half its hit points, the creature gains advantage on attack rolls and adds 1d8 fire damage to all attacks until the end of its next turn.</p></property-block>",
 
-    "golgari": "<property-block><h4>Golgari Resilience.</h4><p>The creature has resistance to poison and necrotic damage. When reduced to 0 HP, it can make a Constitution saving throw (DC 10 + damage taken) to instead drop to 1 HP.</p></property-block>",
+    "golgari": "<property-block><h4>Grave Resilience.</h4><p>The creature has resistance to poison and necrotic damage. When reduced to 0 HP, it can make a Constitution saving throw (DC 10 + damage taken) to instead drop to 1 HP.</p></property-block>",
 
-    "selesnya": "<property-block><h4>Conclave Unity.</h4><p>All allied creatures within 10 feet gain +1 AC. The creature can cast <em>Entangle</em> once per combat.</p></property-block>",
+    "selesnya": "<property-block><h4>Collective Unity.</h4><p>All allied creatures within 10 feet gain +1 AC. The creature can cast <em>Entangle</em> once per combat.</p></property-block>",
 
     "orzhov": "<property-block><h4>Debt Collector.</h4><p>Whenever this creature deals damage, the target must succeed on a Wisdom saving throw or have disadvantage on its next attack roll.</p></property-block>",
 
@@ -108,20 +99,45 @@ COLOR_TRAITS = {
     "red": "<property-block><h4>Savage Fury.</h4><p>When this creature hits with a melee attack, it can make one additional attack with disadvantage against the same target as a bonus action. This creature also has advantage on initiative rolls.</p></property-block>",
 
     "green": "<property-block><h4>Natural Resilience.</h4><p>This creature has advantage on Constitution saving throws. When reduced below half its hit points, it regains 1d6 hit points at the start of each of its turns until it reaches 0 HP or is healed above half.</p></property-block>",
+
+
+    # Three-, four-, five-color and colorless traits
+    "bant": "<property-block><h4>Exalted Bulwark.</h4><p>The creature has advantage on saving throws against spells. Once per combat, when it is hit by an attack, it can use its reaction to gain resistance to that attack's damage.</p></property-block>",
+
+    "esper": "<property-block><h4>Cold Calculation.</h4><p>Once per combat, the creature can cast <em>Counterspell</em> (DC based on CR) without components. It has advantage on Intelligence saving throws.</p></property-block>",
+
+    "grixis": "<property-block><h4>Necrotic Ambition.</h4><p>When the creature reduces an enemy to 0 hit points, it can make one additional melee attack as a bonus action.</p></property-block>",
+
+    "jund": "<property-block><h4>Predator's Hunger.</h4><p>When the creature hits a creature that is below half its hit points, the attack deals an extra 1d8 damage and the creature regains hit points equal to its proficiency bonus.</p></property-block>",
+
+    "naya": "<property-block><h4>Primal Bounty.</h4><p>If the creature moves at least 15 feet straight toward a target and hits it with a melee attack, the target must succeed on a Strength saving throw (DC based on CR) or be knocked prone. Allies within 10 feet gain +1 to damage rolls.</p></property-block>",
+
+    "abzan": "<property-block><h4>Enduring Legacy.</h4><p>When the creature is reduced to 0 hit points, it can make a Constitution saving throw (DC 10 + damage taken) to instead drop to 1 hit point. Allies within 10 feet have advantage on death saving throws.</p></property-block>",
+
+    "jeskai": "<property-block><h4>Flowing Discipline.</h4><p>The creature can take the Dash or Disengage action as a bonus action. Once per combat, when it casts a spell or hits with an attack, it can make one additional attack.</p></property-block>",
+
+    "sultai": "<property-block><h4>Ruthless Excess.</h4><p>The creature has resistance to poison damage. When it reduces an enemy to 0 hit points, it regains hit points equal to its proficiency bonus and can move up to half its speed without provoking opportunity attacks.</p></property-block>",
+
+    "mardu": "<property-block><h4>Relentless Horde.</h4><p>The creature has advantage on attack rolls against any creature that has already been attacked this round. If an ally within 5 feet of the target hits it, this creature deals an extra 1d6 damage.</p></property-block>",
+
+    "temur": "<property-block><h4>Elemental Frenzy.</h4><p>Once per combat, when the creature hits with an attack, it can deal an extra 1d8 cold, fire or lightning damage (its choice). It has advantage on initiative rolls.</p></property-block>",
+
+    "fourcolor": "<property-block><h4>Chromatic Convergence.</h4><p>The creature has resistance to one damage type of its choice, which it can change as a bonus action. Once per combat, it can reroll one failed saving throw.</p></property-block>",
+
+    "fivecolor": "<property-block><h4>Prismatic Dominion.</h4><p>The creature has advantage on saving throws against spells and magical effects. Once per combat, it can use its reaction to reroll one attack roll or saving throw.</p></property-block>",
+
+    "colorless": "<property-block><h4>Hollow Resolve.</h4><p>The creature is immune to being charmed and has advantage on saving throws against being frightened. It does not need to eat, drink or sleep.</p></property-block>",
 }
 
 # ==========================================================
-# NUMERIC BALANCE: per-color trait (how afeta CR / stats)
+# NUMERIC BALANCE: per-colour trait
 # ==========================================================
-# Cada cor/guild trait tem ajustes numéricos para ajudar o StatBlockCalculator
-# a ajustar CR ou valores defensivos/ofensivos automaticamente.
-#
-# Campos:
-#   - cr_offense: ajuste aproximado de CR no lado ofensivo (float)
-#   - cr_defense: ajuste aproximado de CR no lado defensivo (float)
-#   - dpr_bonus: valor aproximado de DPS (DPR) extra por rodada que a trait confere
-#   - hp_multiplier: multiplicador direto de HP (ex: 1.2 = +20% HP)
-#   - notes: orientações de aplicação
+# Fields:
+#   - cost: trait complexity cost (see TRAIT_BUDGETS)
+#   - cr_offense / cr_defense: approximate CR adjustment on each side (float)
+#   - dpr_bonus: approximate extra damage per round granted by the trait
+#   - hp_multiplier: direct HP multiplier (1.2 = +20% HP)
+#   - notes: free-form guidance
 COLOR_TRAIT_BALANCE = {
 
     "azorius": {"cost": 2, "cr_offense": 0.2, "cr_defense": 0.6, "dpr_bonus": 0.0, "hp_multiplier": 1.00,
@@ -184,6 +200,46 @@ COLOR_TRAIT_BALANCE = {
     "green": {"cost": 1, "cr_offense": 0.0, "cr_defense": 0.5, "dpr_bonus": 0.0, "hp_multiplier": 1.05,
               "mechanism": "Regeneration",
               "notes": "Regeneração passiva abaixo de half HP; durabilidade extra em fights longas."},
+
+    # Three-, four-, five-color and colorless traits
+    "bant": {"cost": 3, "cr_offense": 0.3, "cr_defense": 0.9, "dpr_bonus": 0.5, "hp_multiplier": 1.10,
+          "mechanism": "Reaction Resist", "notes": "Multicolor/colorless generic trait."},
+
+    "esper": {"cost": 3, "cr_offense": 0.4, "cr_defense": 0.7, "dpr_bonus": 0.5, "hp_multiplier": 1.00,
+           "mechanism": "Counterspell", "notes": "Multicolor/colorless generic trait."},
+
+    "grixis": {"cost": 3, "cr_offense": 0.9, "cr_defense": 0.2, "dpr_bonus": 3.0, "hp_multiplier": 1.00,
+            "mechanism": "Bonus Attack", "notes": "Multicolor/colorless generic trait."},
+
+    "jund": {"cost": 3, "cr_offense": 0.8, "cr_defense": 0.4, "dpr_bonus": 3.5, "hp_multiplier": 1.00,
+          "mechanism": "Extra Damage + Drain", "notes": "Multicolor/colorless generic trait."},
+
+    "naya": {"cost": 3, "cr_offense": 0.7, "cr_defense": 0.5, "dpr_bonus": 2.0, "hp_multiplier": 1.05,
+          "mechanism": "Charge + Aura", "notes": "Multicolor/colorless generic trait."},
+
+    "abzan": {"cost": 3, "cr_offense": 0.3, "cr_defense": 1.0, "dpr_bonus": 0.5, "hp_multiplier": 1.20,
+           "mechanism": "Undying + Aura", "notes": "Multicolor/colorless generic trait."},
+
+    "jeskai": {"cost": 3, "cr_offense": 0.8, "cr_defense": 0.3, "dpr_bonus": 3.0, "hp_multiplier": 1.00,
+            "mechanism": "Extra Attack", "notes": "Multicolor/colorless generic trait."},
+
+    "sultai": {"cost": 3, "cr_offense": 0.5, "cr_defense": 0.8, "dpr_bonus": 1.0, "hp_multiplier": 1.10,
+            "mechanism": "Resist + Drain", "notes": "Multicolor/colorless generic trait."},
+
+    "mardu": {"cost": 3, "cr_offense": 0.8, "cr_defense": 0.3, "dpr_bonus": 3.0, "hp_multiplier": 1.00,
+           "mechanism": "Pack Tactics", "notes": "Multicolor/colorless generic trait."},
+
+    "temur": {"cost": 3, "cr_offense": 0.7, "cr_defense": 0.4, "dpr_bonus": 3.0, "hp_multiplier": 1.00,
+           "mechanism": "Elemental Burst", "notes": "Multicolor/colorless generic trait."},
+
+    "fourcolor": {"cost": 3, "cr_offense": 0.4, "cr_defense": 0.7, "dpr_bonus": 0.5, "hp_multiplier": 1.05,
+               "mechanism": "Adaptive Resist", "notes": "Multicolor/colorless generic trait."},
+
+    "fivecolor": {"cost": 3, "cr_offense": 0.5, "cr_defense": 0.8, "dpr_bonus": 1.0, "hp_multiplier": 1.05,
+               "mechanism": "Magic Resist + Reroll", "notes": "Multicolor/colorless generic trait."},
+
+    "colorless": {"cost": 1, "cr_offense": 0.1, "cr_defense": 0.3, "dpr_bonus": 0.0, "hp_multiplier": 1.00,
+               "mechanism": "Immunity", "notes": "Multicolor/colorless generic trait."},
 }
 
 
@@ -222,7 +278,7 @@ KEYWORDS = {
 
     "Defender": "<property-block><h4>Guardian's Stance.</h4><p>This creature cannot take the Attack action on its turn. Instead, it can make a melee attack with disadvantage as a reaction when a hostile creature enters its reach.</p></property-block>",
 
-    # Ravnica-specific mechanics (D&D 5e aligned)
+    # Set-specific mechanics (D&D 5e aligned)
     "Forecast": "<property-block><h4>Predictive Analysis.</h4><p>At the start of each of its turns, this creature can use its bonus action to prepare a tactical response. Until the start of its next turn, the creature gains advantage on initiative or adding +2 to its next attack roll.</p></property-block>",
 
     "Radiance": "<property-block><h4>Radiating Effect.</h4><p>When this creature uses an ability that affects a target, up to three other creatures of the same creature type within 30 feet must make a Wisdom saving throw (same DC) or be affected by half the effect (rounded down).</p></property-block>",
@@ -280,47 +336,37 @@ KEYWORDS = {
     "Spectacle": "<property-block><h4>Crowd Momentum.</h4><p>You can use this creature's ability for half the normal cost if an enemy within 30 feet has taken damage since the start of this creature's last turn.</p></property-block>",
 
     "Adapt": "<property-block><h4>Reactive Adaptation.</h4><p>As a bonus action on its turn, this creature can gain a mutations counter. When this creature gains 3 mutations counters, it gains advantage on all attack rolls and saving throws until the end of its next turn, then loses all counters.</p></property-block>",
+
+    "Ward": "<property-block><h4>Warded.</h4><p>When a creature targets this creature with a spell or effect, the creature must succeed on a Wisdom saving throw (DC based on CR) or the spell or effect fails.</p></property-block>",
+
+    "Prowess": "<property-block><h4>Spell Surge.</h4><p>Whenever a creature within 30 feet casts a spell, this creature gains a +1 bonus to its next attack roll and damage roll before the end of its next turn.</p></property-block>",
+
+    "Regenerate": "<property-block><h4>Regeneration.</h4><p>The creature regains 5 hit points at the start of its turn. If it takes fire or acid damage, this trait doesn't function at the start of its next turn.</p></property-block>",
+
+    "Protection": "<property-block><h4>Protective Ward.</h4><p>The creature has advantage on saving throws against effects from one creature type or damage type of its choice, chosen at the end of a long rest.</p></property-block>",
+
+    "Fear": "<property-block><h4>Dread Presence.</h4><p>Creatures that are not undead or constructs have disadvantage on attack rolls against this creature unless they succeed on a Wisdom saving throw (DC based on CR) at the start of the fight.</p></property-block>",
+
+    "Infect": "<property-block><h4>Withering Strike.</h4><p>Hits from this creature's attacks reduce the target's hit point maximum by an amount equal to half the damage dealt. The reduction lasts until the target finishes a long rest.</p></property-block>",
+
+    "Toxic": "<property-block><h4>Toxic Strike.</h4><p>When this creature hits with an attack, the target takes extra poison damage equal to its proficiency bonus.</p></property-block>",
+
+    "Bushido": "<property-block><h4>Honor Bound.</h4><p>When this creature blocks or is blocked, or when it is the target of an attack, it gains a +1 bonus to AC and to attack rolls until the end of the turn.</p></property-block>",
 }
 
 # ==========================================================
-# NUMERIC BALANCE: per-keyword (ajustes de CR e efeitos numéricos)
+# NUMERIC BALANCE: per-keyword
 # ==========================================================
-# Estrutura:
 #   KEY: {
-#       "cr_offense": float,     # ajuste aproximado de CR no lado ofensivo
-#       "cr_defense": float,     # ajuste aproximado de CR no lado defensivo
-#       "dpr_bonus": float,      # aumento aproximado de DPR por rodada (média)
-#       "hp_delta": int,         # incremento de HP plano (use com CHALLENGE_RATINGS)
-#       "save_dc_delta": int,    # delta a adicionar à DC padrão (8 + prof) quando aplicável
+#       "cost": int,             # trait complexity cost; respects TRAIT_BUDGETS
+#       "cr_offense": float,     # approximate CR adjustment, offensive side
+#       "cr_defense": float,     # approximate CR adjustment, defensive side
+#       "dpr_bonus": float,      # approximate extra damage per round
+#       "hp_delta": int,         # flat HP increase
+#       "save_dc_delta": int,    # added to the CR's save DC (capped by the converter)
+#       "mechanism": str,        # 5e mechanism (Reaction, Resistances, ...)
 #       "notes": str
 #   }
-#
-# Observação: aplicadores/convertors devem combinar múltiplos traits somando estes valores
-# e arredondar o CR final conforme a tabela CHALLENGE_RATINGS.
-# ==========================================================
-# NUMERIC BALANCE: per-keyword (ajustes de CR e efeitos numéricos)
-# ==========================================================
-# Estrutura UPDATED with "cost" field:
-#   KEY: {
-#       "cost": int,             # trait complexity cost (1-5). Respects TRAIT_BUDGETS.
-#       "cr_offense": float,     # ajuste aproximado de CR no lado ofensivo
-#       "cr_defense": float,     # ajuste aproximado de CR no lado defensivo
-#       "dpr_bonus": float,      # aumento aproximado de DPR por rodada (média)
-#       "hp_delta": int,         # incremento de HP plano
-#       "save_dc_delta": int,    # delta a adicionar à DC padrão
-#       "mechanism": str,        # D&D 5e mechanism (Legendary Action, Reaction, Resistances, etc.)
-#       "notes": str
-#   }
-#
-# d&b 5e Mechanisms:
-#  - Legendary Action: creature acts out of turn / extra action
-#  - Reaction: immediate response to trigger
-#  - Resistances: damage type resistances/immunities
-#  - Saving Throw: adds save DC or advantage/disadvantage
-#  - Evasion: halve or negate effects
-#  - Regeneration: healing/recovery per turn
-#  - Aura/Buff: affects nearby allies
-#  - Recharge: spell/ability usable on recharge (short/long rest, per day, etc)
 
 KEYWORD_BALANCE = {
 
@@ -373,15 +419,7 @@ KEYWORD_BALANCE = {
                       "mechanism": "Legendary Action",
                       "notes": "Ataque adicional em cada rodada; grande aumento de DPR. Use como Extra Action (costs 2 Legendary Actions if applicable)."},
 
-    "Flash":         {"cost": 1, "cr_offense": 0.25, "cr_defense": 0.15, "dpr_bonus": 1.0, "hp_delta": 0, "save_dc_delta": 0,
-                      "mechanism": "Reaction",
-                      "notes": "Capacidade de entrar fora de hora na combat: can enter combat as a reaction when initiative rolls."},
-
-    "Defender":      {"cost": 1, "cr_offense": -0.50, "cr_defense": 0.25, "dpr_bonus": -1.0, "hp_delta": 0, "save_dc_delta": 0,
-                      "mechanism": "Reaction",
-                      "notes": "Não pode atacar normalmente; papel de tanque/segurador. Can only attack as reaction when creature enters reach."},
-
-    # Ravnica-specific / blocks - D&D 5e aligned with costs
+    # Set-specific / blocks - D&D 5e aligned with costs
     "Forecast":      {"cost": 1, "cr_offense": 0.25, "cr_defense": 0.10, "dpr_bonus": 1.0, "hp_delta": 0, "save_dc_delta": 0,
                       "mechanism": "Reaction",
                       "notes": "Pequeno efeito ativado no início do turno; utilitário contínuo. Use como recharge ability (recharge 5-6 per turn)."},
@@ -498,6 +536,30 @@ KEYWORD_BALANCE = {
                       "mechanism": "Bonus Action (Buff)",
                       "notes": "Pagamento por counters; pequeno buff por recurso. As bonus action, gain +1/+1 counter (once, then can't repeat)."},
 
+    "Ward": {"cost": 1, "cr_offense": 0.2, "cr_defense": 0.4, "dpr_bonus": 0, "hp_delta": 0, "save_dc_delta": 0,
+          "mechanism": "Reaction (Counter)", "notes": "Generic mapping of a common MTG keyword."},
+
+    "Prowess": {"cost": 1, "cr_offense": 0.3, "cr_defense": 0.1, "dpr_bonus": 0.5, "hp_delta": 0, "save_dc_delta": 0,
+             "mechanism": "Trigger (Buff)", "notes": "Generic mapping of a common MTG keyword."},
+
+    "Regenerate": {"cost": 1, "cr_offense": 0.1, "cr_defense": 0.5, "dpr_bonus": 0, "hp_delta": 0, "save_dc_delta": 0,
+                "mechanism": "Regeneration", "notes": "Generic mapping of a common MTG keyword."},
+
+    "Protection": {"cost": 1, "cr_offense": 0.1, "cr_defense": 0.3, "dpr_bonus": 0, "hp_delta": 0, "save_dc_delta": 0,
+                "mechanism": "Advantage", "notes": "Generic mapping of a common MTG keyword."},
+
+    "Fear": {"cost": 1, "cr_offense": 0.1, "cr_defense": 0.3, "dpr_bonus": 0, "hp_delta": 0, "save_dc_delta": 0,
+          "mechanism": "Fear Aura", "notes": "Generic mapping of a common MTG keyword."},
+
+    "Infect": {"cost": 1, "cr_offense": 0.4, "cr_defense": 0.0, "dpr_bonus": 1.0, "hp_delta": 0, "save_dc_delta": 0,
+            "mechanism": "Max HP Reduction", "notes": "Generic mapping of a common MTG keyword."},
+
+    "Toxic": {"cost": 1, "cr_offense": 0.2, "cr_defense": 0.0, "dpr_bonus": 1.5, "hp_delta": 0, "save_dc_delta": 0,
+           "mechanism": "Extra Damage", "notes": "Generic mapping of a common MTG keyword."},
+
+    "Bushido": {"cost": 1, "cr_offense": 0.15, "cr_defense": 0.25, "dpr_bonus": 0.5, "hp_delta": 0, "save_dc_delta": 0,
+             "mechanism": "Reaction (Buff)", "notes": "Generic mapping of a common MTG keyword."},
+
     "Flash":         {"cost": 1, "cr_offense": 0.25, "cr_defense": 0.15, "dpr_bonus": 1.0, "hp_delta": 0, "save_dc_delta": 0,
                       "mechanism": "Movement (Initiative)",
                       "notes": "Capacidade de entrar fora de hora; vantagem tática pequena. Can cast/enter as reaction; +1 Initiative bonus."},
@@ -509,7 +571,7 @@ KEYWORD_BALANCE = {
 }
 
 # ==========================================================
-# RARITY MULTIPLIERS & FILE PATHS (unchanged)
+# RARITY MULTIPLIERS
 # ==========================================================
 
 RARITY_MULTIPLIERS = {
@@ -519,56 +581,10 @@ RARITY_MULTIPLIERS = {
     "mythic": 5,
 }
 
-# File paths - using pathlib for cross-platform compatibility
-from pathlib import Path
-_PROJECT_ROOT = Path(__file__).parent.parent
-_DATA_SOURCE = _PROJECT_ROOT / "data" / "source"
-_DATA_OUTPUT = _PROJECT_ROOT / "data" / "output"
-_DATA_TEMP = _PROJECT_ROOT / "data" / "temp"
-
-INPUT_MONSTERS_FILE = str(_DATA_SOURCE / "monsters.json")
-INPUT_5ETOOLS_FILE = str(_DATA_SOURCE / "monsters_5etools.json")
-INPUT_RAVNICA_FILE = str(_DATA_SOURCE / "ravnicaCreatures.json")
-OUTPUT_MONSTERS_FILE = str(_DATA_OUTPUT / "finalMonsters.json")
-OUTPUT_RAVNICA_FILE = str(_DATA_OUTPUT / "final.json")
-NEW_TYPES_LOG_FILE = str(_DATA_TEMP / "newTypes.txt")
-
-# ==========================================================
-# Helper notes for implementers (não-executável)
-# ==========================================================
-# Recomendações de uso:
-# - Ao converter uma carta, some todos os cr_offense e cr_defense dos traits aplicáveis.
-# - Converta o CR base estimado pela heurística (CMC, P/T, raridade) e então aplique os ajustes:
-#       cr_final_offense = cr_base_offense + sum(trait.cr_offense)
-#       cr_final_defense = cr_base_defense + sum(trait.cr_defense)
-#   Depois combine em CR final (média ou usando DMG method: média entre ofensivo e defensivo).
-#
-# - Ajustes de DPR: some dpr_bonus para estimar DPR final. Use isso para calcular CR ofensivo
-#   ou para ajustar ataques/feitiços/uso de perícias.
-#
-# - Ajustes de HP: aplique hp_delta e hp_multiplier aos HP base calculados.
-#
-# - Save/DC: se uma keyword define um save, use:
-#       save_dc = 8 + CR_bonus_equivalente + relevant_attribute_mod
-#   Onde "CR_bonus_equivalente" pode ser CHALLENGE_RATINGS[str(rounded_CR)]["bonus"].
-#
-# - Para habilidades situacionais (ex: Bloodthirst, Hellbent), aplique apenas quando as condições são atendidas.
-#
-# Exemplo de pipeline simplificado (pseudo):
-#   base = estimate_cr_from_cmc_and_pt(card)
-#   offense = base["offense"]
-#   defense = base["defense"]
-#   for trait in card_traits:
-#       offense += KEYWORD_BALANCE[trait]["cr_offense"]
-#       defense += KEYWORD_BALANCE[trait]["cr_defense"]
-#       dpr += KEYWORD_BALANCE[trait]["dpr_bonus"]
-#       hp += KEYWORD_BALANCE[trait]["hp_delta"]
-#   final_cr = round_to_nearest_CR(average(offense, defense))
-#
 # ==========================================================
 # TRAIT COST BUDGETS (CR-based complexity limits)
 # ==========================================================
-# Máximo de "points de complexidade" de traits que uma criatura pode ter conforme CR.
+# Maximum trait complexity points a creature may carry, by CR.
 # Higher CR = more complex traits allowed. This prevents CR 1 goblins from having 5 traits.
 # Traits applied should have their costs summed and not exceed the budget for the CR.
 #
@@ -626,5 +642,169 @@ def get_trait_budget(cr: float) -> int:
     else:
         return TRAIT_BUDGETS[30]  # fallback for very high CRs
 
-# Isso oferece um sistema balanceado e auditável para ajustar automaticamente o CR
-# e gerar stat blocks 5e coerentes com o sabor e as mecânicas de MTG.
+
+# ==========================================================
+# MECHANICS: curated MTG rules-text -> 5e ability dictionary
+# ==========================================================
+# Oracle lines are matched against these MTG-language examples (MTG text vs MTG text; 5e prose
+# shares no vocabulary with rules text). Entry: key -> (examples joined by " | ", spec).
+#   spec None            -> skip: the mechanic has no 5e meaning (mana, lands, casting costs)
+#   spec "Keyword"       -> an existing KEYWORDS block (cost from KEYWORD_BALANCE)
+#   spec (title, body, field, cost) -> a new block. Placeholders are filled from the card's CR row:
+#       {dmg} one-shot burst (HP/6)  {dmgs} small rider (HP/12)  {big} finisher (HP/3)
+#       {heal} (HP/8)  {atk} attack bonus. "DC 13" is rewritten to the card's own DC like any block.
+# ponytail: costs follow KEYWORD_BALANCE (1 minor, 2 solid, 3 strong); 0 = a drawback.
+MECHANICS = {
+    # --- offence
+    "etb_damage": ("when this creature enters, it deals N damage to any target | when this creature enters, it deals N damage to target creature | this creature deals N damage to each opponent",
+        ("Searing Burst (Recharge 5-6)", "One creature the creature can see within 60 feet must make a Dexterity saving throw (DC 13), taking {dmg} fire damage on a failed save, or half as much on a success.", "Actions", 2)),
+    "tap_damage": ("{T}: this creature deals N damage to any target | {M}, {T}: this creature deals N damage to target creature | {M}: this creature deals N damage to any target",
+        ("Bolt", "<i>Ranged Spell Attack:</i> +{atk} to hit, range 60 ft., one target. <i>Hit:</i> {dmgs} force damage.", "Actions", 2)),
+    "area_damage": ("this creature deals N damage to each creature and each player | this creature deals N damage to each other creature | this deals N damage to each creature your opponents control",
+        ("Shockwave (Recharge 6)", "Each creature other than the creature within 15 feet must make a Dexterity saving throw (DC 13), taking {dmg} thunder damage on a failed save, or half as much on a success.", "Actions", 3)),
+    "dies_damage": ("when this creature dies, it deals N damage to any target | when this creature dies, it deals damage to each creature | when this creature dies, it deals N damage to each opponent",
+        ("Death Burst", "When the creature dies, each creature within 10 feet of it must make a Dexterity saving throw (DC 13), taking {dmgs} fire damage on a failed save, or half as much on a success.", "Traits", 2)),
+    "drain": ("each opponent loses N life and you gain that much life | when this creature enters, each opponent loses N life and you gain N life | target player loses N life and you gain N life | target opponent loses N life",
+        ("Life Siphon", "One creature within 30 feet must succeed on a Constitution saving throw (DC 13) or take {dmgs} necrotic damage; the creature regains hit points equal to the damage dealt.", "Actions", 2)),
+    "shrink": ("target creature gets -N/-N until end of turn | target creature an opponent controls gets -N/-N | put a -N/-N counter on target creature",
+        ("Withering Touch", "One creature within 30 feet must succeed on a Constitution saving throw (DC 13) or take {dmgs} necrotic damage and have disadvantage on attack rolls until the end of its next turn.", "Actions", 2)),
+    "fight": ("this creature fights target creature | target creature you control fights target creature | this creature deals damage equal to its power to target creature",
+        ("Duel", "One creature within 5 feet. The creature and the target each make one melee attack against the other.", "Actions", 2)),
+    "destroy": ("destroy target creature | destroy target nonblack creature | destroy target creature or planeswalker | destroy all creatures",
+        ("Death Stroke (Recharge 6)", "One creature the creature can see within 30 feet must make a Constitution saving throw (DC 13), taking {big} necrotic damage on a failed save, or half as much on a success.", "Actions", 3)),
+    "disenchant": ("destroy target artifact or enchantment | destroy target artifact | {M}, sacrifice this creature: destroy target enchantment",
+        ("Dispel Magic", "The creature ends one spell of 3rd level or lower on a target within 30 feet, or destroys one nonmagical object there.", "Actions", 1)),
+    "bounce": ("return target creature to its owner's hand | exile target creature | when this creature enters, exile target creature an opponent controls | exile target permanent | return target nonland permanent to its owner's hand",
+        ("Banishing Gaze (Recharge 6)", "One creature within 30 feet must succeed on a Charisma saving throw (DC 13) or be banished to a harmless demiplane until the end of its next turn.", "Actions", 3)),
+    "tap_target": ("tap target creature | {M}, {T}: tap target creature | when this creature enters, tap target creature an opponent controls | tap all creatures your opponents control",
+        ("Restraining Grasp", "One creature within 30 feet must succeed on a Strength saving throw (DC 13) or be restrained until the end of its next turn.", "Actions", 2)),
+    "freeze": ("target creature doesn't untap during its controller's next untap step | target creature doesn't untap during its controller's untap step | enchanted creature doesn't untap",
+        ("Chilling Grip", "One creature the creature hits has its speed reduced to 0 until the end of its next turn.", "Traits", 1)),
+    "cow": ("target creature can't block this turn | creatures target opponent controls can't block this turn | target creature can't attack or block | each opponent's creatures attack each combat if able",
+        ("Cowing Presence", "One creature within 30 feet must succeed on a Wisdom saving throw (DC 13) or be frightened of the creature until the end of its next turn.", "Actions", 2)),
+    "steal": ("gain control of target creature | gain control of target creature until end of turn | you control enchanted creature",
+        ("Dominate (Recharge 6)", "One creature within 30 feet must succeed on a Wisdom saving throw (DC 13) or be charmed by the creature until the end of its next turn.", "Actions", 3)),
+    "mill": ("target player mills N cards | {M}{M}: target player mills N cards | when this creature enters, mill three cards | each player mills N cards",
+        ("Mind Fray", "One creature within 30 feet must succeed on an Intelligence saving throw (DC 13) or take {dmgs} psychic damage and be unable to take reactions until the start of its next turn.", "Actions", 2)),
+    "discard": ("each opponent discards a card | target player discards a card | when this creature enters, target opponent discards a card",
+        ("Disrupt", "One creature within 30 feet must succeed on a Wisdom saving throw (DC 13) or be unable to take bonus actions or reactions until the end of its next turn.", "Actions", 2)),
+    "counterspell": ("counter target spell | counter target spell unless its controller pays {M} | counter target noncreature spell",
+        ("Spellbreaker (Reaction)", "When a creature within 60 feet casts a spell, the creature forces it to make a Constitution saving throw (DC 13). On a failure, the spell fails.", "Actions", 3)),
+    "poison": ("infect | toxic N | whenever this creature deals damage to a creature, it gets a poison counter | wither",
+        ("Venomous Strike", "A creature hit by the creature's attack must succeed on a Constitution saving throw (DC 13) or take {dmgs} poison damage and be poisoned until the end of its next turn.", "Traits", 2)),
+    "on_hit": ("whenever this creature deals combat damage to a player, that player discards a card | whenever this creature deals combat damage to a player, that player mills N cards | annihilator N | whenever this creature attacks, defending player sacrifices a creature",
+        ("Crippling Strike", "When the creature hits with a melee attack, the target must succeed on a Constitution saving throw (DC 13) or be unable to take reactions until the start of its next turn.", "Traits", 2)),
+    "sacrifice_self": ("{M}, sacrifice this creature: this creature deals N damage to any target | sacrifice this creature: it deals N damage to each creature | sacrifice this creature: draw a card | sacrifice this creature: create a token",
+        ("Final Sacrifice", "As an action, the creature drops to 0 hit points. Each creature within 10 feet must make a Dexterity saving throw (DC 13), taking {dmg} force damage on a failed save, or half as much on a success.", "Actions", 2)),
+    # --- defence
+    "regenerate": ("{M}: regenerate this creature | regenerate this creature | {M}{M}: regenerate this creature",
+        ("Regeneration", "The creature regains {heal} hit points at the start of its turn if it has at least 1 hit point.", "Traits", 2)),
+    "prevent": ("{M}: prevent the next N damage that would be dealt to any target this turn | prevent all combat damage that would be dealt to this creature | prevent the next N damage that would be dealt to this creature this turn",
+        ("Deflect Damage (Reaction)", "When the creature or an ally within 30 feet takes damage, the creature reduces the damage by {dmgs}.", "Actions", 1)),
+    "protection": ("protection from black | protection from red | protection from white | {M}: target creature gains protection from the color of your choice until end of turn | protection from artifacts",
+        ("Protective Ward", "The creature has resistance to damage from spells and advantage on saving throws against spells.", "Traits", 2)),
+    "ward": ("ward {M} | ward-pay N life | ward-discard a card | whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {M}",
+        ("Warding Backlash", "When a creature targets the creature with a spell or attack, that creature must succeed on a Wisdom saving throw (DC 13) or take {dmgs} psychic damage.", "Traits", 2)),
+    "thorns": ("whenever this creature is dealt damage, it deals that much damage to target creature | whenever this creature is dealt damage, it deals N damage to each opponent | whenever a creature deals damage to this creature, destroy that creature",
+        ("Retaliate", "When a creature hits the creature with a melee attack, it takes {dmgs} damage of the creature's choosing.", "Traits", 2)),
+    "rise_again": ("when this creature dies, return it to the battlefield | return this card from your graveyard to the battlefield | persist | undying | unearth {M}",
+        ("Rise Again", "Once per day, when reduced to 0 hit points, the creature instead returns to {heal} hit points at the start of its next turn.", "Traits", 2)),
+    "raise_dead": ("return target creature card from your graveyard to the battlefield | return target creature card from your graveyard to your hand | return all creature cards from your graveyard to the battlefield",
+        ("Spirit Recall", "Once per day, when an ally within 30 feet dies, it returns to 1 hit point at the start of its next turn.", "Actions", 3)),
+    "dies_token": ("when this creature dies, create a N/N token | when this creature dies, create two N/N creature tokens | when this creature dies, each player creates a creature token",
+        ("Lingering Spawn", "When reduced to 0 hit points, the creature leaves behind 1d4 minions (CR 0, appropriate to its kind) in nearby spaces. They act on its initiative.", "Traits", 2)),
+    "dies_draw": ("when this creature dies, draw a card | when this creature dies, you may draw a card | when this creature dies, return a card from your graveyard to your hand",
+        ("Legacy of Knowledge", "When the creature dies, one creature of its choice within 30 feet has advantage on its next ability check or attack roll.", "Traits", 1)),
+    "dies_life": ("when this creature dies, you gain N life | when this creature dies, each creature you control gains N life | when this creature dies, target creature gets +N/+N",
+        ("Parting Gift", "When the creature dies, each ally within 30 feet regains {heal} hit points.", "Traits", 1)),
+    "blink": ("exile target creature you control, then return it to the battlefield | this creature phases out | return target creature you control to your hand | ninjutsu {M}",
+        ("Phase Step", "As a bonus action, the creature teleports up to 30 feet to an unoccupied space it can see.", "Actions", 1)),
+    "shapechange": ("you may have this creature enter as a copy of any creature on the battlefield | create a token that's a copy of target creature | this creature becomes a copy of target creature | changeling",
+        ("Shapechanger", "As an action, the creature can polymorph into a creature it has seen of its own challenge rating or lower, or back into its true form.", "Actions", 2)),
+    "indestructible": ("this creature can't be destroyed | this creature is indestructible | damage and effects that say destroy don't destroy this creature", "Indestructible"),
+    "hexproof": ("this creature can't be the target of spells or abilities your opponents control | this creature can't be the target of spells or abilities | hexproof", "Hexproof"),
+    # --- evasion and keyword-likes (existing KEYWORDS blocks)
+    "menace": ("this creature can't be blocked except by two or more creatures | can't be blocked except by N or more creatures | this creature can't be blocked by only one creature", "Menace"),
+    "lifelink": ("whenever this creature deals damage, you gain that much life | you gain life equal to the damage this creature deals | whenever this creature deals combat damage, you gain that much life", "Lifelink"),
+    "deathtouch": ("any amount of damage this creature deals to a creature is enough to destroy it | whenever this creature deals damage to a creature, destroy that creature | destroy that creature at end of combat", "Deathtouch"),
+    "first_strike": ("during your turn, this creature has first strike | this creature has first strike as long as it is attacking | whenever this creature attacks, it gains first strike until end of turn", "First Strike"),
+    "double_strike": ("this creature deals combat damage twice | this creature deals both first-strike and regular combat damage", "Double Strike"),
+    "trample": ("this creature can deal excess combat damage to the player | excess damage is dealt to the player or planeswalker this creature is attacking | this creature has trample as long as", "Trample"),
+    "vigilance": ("attacking doesn't cause this creature to tap | this creature has vigilance as long as", "Vigilance"),
+    "reach": ("this creature can block creatures with flying | this creature can block creatures with flying or reach", "Reach"),
+    "haste": ("this creature can attack the turn it comes under your control | this creature has haste", "Haste"),
+    "flying": ("this creature can't be blocked except by creatures with flying or reach | this creature has flying as long as | creatures you control have flying", "Flying"),
+    "flash": ("you may cast this spell as though it had flash | you may cast creature spells as though they had flash | this creature can be cast any time you could cast an instant", "Flash"),
+    "unblockable": ("this creature can't be blocked | this creature can't be blocked this turn | intimidate | horsemanship | shadow",
+        ("Slippery", "Once per turn, the creature can move through the space of a hostile creature, and the first attack made against it each round has disadvantage.", "Traits", 2)),
+    "hard_to_pin": ("this creature can't be blocked by creatures with power N or less | creatures with power less than this creature's power can't block it | this creature can't be blocked by more than one creature | this creature can't be blocked by walls",
+        ("Hard to Pin", "Opportunity attacks against the creature are made with disadvantage.", "Traits", 1)),
+    "landwalk": ("swampwalk | islandwalk | forestwalk | mountainwalk | plainswalk | this creature can't be blocked as long as defending player controls a swamp",
+        ("Terrain Stalker", "In its favored terrain the creature has advantage on Dexterity (Stealth) checks and ignores difficult terrain.", "Traits", 1)),
+    "must_attack": ("this creature attacks each combat if able | this creature must be blocked if able | all creatures able to block this creature do so | this creature attacks each turn if able",
+        ("Reckless Charge", "At the start of its turn the creature can gain advantage on all melee attack rolls until the start of its next turn; attack rolls against it then have advantage.", "Traits", 1)),
+    "cant_block": ("this creature can't block | this creature can block only creatures with flying | this creature can't attack or block alone | this creature can't attack unless defending player controls an island",
+        ("Poor Guardian", "The creature can't make opportunity attacks.", "Traits", 0)),
+    "wide_guard": ("this creature can block an additional creature each combat | this creature can block any number of creatures | whenever this creature blocks a creature, prevent all damage that would be dealt to you",
+        ("Interpose", "When an ally within 5 feet is targeted by an attack, the creature can use its reaction to become the target instead.", "Traits", 1)),
+    "sluggish": ("this creature doesn't untap during your untap step | this creature enters tapped | you may choose not to untap this creature during your untap step | this creature enters tapped and doesn't untap",
+        ("Sluggish", "The creature's walking speed is reduced by 10 feet.", "Traits", 0)),
+    "fleeting": ("at the beginning of the end step, sacrifice this creature | at the beginning of your next end step, exile this creature | vanishing N | fading N | when this creature becomes the target of a spell or ability, sacrifice it",
+        ("Fleeting", "The creature vanishes after 1 minute, leaving nothing behind.", "Traits", 0)),
+    # --- growth and pump
+    "pump_self": ("{M}: this creature gets +N/+N until end of turn | {M}{M}: this creature gets +N/+N until end of turn | {M}: this creature gets +N/-N until end of turn | {M}{M}: this creature gets +N/+N until end of turn. activate only once each turn",
+        ("Surge of Strength", "As a bonus action, the creature gains a +2 bonus to attack and damage rolls until the end of its turn.", "Actions", 1)),
+    "pump_attack": ("whenever this creature attacks, it gets +N/+N until end of turn | whenever this creature blocks, it gets +N/+N until end of turn | battle cry | whenever this creature attacks, target creature gets +N/+N until end of turn | bushido N | flanking",
+        ("Ferocious Charge", "Once per turn, when the creature hits with a melee attack, it deals an extra {dmgs} damage.", "Traits", 1)),
+    "grow": ("whenever this creature deals combat damage to a player, put a +N/+N counter on it | {M}: put a +N/+N counter on this creature | whenever you gain life, put a +N/+N counter on this creature | whenever you draw a card, put a +N/+N counter on this creature | renown N | training | at the beginning of your upkeep, put a +N/+N counter on this creature",
+        ("Growing Menace", "Each time the creature hits with an attack, its damage rolls gain a cumulative +1 bonus, to a maximum of +3, for 1 minute.", "Traits", 2)),
+    "conditional_pump": ("this creature gets +N/+N as long as you control an artifact | threshold - this creature gets +N/+N as long as there are seven or more cards in your graveyard | as long as it's your turn, this creature gets +N/+N | this creature gets +N/+N for each artifact you control | this creature gets +N/+N as long as you have N or less life",
+        ("Bloodied Fury", "While the creature has half its hit points or fewer, it has a +2 bonus to damage rolls.", "Traits", 1)),
+    "spell_surge": ("whenever you cast an instant or sorcery spell, this creature gets +N/+N until end of turn | whenever you cast a noncreature spell, this creature gets +N/+N | landfall - whenever a land you control enters, this creature gets +N/+N until end of turn | prowess",
+        ("Arcane Surge", "When a creature within 60 feet casts a spell, the creature has a +2 bonus to damage rolls until the end of its next turn.", "Traits", 1)),
+    "lord": ("other creatures you control get +N/+N | creatures you control get +N/+N | other zombies you control get +N/+N | other creatures you control get +N/+N and have haste | other goblin creatures you control get +N/+N",
+        ("Rallying Aura", "Allies within 30 feet of the creature that can see it add +1 to attack and damage rolls.", "Traits", 2)),
+    "pump_other": ("target creature gets +N/+N until end of turn | put a +N/+N counter on target creature | when this creature enters, put a +N/+N counter on target creature you control | {M}, {M}: target creature gets +N/+N until end of turn | creatures you control get +N/+N until end of turn",
+        ("Bolster Ally", "As a bonus action, one ally within 30 feet gains {dmgs} temporary hit points and a +1 bonus to attack rolls until the end of its next turn.", "Actions", 1)),
+    "grant_keyword": ("{M}: this creature gains flying until end of turn | this creature gains first strike until end of turn | {M}: this creature gains deathtouch until end of turn | {M}: this creature gains haste until end of turn | this creature gains trample until end of turn",
+        ("Adapt Tactics", "As a bonus action, until the end of its turn the creature gains one of: a flying speed equal to its walking speed, advantage on its first attack, or a +2 bonus to damage rolls.", "Actions", 1)),
+    "grant_ally": ("target creature gains flying until end of turn | other creatures you control have flying | creatures you control gain trample until end of turn | other creatures you control have haste | target creature gains haste until end of turn",
+        ("Lend Aid", "As a bonus action, one ally within 30 feet gains a 30-foot flying speed or advantage on its next attack until the end of its next turn.", "Actions", 1)),
+    "untap_ally": ("untap target creature | untap all creatures you control | untap target permanent",
+        ("Rouse Ally", "As a bonus action, one ally within 30 feet can immediately use its reaction to move half its speed without provoking opportunity attacks.", "Actions", 1)),
+    # --- tokens and card flow
+    "tokens": ("create a N/N creature token | when this creature enters, create a N/N colorless golem artifact creature token | when this creature enters, create a N/N red goblin creature token | create two N/N green saproling creature tokens | whenever this creature attacks, create a N/N token | create a N/N white spirit creature token with flying | remove three spore counters from this creature: create a N/N green saproling creature token | fabricate N | mobilize N | afterlife N",
+        ("Summon Allies (Recharge 5-6)", "The creature summons 1d4 minions (CR 0, appropriate to its kind) within 30 feet. They act on its initiative and vanish after 1 minute.", "Actions", 3)),
+    "food": ("create a food token | when this creature enters, create a food token | create a blood token",
+        ("Provisions", "Once per day as a bonus action, the creature or an ally within 5 feet regains {heal} hit points.", "Actions", 1)),
+    "treasure": ("create a treasure token | investigate | when this creature enters, create a clue token | create a gold token",
+        ("Hoard", "The creature carries loot: when defeated, it drops 2d6 x 10 gp worth of treasure.", "Traits", 1)),
+    "draw": ("when this creature enters, draw a card | draw a card | when this creature enters, draw a card, then discard a card | {M}: draw a card, then discard a card | you may discard a card. if you do, draw a card | {T}: draw a card",
+        ("Quick Study", "When combat begins, the creature can use its reaction to give one ally within 30 feet advantage on its next ability check or attack roll.", "Traits", 1)),
+    "combat_draw": ("whenever this creature deals combat damage to a player, draw a card | whenever this creature deals combat damage to a player, create a treasure token | whenever this creature attacks, draw a card",
+        ("Spoils of Battle", "When the creature hits a creature with a melee attack, it gains {dmgs} temporary hit points.", "Traits", 1)),
+    "scry": ("when this creature enters, scry N | when this creature enters, surveil N | when this creature enters, it explores | look at the top N cards of your library",
+        ("Foresight", "The creature can't be surprised and has a +2 bonus to initiative rolls.", "Traits", 1)),
+    "lifegain": ("when this creature enters, you gain N life | you gain N life | whenever another creature you control enters, you gain N life | whenever this creature attacks, you gain N life",
+        ("Restorative Presence", "When the creature joins combat, it and each ally within 30 feet regain {heal} hit points.", "Traits", 1)),
+    "ally_enters": ("whenever another creature enters under your control, put a +N/+N counter on it | whenever another creature you control enters, you gain N life | whenever another creature you control enters, draw a card | whenever a creature enters the battlefield under your control, this creature gets +N/+N",
+        ("Welcome Allies", "When an ally joins combat within 30 feet of the creature, it gains {dmgs} temporary hit points.", "Traits", 1)),
+    "ally_dies": ("whenever another creature dies, put a +N/+N counter on this creature | whenever another creature you control dies, you gain N life | whenever a creature dies, each opponent loses N life | whenever another creature you control dies, draw a card",
+        ("Soul Harvest", "When another creature within 30 feet dies, the creature regains {heal} hit points.", "Traits", 2)),
+    "initiative": ("you become the monarch | when this creature enters, you take the initiative | at the beginning of your end step, draw a card if you're the monarch",
+        ("Takes the Lead", "The creature has advantage on initiative rolls, and allies within 30 feet that can see it have a +2 bonus to initiative rolls.", "Traits", 1)),
+    "monstrosity": ("{M}{M}{M}: monstrosity N | {M}{M}: adapt N | when this creature becomes monstrous | {M}: bolster N",
+        ("Monstrous Surge", "Once per day, when bloodied, the creature can use its bonus action to gain 10 temporary hit points and a +2 bonus to damage rolls for 1 minute.", "Actions", 2)),
+    # --- skip: no 5e meaning (explicit so these lines don't drift to random blocks)
+    "skip_mana": ("{T}: add {G} | {T}: add one mana of any color | {M}: add {M} | {T}: add {C}{C} | spend this mana only to cast creature spells | add one mana of any color", None),
+    "skip_land": ("whenever a land you control enters | you may play an additional land on each of your turns | search your library for a basic land card, put it onto the battlefield tapped, then shuffle | basic landcycling {M} | this creature's power and toughness are each equal to the number of lands you control", None),
+    "skip_library": ("you may look at the top card of your library any time | play with the top card of your library revealed | you may play lands from the top of your library | {M}, {M}: search your library for a rebel permanent card with mana value N or less, put it onto the battlefield, then shuffle", None),
+    "skip_cost_kw": ("cycling {M} | kicker {M}{M} | morph {M}{M} | evoke {M}{M} | echo {M}{M} | cumulative upkeep {M} | bestow {M}{M} | level up {M} | suspend N-{M} | madness {M} | foretell {M}{M} | dash {M}{M} | blitz {M}{M} | disturb {M}{M} | plot {M}{M} | warp {M}{M} | squad {M} | offspring {M} | mutate {M}{M} | disguise {M}{M} | prototype {M}{M} - N/N | encore {M}{M}{M}", None),
+    "skip_cast": ("this spell can't be countered | instant and sorcery spells you cast cost {M} less to cast | affinity for artifacts | convoke | improvise | this spell costs {M} less to cast for each | you may cast this spell from your graveyard", None),
+    "skip_choose": ("as this creature enters, choose a color | as this creature enters, choose a creature type | choose a background | when this creature enters, choose one - | choose two - | doctor's companion | friends forever | partner", None),
+    "skip_meta": ("draft this card face up | you have no maximum hand size | start your engines! | when this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control | when this creature enters, you get {E}{E} | proliferate | saddle N | daybound | nightbound", None),
+    "skip_transform": ("at the beginning of each upkeep, if no spells were cast last turn, transform this creature | {M}{M}: transform this creature. activate only as a sorcery | meld | at the beginning of your upkeep, if you control N or more creatures, transform this creature", None),
+    "skip_aura": ("enchanted creature gets +N/+N | equipped creature gets +N/+N | equip {M} | reconfigure {M} | enchant creature | living weapon | attach to target creature you control", None),
+    "skip_stat": ("this creature enters with N +N/+N counters on it | this creature enters with two +N/+N counters on it | if this creature was kicked, it enters with two +N/+N counters on it | this creature's power and toughness are each equal to the number of creatures you control | this creature's power is equal to the number of cards in your hand | this creature enters with two -N/-N counters on it | backup N | modular N | ravenous | devour N | tribute N | soulbond", None),
+    "skip_kw": ("flying, vigilance | flying, haste | flying, trample | first strike | flying, lifelink | trample, haste | reach, trample | deathtouch, lifelink | defender, flying | vigilance, trample | flying, first strike | first strike, haste | flying, deathtouch | reach, vigilance | vigilance, haste | vigilance | defender | deathtouch | lifelink", None),
+}

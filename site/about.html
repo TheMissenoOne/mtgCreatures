@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About - MTG Creatures</title>
+<meta name="description" content="How MTG Creatures turns Magic: The Gathering creature cards into unofficial D&D 5e stat blocks, plus credits and legal notices.">
+<meta property="og:title" content="About - MTG Creatures">
+<meta property="og:description" content="How MTG Creatures turns Magic: The Gathering creature cards into unofficial D&D 5e stat blocks, plus credits and legal notices.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Cinzel:wght@600;700&family=Open+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="prose">
+<h1>About MTG Creatures</h1>
+<p>MTG Creatures shows Dungeons &amp; Dragons 5e stat blocks generated from Magic: The Gathering creature cards. A rules-based converter derives the challenge rating from rarity, power, toughness and mana value, and builds traits from keywords and colours. The wording is polished with AI assistance, while every number is machine-checked to stay unchanged. These are unofficial conversions, not official D&amp;D or Magic content.</p>
+<p><a href="index.html">Browse creatures</a> or <a href="encounters.html">build an encounter</a>.</p>
+<h2>Unofficial Fan Content</h2>
+<blockquote>MTG Creatures is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.</blockquote>
+<h2>Card data and art</h2>
+<p>Card data and images come from <a href="https://scryfall.com" rel="noopener">Scryfall</a>. Card images and art are copyright Wizards of the Coast and their artists; each illustration is credited to its artist next to the image. Magic: The Gathering is a trademark of Wizards of the Coast.</p>
+<h2>Rules content</h2>
+<p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document" rel="noopener">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+<p>Text has been adapted.</p>
+<h2>Credits</h2>
+<ul>
+<li>Stat-block layout based on <a href="https://github.com/Valloric/statblock5e" rel="noopener">statblock5e</a> by Valloric (MIT).</li>
+<li>Icons from <a href="https://lucide.dev" rel="noopener">Lucide</a> (ISC).</li>
+<li>Source code: <a href="https://github.com/TheMissenoOne/mtgCreatures" rel="noopener">github.com/TheMissenoOne/mtgCreatures</a>.</li>
+</ul>
+<section id="contact" hidden><h2>Contact</h2><p id="contact-text"></p></section>
+<noscript><p><a href="index.html">Back to the creature list</a></p></noscript>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { mountChrome } from './js/chrome.js';
+mountChrome({ active: 'about' });
+import config from './js/site-config.js';
+const c = config.contact;
+if (c) {
+  const p = document.getElementById('contact-text');
+  if (/^https?:\/\//.test(c)) { const a = document.createElement('a'); a.href = c; a.textContent = c; p.appendChild(a); }
+  else if (c.includes('@')) { const a = document.createElement('a'); a.href = 'mailto:' + c; a.textContent = c; p.appendChild(a); }
+  else p.textContent = c;
+  document.getElementById('contact').hidden = false;
+}
+</script>
+</body>
+</html>

@@ -68,3 +68,11 @@ config.local.py
 # Keep directories with .gitkeep
 !*/
 !.gitkeep
+
+# Downloaded / intermediate data (site/data is built locally and committed)
+data/cache/
+data/build/
+data/flavor/batches/
+data/flavor/out/
+data/flavor/card_batches/
+data/flavor/card_out/

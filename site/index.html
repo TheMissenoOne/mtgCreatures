@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MTG Creatures: D&amp;D 5e stat blocks for Magic: The Gathering creatures</title>
+  <meta name="description" content="MTG Creatures is an unofficial fan site with D&amp;D 5e stat blocks converted from Magic: The Gathering creature cards. Search and filter by color, challenge rating, rarity, creature type and set.">
+  <meta property="og:title" content="MTG Creatures: D&amp;D 5e stat blocks for Magic: The Gathering creatures">
+  <meta property="og:description" content="Unofficial D&amp;D 5e stat blocks converted from Magic: The Gathering creature cards. Search and filter by color, challenge rating, rarity, creature type and set.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Cinzel:wght@600;700&family=Open+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <script type="module" src="js/script.js"></script>
+  <script type="module">
+    // Shared header, footer and ad slots. The page still works without it.
+    import('./js/chrome.js').then((m) => m.mountChrome({ active: 'browse' })).catch(() => {});
+  </script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <div class="browse" id="browse" data-view="list">
+    <aside class="sidebar" aria-label="Creature browser">
+      <h1 class="pane-title" id="listTitle" tabindex="-1">Creatures</h1>
+      <p class="pane-intro">Magic: The Gathering creatures as D&amp;D 5e stat blocks. Search by name, or filter by CR and plane.</p>
+
+      <form class="filters" id="filters" role="search" aria-label="Filter creatures">
+        <div class="field">
+          <label for="f-q">Search name, type or keyword</label>
+          <input class="input" type="search" id="f-q" name="q" autocomplete="off" spellcheck="false" aria-controls="list" placeholder="e.g. goblin, flying, dragon">
+        </div>
+
+        <details id="moreFilters" open>
+          <summary><span id="filterIcon"></span>Filters <span class="filter-n" id="filterN"></span></summary>
+
+          <fieldset class="field">
+            <legend>Colors</legend>
+            <div class="color-btns" id="colorBtns">
+              <button type="button" class="color-btn pip-W" data-color="W" aria-pressed="false" aria-label="White">W</button>
+              <button type="button" class="color-btn pip-U" data-color="U" aria-pressed="false" aria-label="Blue">U</button>
+              <button type="button" class="color-btn pip-B" data-color="B" aria-pressed="false" aria-label="Black">B</button>
+              <button type="button" class="color-btn pip-R" data-color="R" aria-pressed="false" aria-label="Red">R</button>
+              <button type="button" class="color-btn pip-G" data-color="G" aria-pressed="false" aria-label="Green">G</button>
+              <button type="button" class="color-btn pip-C" data-color="C" aria-pressed="false" aria-label="Colorless">C</button>
+            </div>
+          </fieldset>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="f-cm">Color match</label>
+              <select class="input" id="f-cm" name="cm">
+                <option value="any">Any of these</option>
+                <option value="all">All of these</option>
+                <option value="exactly">Exactly these</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-sort">Sort by</label>
+              <select class="input" id="f-sort" name="sort">
+                <option value="name">Name</option>
+                <option value="cr">CR, low to high</option>
+                <option value="cr-desc">CR, high to low</option>
+                <option value="rarity">Rarity</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row field-row-cr">
+            <div class="field">
+              <label for="f-crmin">CR from</label>
+              <select class="input" id="f-crmin" name="crmin"><option value="">Any</option></select>
+            </div>
+            <div class="field">
+              <label for="f-crmax">CR to</label>
+              <select class="input" id="f-crmax" name="crmax"><option value="">Any</option></select>
+            </div>
+            <div class="field">
+              <label for="f-r">Rarity</label>
+              <select class="input" id="f-r" name="r">
+                <option value="">Any</option>
+                <option value="common">Common</option>
+                <option value="uncommon">Uncommon</option>
+                <option value="rare">Rare</option>
+                <option value="mythic">Mythic</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="f-t">Creature type</label>
+            <input class="input" id="f-t" name="t" list="typeList" autocomplete="off" placeholder="e.g. Dragon">
+            <datalist id="typeList"></datalist>
+          </div>
+
+          <div class="field">
+            <label for="f-plane">Plane</label>
+            <select class="input" id="f-plane" name="plane"><option value="">Any plane</option></select>
+          </div>
+
+          <div class="field">
+            <label for="f-set">Set (type a name or code)</label>
+            <input class="input" id="f-set" name="set" list="setList" autocomplete="off" placeholder="Name or code">
+            <datalist id="setList"></datalist>
+            <p class="status" id="setStatus" role="status"></p>
+          </div>
+
+          <div class="field field-end">
+            <button type="button" class="btn" id="clearFilters">Clear filters</button>
+          </div>
+        </details>
+      </form>
+
+      <p class="status count" id="count" role="status" aria-live="polite">Loading creatures…</p>
+
+      <nav class="list-wrap" id="listWrap" aria-label="Creatures">
+        <ul class="creature-list" id="list"><li class="list-note">Loading creatures…</li></ul>
+      </nav>
+    </aside>
+
+    <main class="detail" id="detail">
+      <div class="detail-inner">
+        <div id="detailBody">
+          <div class="card welcome">
+            <h2>D&amp;D 5e stat blocks for Magic creatures</h2>
+            <p>Pick a creature from the list to see its stat block, converted from the Magic: The Gathering card. Unofficial fan work, not affiliated with Wizards of the Coast.</p>
+            <p><strong>Looking for something at a given challenge rating?</strong> Start here:</p>
+            <p class="quick">
+              <a class="btn" href="?crmin=0&amp;crmax=1&amp;sort=cr">CR 0 to 1</a>
+              <a class="btn" href="?crmin=2&amp;crmax=4&amp;sort=cr">CR 2 to 4</a>
+              <a class="btn" href="?crmin=5&amp;crmax=8&amp;sort=cr">CR 5 to 8</a>
+              <a class="btn" href="?crmin=9&amp;crmax=30&amp;sort=cr">CR 9+</a>
+            </p>
+            <p>Then narrow by plane, color, rarity, creature type or set. Building a fight? Open a creature and choose <em>Add to encounter</em>, or use the <a href="encounters.html">encounter builder</a>.</p>
+          </div>
+        </div>
+        <div id="detailAd" hidden>
+          <div class="ad-slot" data-ad="detail"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <noscript><p class="status error">This page needs JavaScript to load the creature list.</p></noscript>
+
+  <div id="site-footer"></div>
+</body>
+</html>

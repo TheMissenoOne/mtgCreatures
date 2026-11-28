@@ -1,0 +1,780 @@
+{
+ "10e": null,
+ "2x2": null,
+ "2xm": null,
+ "40k": null,
+ "4ed": null,
+ "5dn": {
+  "name": "Mirrodin",
+  "page": "Mirrodin (plane)"
+ },
+ "5ed": null,
+ "6ed": null,
+ "7ed": null,
+ "8ed": null,
+ "9ed": null,
+ "a25": null,
+ "acr": null,
+ "aer": {
+  "name": "Kaladesh",
+  "page": "Kaladesh (plane)"
+ },
+ "afc": {
+  "name": "Forgotten Realms",
+  "page": "Wikipedia:Forgotten Realms"
+ },
+ "afr": {
+  "name": "Forgotten Realms",
+  "page": "Wikipedia:Forgotten Realms"
+ },
+ "akh": {
+  "name": "Amonkhet",
+  "page": "Amonkhet (plane)"
+ },
+ "ala": {
+  "name": "Alara",
+  "page": "Alara"
+ },
+ "all": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "apc": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "arb": {
+  "name": "Alara",
+  "page": "Alara"
+ },
+ "arc": null,
+ "arn": {
+  "name": "Rabiah",
+  "page": "Rabiah"
+ },
+ "atq": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "avr": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "bbd": {
+  "name": "Kylem",
+  "page": "Kylem"
+ },
+ "bfz": {
+  "name": "Zendikar",
+  "page": "Zendikar (plane)"
+ },
+ "big": {
+  "name": "Thunder Junction",
+  "page": "Thunder Junction"
+ },
+ "blb": {
+  "name": "Bloomburrow",
+  "page": "Bloomburrow (plane)"
+ },
+ "blc": {
+  "name": "Bloomburrow",
+  "page": "Bloomburrow (plane)"
+ },
+ "bng": {
+  "name": "Theros",
+  "page": "Theros (plane)"
+ },
+ "bok": {
+  "name": "Kamigawa",
+  "page": "Kamigawa"
+ },
+ "bot": null,
+ "brc": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "bro": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "c13": null,
+ "c14": null,
+ "c15": null,
+ "c16": null,
+ "c17": null,
+ "c18": null,
+ "c19": null,
+ "c20": {
+  "name": "Ikoria",
+  "page": "Ikoria"
+ },
+ "c21": {
+  "name": "Arcavios",
+  "page": "Arcavios"
+ },
+ "cc2": null,
+ "chk": {
+  "name": "Kamigawa",
+  "page": "Kamigawa"
+ },
+ "chr": null,
+ "clb": {
+  "name": "Forgotten Realms",
+  "page": "Wikipedia:Forgotten Realms"
+ },
+ "clu": null,
+ "cm2": null,
+ "cma": null,
+ "cmd": null,
+ "cmm": null,
+ "cmr": null,
+ "cn2": {
+  "name": "Fiora",
+  "page": "Fiora"
+ },
+ "cns": {
+  "name": "Fiora",
+  "page": "Fiora"
+ },
+ "con": {
+  "name": "Alara",
+  "page": "Alara"
+ },
+ "csp": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "dde": null,
+ "ddf": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ddg": {
+  "name": "Alara",
+  "page": "Alara"
+ },
+ "ddh": {
+  "name": "Alara",
+  "page": "Alara"
+ },
+ "ddi": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ddj": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "ddk": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "ddl": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ddm": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "ddn": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ddo": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ddp": {
+  "name": "Zendikar",
+  "page": "Zendikar (plane)"
+ },
+ "ddq": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "ddr": {
+  "name": "Zendikar",
+  "page": "Zendikar (plane)"
+ },
+ "dds": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ddt": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ddu": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "dft": {
+  "name": "Amonkhet",
+  "page": "Amonkhet (plane)"
+ },
+ "dgm": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "dis": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "dka": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "dmc": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "dmr": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "dmu": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "dom": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "drc": {
+  "name": "Amonkhet",
+  "page": "Amonkhet (plane)"
+ },
+ "drk": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "dsc": {
+  "name": "Duskmourn",
+  "page": "Duskmourn"
+ },
+ "dsk": {
+  "name": "Duskmourn",
+  "page": "Duskmourn"
+ },
+ "dst": {
+  "name": "Mirrodin",
+  "page": "Mirrodin (plane)"
+ },
+ "dtk": {
+  "name": "Tarkir",
+  "page": "Tarkir"
+ },
+ "dvd": null,
+ "e01": {
+  "name": "Amonkhet",
+  "page": "Amonkhet (plane)"
+ },
+ "ecc": {
+  "name": "Lorwyn-Shadowmoor",
+  "page": "Lorwyn-Shadowmoor"
+ },
+ "ecl": {
+  "name": "Lorwyn-Shadowmoor",
+  "page": "Lorwyn-Shadowmoor"
+ },
+ "eld": {
+  "name": "Eldraine",
+  "page": "Eldraine"
+ },
+ "ema": null,
+ "emn": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "eoc": {
+  "name": "Edge",
+  "page": "Edge"
+ },
+ "eoe": {
+  "name": "Edge",
+  "page": "Edge"
+ },
+ "eve": {
+  "name": "Shadowmoor",
+  "page": "Shadowmoor (plane)"
+ },
+ "evg": null,
+ "exo": {
+  "name": "Rath",
+  "page": "Rath"
+ },
+ "fdc": null,
+ "fdn": null,
+ "fem": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "fic": null,
+ "fin": null,
+ "fra": {
+  "name": "Echoverse",
+  "page": "Echoverse"
+ },
+ "frc": {
+  "name": "Echoverse",
+  "page": "Echoverse"
+ },
+ "frf": {
+  "name": "Tarkir",
+  "page": "Tarkir"
+ },
+ "fut": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "gn2": null,
+ "gn3": null,
+ "gnt": null,
+ "gpt": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "grn": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "gs1": null,
+ "gtc": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "gvl": null,
+ "hml": {
+  "name": "Ulgrotha",
+  "page": "Ulgrotha"
+ },
+ "hob": null,
+ "hoc": null,
+ "hop": {
+  "name": "Alara",
+  "page": "Alara"
+ },
+ "hou": {
+  "name": "Amonkhet",
+  "page": "Amonkhet (plane)"
+ },
+ "ice": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "iko": {
+  "name": "Ikoria",
+  "page": "Ikoria"
+ },
+ "ima": null,
+ "inr": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "inv": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "isd": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "j22": null,
+ "j25": null,
+ "jmp": null,
+ "jou": {
+  "name": "Theros",
+  "page": "Theros (plane)"
+ },
+ "jud": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "jvc": null,
+ "khc": {
+  "name": "Kaldheim",
+  "page": "Kaldheim (plane)"
+ },
+ "khm": {
+  "name": "Kaldheim",
+  "page": "Kaldheim (plane)"
+ },
+ "kld": {
+  "name": "Kaladesh",
+  "page": "Kaladesh (plane)"
+ },
+ "ktk": {
+  "name": "Tarkir",
+  "page": "Tarkir"
+ },
+ "lcc": {
+  "name": "Ixalan",
+  "page": "Ixalan (plane)"
+ },
+ "lci": {
+  "name": "Ixalan",
+  "page": "Ixalan (plane)"
+ },
+ "leg": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "lgn": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "lmar": null,
+ "lrw": {
+  "name": "Lorwyn",
+  "page": "Lorwyn (plane)"
+ },
+ "ltc": null,
+ "ltr": null,
+ "m10": null,
+ "m11": null,
+ "m12": null,
+ "m13": null,
+ "m14": null,
+ "m15": null,
+ "m19": null,
+ "m20": null,
+ "m21": null,
+ "m3c": null,
+ "mar": null,
+ "mat": null,
+ "mb2": null,
+ "mbc": null,
+ "mbs": {
+  "name": "Mirrodin",
+  "page": "Mirrodin (plane)"
+ },
+ "mdc": null,
+ "mdd": null,
+ "mh1": null,
+ "mh2": null,
+ "mh3": null,
+ "mic": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "mid": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "mir": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "mkc": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "mkm": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "mm2": null,
+ "mm3": null,
+ "mma": null,
+ "mmq": {
+  "name": "Mercadia",
+  "page": "Mercadia"
+ },
+ "moc": null,
+ "mom": null,
+ "mor": {
+  "name": "Lorwyn",
+  "page": "Lorwyn (plane)"
+ },
+ "mrd": {
+  "name": "Mirrodin",
+  "page": "Mirrodin (plane)"
+ },
+ "msc": null,
+ "msh": null,
+ "nac": {
+  "name": "Nauctis",
+  "page": "Nauctis"
+ },
+ "nau": {
+  "name": "Nauctis",
+  "page": "Nauctis"
+ },
+ "ncc": {
+  "name": "Capenna",
+  "page": "Capenna"
+ },
+ "nec": {
+  "name": "Kamigawa",
+  "page": "Kamigawa"
+ },
+ "nem": {
+  "name": "Rath",
+  "page": "Rath"
+ },
+ "neo": {
+  "name": "Kamigawa",
+  "page": "Kamigawa"
+ },
+ "nph": {
+  "name": "New Phyrexia",
+  "page": "New Phyrexia (plane)"
+ },
+ "ody": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ogw": {
+  "name": "Zendikar",
+  "page": "Zendikar (plane)"
+ },
+ "onc": {
+  "name": "New Phyrexia",
+  "page": "New Phyrexia (plane)"
+ },
+ "one": {
+  "name": "New Phyrexia",
+  "page": "New Phyrexia (plane)"
+ },
+ "ons": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ori": {
+  "name": "Alara",
+  "page": "Alara"
+ },
+ "otc": {
+  "name": "Thunder Junction",
+  "page": "Thunder Junction"
+ },
+ "otj": {
+  "name": "Thunder Junction",
+  "page": "Thunder Junction"
+ },
+ "p02": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "pca": null,
+ "pcy": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "pf24": null,
+ "pf26": null,
+ "pip": null,
+ "plc": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "pls": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "plst": null,
+ "pmei": null,
+ "por": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "pspl": null,
+ "ptk": {
+  "name": "Earth",
+  "page": "Earth"
+ },
+ "pw25": null,
+ "rav": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "rex": null,
+ "rix": {
+  "name": "Ixalan",
+  "page": "Ixalan (plane)"
+ },
+ "rna": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "roe": {
+  "name": "Zendikar",
+  "page": "Zendikar (plane)"
+ },
+ "rtr": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "rvr": {
+  "name": "Ravnica",
+  "page": "Ravnica"
+ },
+ "s00": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "s99": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "scg": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "sds": {
+  "name": "|code_expansion_explain =",
+  "page": "|code_expansion_explain ="
+ },
+ "shm": {
+  "name": "Shadowmoor",
+  "page": "Shadowmoor (plane)"
+ },
+ "slc": null,
+ "sld": null,
+ "slx": null,
+ "snc": {
+  "name": "Capenna",
+  "page": "Capenna"
+ },
+ "soc": {
+  "name": "Arcavios",
+  "page": "Arcavios"
+ },
+ "soi": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "sok": {
+  "name": "Kamigawa",
+  "page": "Kamigawa"
+ },
+ "som": {
+  "name": "Mirrodin",
+  "page": "Mirrodin (plane)"
+ },
+ "sos": {
+  "name": "Arcavios",
+  "page": "Arcavios"
+ },
+ "spe": null,
+ "spm": null,
+ "sth": {
+  "name": "Rath",
+  "page": "Rath"
+ },
+ "stx": {
+  "name": "Arcavios",
+  "page": "Arcavios"
+ },
+ "sum": null,
+ "tdc": {
+  "name": "Tarkir",
+  "page": "Tarkir"
+ },
+ "tdm": {
+  "name": "Meditation Plane",
+  "page": "Meditation Plane"
+ },
+ "thb": {
+  "name": "Theros",
+  "page": "Theros (plane)"
+ },
+ "ths": {
+  "name": "Theros",
+  "page": "Theros (plane)"
+ },
+ "tla": null,
+ "tle": null,
+ "tmc": null,
+ "tmp": {
+  "name": "Rath",
+  "page": "Rath"
+ },
+ "tmt": null,
+ "tor": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "trc": {
+  "name": "|mechanics =",
+  "page": "|mechanics ="
+ },
+ "trk": null,
+ "tsb": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "tsp": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "tsr": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "uds": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "ulg": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "uma": null,
+ "usg": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "vis": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "voc": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "vow": {
+  "name": "Innistrad",
+  "page": "Innistrad (plane)"
+ },
+ "w16": null,
+ "w17": null,
+ "war": {
+  "name": "Meditation Plane",
+  "page": "Meditation Plane"
+ },
+ "who": null,
+ "woc": {
+  "name": "Eldraine",
+  "page": "Eldraine"
+ },
+ "woe": {
+  "name": "Eldraine",
+  "page": "Eldraine"
+ },
+ "wth": {
+  "name": "Dominaria",
+  "page": "Dominaria (plane)"
+ },
+ "wwk": {
+  "name": "Zendikar",
+  "page": "Zendikar (plane)"
+ },
+ "xln": {
+  "name": "Ixalan",
+  "page": "Ixalan (plane)"
+ },
+ "zen": {
+  "name": "Zendikar",
+  "page": "Zendikar (plane)"
+ },
+ "znc": {
+  "name": "Zendikar",
+  "page": "Zendikar (plane)"
+ },
+ "znr": {
+  "name": "Zendikar",
+  "page": "Zendikar (plane)"
+ }
+}

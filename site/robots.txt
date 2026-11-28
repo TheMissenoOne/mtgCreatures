@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://themissenoone.github.io/mtgCreatures/sitemap.xml

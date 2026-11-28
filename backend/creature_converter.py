@@ -2,8 +2,10 @@
 
 import logging
 import re
+import numpy as np
+from collections import Counter
 from fractions import Fraction
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from config import (
     ATTRIBUTES,
@@ -12,32 +14,22 @@ from config import (
     KEYWORDS,
     RARITY_MULTIPLIERS,
 )
+from abilities import BLOCK_RE as _BLOCK_RE, AbilityIndex
+from creature_matcher import resolve_aliases
+from embeddings import base_text, card_text, embed
 from stats_calculator import (
     StatBlockCalculator,
     apply_trait_adjustments,
+    defensive_stats,
+    dice_expression,
     get_cr_from_challenge,
     parse_armor_class,
     parse_hit_points,
+    scale_rolls,
+    snap_cr,
 )
-from file_utils import append_to_file
 
 logger = logging.getLogger(__name__)
-
-# Pre-compiled word-boundary patterns for keyword matching (built once at import)
-_KEYWORD_PATTERNS: Dict[str, re.Pattern] = {
-    kw: re.compile(r"\b" + re.escape(kw) + r"\b", re.IGNORECASE)
-    for kw in KEYWORDS
-}
-
-# Semantic oracle-text → keyword inference (pattern, keyword_name)
-_ORACLE_INFERENCES = [
-    (re.compile(r"can't be destroyed", re.IGNORECASE), "Indestructible"),
-    (re.compile(r"can't be the target of spells or abilities", re.IGNORECASE), "Hexproof"),
-    (re.compile(r"deals damage to a player,? you gain that much life", re.IGNORECASE), "Lifelink"),
-    (re.compile(r"whenever .{0,30} deals damage,? .{0,20} gains? .{0,10} life", re.IGNORECASE), "Lifelink"),
-    (re.compile(r"any amount of damage .{0,10} destroys", re.IGNORECASE), "Deathtouch"),
-    (re.compile(r"can't be blocked except by", re.IGNORECASE), "Menace"),
-]
 
 # Single-color trait map
 _MONO_COLOR_MAP = {
@@ -48,26 +40,181 @@ _MONO_COLOR_MAP = {
     ("G",): "green",
 }
 
-# Dual-color guild map
+# Dual-color trait map. Keys are sorted because lookups use tuple(sorted(colors)).
 _GUILD_COLOR_MAP = {
-    ("W", "U"): "azorius",
-    ("U", "B"): "dimir",
-    ("B", "R"): "rakdos",
-    ("B", "G"): "golgari",
-    ("G", "W"): "selesnya",
-    ("W", "B"): "orzhov",
-    ("U", "R"): "izzet",
-    ("R", "G"): "gruul",
-    ("R", "W"): "boros",
-    ("U", "G"): "simic",
+    tuple(sorted(pair)): key
+    for pair, key in {
+        ("W", "U"): "azorius",
+        ("U", "B"): "dimir",
+        ("B", "R"): "rakdos",
+        ("B", "G"): "golgari",
+        ("G", "W"): "selesnya",
+        ("W", "B"): "orzhov",
+        ("U", "R"): "izzet",
+        ("R", "G"): "gruul",
+        ("R", "W"): "boros",
+        ("U", "G"): "simic",
+    }.items()
 }
+
+# Shards/wedges (3 colours); 0/4/5 colours fall back to a generic trait by count.
+_MULTI_COLOR_MAP = {
+    tuple(sorted(c)): key
+    for c, key in {
+        "GWU": "bant", "WUB": "esper", "UBR": "grixis", "BRG": "jund", "RGW": "naya",
+        "WBG": "abzan", "URW": "jeskai", "BGU": "sultai", "RWB": "mardu", "GUR": "temur",
+    }.items()
+}
+_COUNT_COLOR_MAP = {0: "colorless", 4: "fourcolor", 5: "fivecolor"}
+
+# ----------------------------------------------------------------------
+# Stat-block HTML helpers
+# ----------------------------------------------------------------------
+
+_TITLE_FIXES = [
+    # "<p><em><strong>Title.</strong></em> text" and the broken "<i><strong>Title.</h4><p>"
+    (re.compile(r"(?:<p>\s*)?<(?:em|i)>\s*<strong>([^<]*)(?:</strong>\s*</(?:em|i)>|</h4>\s*<p>)"),
+     r"<h4>\1</h4><p>"),
+    # "<p><strong>Title</strong>: text"
+    (re.compile(r"<p>\s*<strong>([^<]*)</strong>\s*:"), r"<h4>\1</h4><p>"),
+]
+_INLINE_TAG_RE = re.compile(r"<(/?)(i|em|strong|b|br)\s*/?>")
+
+# Base prose that names a different creature than the entry it lives in.
+_SELF_ALIASES = {
+    "Advisor": ["priest"],
+    "Androsphinx": ["sphinx"],
+    "Angel": ["deva"],
+    "Berserker": ["barbarian"],
+    "Berserker Barbarian": ["berserker"],
+    "Cleric": ["fanatic"],
+    "Demon": ["devil"],
+    "Djinn": ["djinni"],
+    "Druid Shaman": ["druid"],
+    "Elf": ["scout"],
+    "Fungus": ["violet fungus"],
+    "Gynosphinx": ["sphinx"],
+    "Insect": ["kraul"],
+    "Mummy Lord": ["mummy"],
+    "Rhino": ["rhinoceros"],
+    "Rogue": ["assassin"],
+    "Spirit": ["ghost"],
+    "Succubus/Incubus": ["fiend"],
+    "Tyrannosaurus Rex": ["tyrannosaurus"],
+    "Vampire Spawn": ["vampire"],
+    "Warhorse": ["horse"],
+    "Wizard": ["mage"],
+}
+
+
+def _fix_inline(text: str) -> str:
+    """Keep only balanced, non-nested <i>/<em>/<strong>/<b> and <br> in a paragraph."""
+    out: List[str] = []
+    stack: List[str] = []
+    for token in re.split(r"(<[^>]*>)", " ".join(text.split())):
+        if not token.startswith("<"):
+            out.append(token)
+            continue
+        m = _INLINE_TAG_RE.fullmatch(token)
+        if not m:
+            continue
+        closing, tag = m.groups()
+        if tag == "br":
+            out.append("<br>")
+        elif not closing and tag not in stack:
+            stack.append(tag)
+            out.append(f"<{tag}>")
+        elif closing and stack and stack[-1] == tag:
+            stack.pop()
+            out.append(f"</{tag}>")
+    out.extend(f"</{tag}>" for tag in reversed(stack))
+    return "".join(out).strip().lstrip(":").strip()
+
+
+def _normalise_blocks(html: str) -> str:
+    """Rebuild trait/action HTML as clean <property-block> blocks.
+
+    Stray paragraphs and list items after a block are folded into it, legacy
+    "<p><em><strong>Title.</strong></em>" headings become blocks, malformed
+    inline nesting is repaired and repeated titles are dropped.
+    """
+    for pattern, replacement in _TITLE_FIXES:
+        html = pattern.sub(replacement, html)
+    html = re.sub(r"</?(?:ul|div|span|property-block)[^>]*>", "", html)
+    html = re.sub(r"</?li[^>]*>", "<p>", html)
+    parts = re.split(r"<h4>(.*?)</h4>", html, flags=re.S)
+    out: List[str] = []
+    seen = set()
+    # parts[0] is untitled text before the first heading; nothing to attach it to.
+    for title, body in zip(parts[1::2], parts[2::2]):
+        title = re.sub(r"<[^>]*>", "", title).strip().rstrip(".:").strip() + "."
+        paragraphs = [p for p in map(_fix_inline, re.split(r"</?p[^>]*>", body)) if p]
+        if not paragraphs or title == "." or title.lower() in seen:
+            continue
+        seen.add(title.lower())
+        out.append(
+            f"<property-block><h4>{title}</h4>"
+            + "".join(f"<p>{p}</p>" for p in paragraphs)
+            + "</property-block>"
+        )
+    return "".join(out)
+
+
+def _depersonalise(html: str, name: str) -> str:
+    """Replace "the <monster name>" self-references with "this creature"."""
+    # "Vampire, Bat Form" -> Vampire; "Deep Gnome (Svirfneblin)" -> Deep Gnome
+    words = re.sub(r"\(.*?\)", "", name.split(",")[0]).split()
+    # Full name and its trailing words ("giant sea horse", "sea horse", "horse"),
+    # never a leading word alone, so "the sea" in Sea Hag prose survives.
+    refs = {" ".join(words[i:]).lower() for i in range(len(words))}
+    if "of" in words[1:]:  # "Swarm of Bats" -> swarm, "Rug of Smothering" -> rug
+        refs.add(" ".join(words[: words.index("of")]).lower())
+    for part in name.split("/"):  # "Succubus/Incubus"
+        refs.add(part.strip().lower())
+    if "Dragon" in words:  # "Black Dragon Wyrmling" prose says "the dragon"
+        refs.add("dragon")
+    refs.update(_SELF_ALIASES.get(name, ()))
+    refs.discard("")
+    pattern = re.compile(
+        r"\b([Tt])he (?:%s)\b"
+        % "|".join(re.escape(r) for r in sorted(refs, key=lambda r: (-len(r), r)))
+    )
+    return pattern.sub(lambda m: ("This" if m.group(1) == "T" else "this") + " creature", html)
+
+
+def _merge_senses(values: Iterable[str], wis_mod: int) -> str:
+    """Keep the longest range per sense and exactly one passive Perception."""
+    best: Dict[str, tuple] = {}
+    for value in values:
+        for part in value.split(","):
+            m = re.match(r"([a-z]+) (\d+) ft\.?(.*)", " ".join(part.split()), re.I)
+            if m and int(m.group(2)) > best.get(m.group(1).lower(), (0, ""))[0]:
+                sense = m.group(1).lower()
+                best[sense] = (int(m.group(2)), f"{sense} {m.group(2)} ft.{m.group(3)}")
+    parts = [best[sense][1] for sense in sorted(best)]
+    parts.append(f"passive Perception {10 + wis_mod}")
+    return ", ".join(parts)
+
+
+def _merge_languages(values: Iterable[str]) -> str:
+    """Union of language lists, first spelling wins, comma-separated."""
+    seen: Dict[str, str] = {}
+    # ponytail: splits on every comma, so "understands A, B but can't speak"
+    # is kept as fragments in original order; parse clauses if that ever reads badly.
+    for value in values:
+        for part in re.split(r"[,;]", value):
+            part = " ".join(part.split())
+            if part.strip("-\u2013\u2014") and part.lower() not in seen:
+                seen[part.lower()] = part
+    return ", ".join(seen.values()) or "\u2014"
 
 
 class MonsterProcessor:
     """Processes base monster data from D&D sources."""
 
-    def __init__(self, new_types_file: str = "newTypes.txt"):
-        self.new_types_file = new_types_file
+    def __init__(self, new_types_file: Optional[str] = None):
+        # Argument kept so existing positional callers keep working; nothing is written.
+        pass
 
     def process_monsters(
         self, creatures: List[Dict[str, Any]]
@@ -106,6 +253,14 @@ class MonsterProcessor:
                 )
                 creature_copy["Hit Points"] = int(creature_copy["Hit Points"])
 
+                # ponytail: only Traits and Actions are cleaned; Reactions and
+                # Legendary Actions are not inherited by converted cards.
+                for field in ("Traits", "Actions"):
+                    if creature_copy.get(field):
+                        creature_copy[field] = _depersonalise(
+                            _normalise_blocks(creature_copy[field]), creature_copy["name"]
+                        )
+
                 processed[creature_copy["name"]] = creature_copy
 
             except Exception as exc:
@@ -118,58 +273,105 @@ class MonsterProcessor:
         return processed
 
 
-class RavnicaCardConverter:
-    """Converts Magic: The Gathering Ravnica cards to D&D 5e creatures."""
+# Cosine a retrieved base needs to be inherited beyond the guaranteed top-1, used only for
+# subtypes neither an exact match nor creature_matcher's alias map could place. Card text is
+# "name. type line. flavor" against "name. D&D type". On the tests/test_output.py probe set,
+# top-1 answers at >= 0.70 were right 9 of 12 times, below it 7 of 22.
+RETRIEVAL_THRESHOLD = 0.70
+RETRIEVAL_K = 3
+
+
+class CardConverter:
+    """Converts Magic: The Gathering creature cards (any set) to D&D 5e creatures."""
 
     def __init__(self, base_creatures: Dict[str, Any]):
         self.base_creatures = base_creatures
-        self.new_types: set = set()
+        self.new_types: set = set()  # subtypes with no exact base creature
+        # Subtypes with no base creature at all (not even a fuzzy match) -> card count.
+        self.unmatched_types: Counter = Counter()
+        self.base_names = list(base_creatures)
+        self.aliases = resolve_aliases(self.base_names)
+        self._base_vecs = None  # embedded on first retrieval; a run without unknown types never loads the model
+        self.abilities = AbilityIndex(base_creatures)
+        self._hits: Dict[str, List[tuple]] = {}  # card key -> [(base name, cosine)], best first
+        self.retrieved: List[tuple] = []  # (card name, [(base, score)]) for --report-matches
+        # card name -> {"lines": [(line, title, score, status)], "nudges": {...}} for --report-matches
+        self.audit: Dict[str, Dict[str, Any]] = {}
+        self.ability_stats: Counter = Counter()
+        self._nudges: Dict[str, int] = {}
 
-        # Optional semantic matcher (requires scikit-learn)
-        try:
-            from creature_matcher import CreatureMatcher
-            self.matcher: Optional[object] = CreatureMatcher(base_creatures)
-        except Exception as exc:
-            logger.warning("CreatureMatcher unavailable: %s", exc)
-            self.matcher = None
+    @staticmethod
+    def _key(card: Dict[str, Any]) -> str:
+        return card.get("oracle_id") or card.get("name")
 
-    def convert_cards(self, cards: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
-        """Convert MTG cards to D&D creatures."""
-        converted = {}
+    def _split_types(self, card: Dict[str, Any]) -> tuple:
+        """(exact or alias subtypes, name matches, unknown subtypes), before any retrieval."""
+        type_line = card.get("type_line", "")
+        words = type_line.split(" — ")[1].split() if " — " in type_line else []
+        known: List[str] = []
+        unknown: List[str] = []
+        for t in words:
+            base = t if t in self.base_creatures else self.aliases.get(t.lower())
+            if base:
+                known.append(base)
+            else:
+                unknown.append(t)
+        known = list(dict.fromkeys(known))
+        name_types = [p for p in dict.fromkeys(card.get("name", "").split())
+                      if p in self.base_creatures and p not in known]
+        return known, name_types, unknown
 
-        valid_cards = [
-            card
-            for card in cards
-            if (
-                card.get("toughness", "").isnumeric()
-                and card.get("power", "").isnumeric()
-                and (float(card.get("power", 0)) + float(card.get("toughness", 0))) > 0
-            )
-        ]
+    def _retrieve(self, cards: List[Dict[str, Any]]) -> None:
+        """Nearest base monsters for the cards that need them, from one batched embedding call."""
+        cards = [c for c in {self._key(c): c for c in cards}.values()
+                 if self._key(c) not in self._hits and self._needs_retrieval(c)]
+        if not cards:
+            return
+        if self._base_vecs is None:
+            self._base_vecs = embed([base_text(dict(b, name=n)) for n, b in self.base_creatures.items()])
+        sims = embed([card_text(c) for c in cards]) @ self._base_vecs.T
+        for card, row in zip(cards, sims):
+            top = np.argsort(-row, kind="stable")[:RETRIEVAL_K]
+            self._hits[self._key(card)] = [(self.base_names[i], float(row[i])) for i in top]
 
-        logger.info("Converting %d valid cards", len(valid_cards))
+    def _needs_retrieval(self, card: Dict[str, Any]) -> bool:
+        known, name_types, unknown = self._split_types(card)
+        return bool(unknown) or not (known or name_types)
 
-        for i, card in enumerate(valid_cards):
-            if (i + 1) % max(1, len(valid_cards) // 10) == 0:
-                logger.debug("Processed %d/%d cards", i + 1, len(valid_cards))
+    def convert_cards(self, cards: Iterable[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+        """Convert normalised Scryfall cards to D&D creatures keyed by oracle_id.
 
+        Reprints sharing an oracle_id collapse; the first one wins.
+        """
+        converted: Dict[str, Dict[str, Any]] = {}
+        cards = [c for c in cards if self._convertible(c)]
+        self._retrieve(cards)
+        self.abilities.prepare(cards)
+
+        for card in cards:
+            key = card.get("oracle_id") or card.get("name")
+            if key in converted:
+                continue
             try:
-                creature = self._convert_single_card(card)
-                if creature:
-                    converted[creature["name"]] = creature
+                converted[key] = self._convert_single_card(card)
             except Exception as exc:
                 logger.error("Error converting card %s: %s", card.get("name"), exc)
-                continue
 
         logger.info("Converted %d creatures", len(converted))
         return converted
 
-    def _convert_single_card(self, card: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    @staticmethod
+    def _convertible(card: Dict[str, Any]) -> bool:
+        power, toughness = str(card.get("power", "")), str(card.get("toughness", ""))
+        # ponytail: cards with */X power or toughness are skipped, not estimated.
+        return power.isnumeric() and toughness.isnumeric() and int(power) + int(toughness) > 0
+
+    def _convert_single_card(self, card: Dict[str, Any]) -> Dict[str, Any]:
         """Convert a single MTG card to a D&D creature stat block."""
         creature = card.copy()
-
         creature.update(
             {
+                "Traits": "",
                 "Actions": "",
                 "Languages": "",
                 "Skills": "",
@@ -184,40 +386,69 @@ class RavnicaCardConverter:
 
         primary_types, name_types = self._extract_creature_types(card)
         types = list(dict.fromkeys(primary_types + name_types))
+        type_creatures = [self.base_creatures[t] for t in types]
         keywords = self._extract_keywords_from_card(card)
-        creature_cr = self._calculate_creature_cr(card, types, len(keywords))
 
-        if str(creature_cr) in CHALLENGE_RATINGS:
-            creature.update(CHALLENGE_RATINGS[str(creature_cr)])
+        # 1. One final CR; everything below derives from its baseline row.
+        score = self._calculate_creature_cr(card, types, len(keywords))
+        traits = apply_trait_adjustments(score, keywords, self._extract_color_traits(card))
+        cr_key = snap_cr(traits["cr"])
+        row = CHALLENGE_RATINGS[cr_key]
+        creature["Challenge"] = row["Challenge"]
+        creature["bonus"] = row["bonus"]
+        creature["DC"] = row["DC"] + traits["save_dc_bonus"]
 
-        self._calculate_abilities(creature, creature_cr, types, card)
-        self._merge_type_attributes(creature, primary_types, name_types)
+        # 2. Defences from the baseline row.
+        creature["Armor Class"], creature["Hit Points"] = defensive_stats(
+            row,
+            float(card.get("power", 0)),
+            float(card.get("toughness", 0)),
+            traits["hp_multiplier"],
+            traits["hp_delta"],
+            [t["Armor Class"] for t in type_creatures],
+        )
+
+        self._calculate_abilities(creature, float(Fraction(cr_key)), types, card)
+        self._merge_type_attributes(creature, primary_types, name_types, row)
 
         if "flavor_text" in card:
             creature["description"] = card["flavor_text"]
 
-        color_traits = self._extract_color_traits(card)
+        for html in [KEYWORDS[k] for k in traits["keywords"]] + [
+            COLOR_TRAITS[c] for c in traits["color_traits"]
+        ]:
+            self._append_blocks(creature, "Traits", html)
 
-        adjusted_creature = apply_trait_adjustments(
-            creature, creature_cr, keywords, color_traits
-        )
-        creature.update(adjusted_creature)
+        self._add_retrieved_abilities(creature, card, row, traits["budget_left"])
 
-        applied_keywords = adjusted_creature.get("_applied_keywords", [])
-        applied_color_traits = adjusted_creature.get("_applied_color_traits", [])
+        if not creature["Actions"]:
+            damage = dice_expression(max(1.0, row["Hit Points"] / 4), 6, max(0, creature["STR_mod"]))
+            creature["Actions"] = (
+                "<property-block><h4>Strike.</h4><p><i>Melee Weapon Attack:</i> "
+                f"+{row['attack']} to hit, reach 5 ft., one target. "
+                f"<i>Hit:</i> {damage} bludgeoning damage.</p></property-block>"
+            )
 
-        self._apply_keyword_traits(creature, applied_keywords)
-        self._apply_color_traits_from_list(creature, applied_color_traits)
-
-        from stats_calculator import apply_action_scaling, apply_defensive_budgets
-
-        creature.update(apply_action_scaling(creature, creature_cr))
-        creature.update(apply_defensive_budgets(creature, creature_cr))
-
-        creature.pop("_applied_keywords", None)
-        creature.pop("_applied_color_traits", None)
+        # 3. Every absolute DC in the text is the creature's own DC.
+        for field in ("Traits", "Actions"):
+            text = re.sub(r"\(DC\s*=[^)]*\)|\(DC based on CR\)", f"(DC {creature['DC']})", creature[field])
+            # "DC 10 + damage taken" is relative and stays.
+            creature[field] = re.sub(r"\bDC \d+\b(?!\s*\+)", f"DC {creature['DC']}", text)
 
         return creature
+
+    @staticmethod
+    def _append_blocks(creature: Dict[str, Any], field: str, html: str) -> None:
+        """Append property-blocks to a field, skipping titles the record already has."""
+        seen = {
+            title.lower()
+            for f in ("Traits", "Actions")
+            for title in _BLOCK_RE.findall(creature[f])
+        }
+        for block in _BLOCK_RE.finditer(html):
+            if block.group(1).lower() not in seen:
+                seen.add(block.group(1).lower())
+                creature[field] += block.group(0)
 
     # ------------------------------------------------------------------
     # Type extraction
@@ -229,47 +460,72 @@ class RavnicaCardConverter:
         """Extract D&D-valid creature type keys from card type line and name.
 
         Returns (primary_types, name_types):
-          primary_types — from the type_line subtypes (exact + semantic fallback)
-          name_types    — additional exact matches found in the card name
+          primary_types: subtypes by exact match, then the alias map, then vector retrieval
+                         (only for subtypes the first two could not place)
+          name_types:    additional exact matches found in the card name
 
         Keeping them separate lets callers prioritize name_types for meta/size
         (e.g. 'Steeple Roc' should be Gargantuan like a Roc, not Tiny like a Bird)
         while still using primary_types first for trait/action inheritance.
 
-        Name words are never fed to the semantic matcher — that avoids noise words
+        Name words are never fed to the semantic matcher; that avoids noise words
         like 'Charger' or 'Steeple' pulling in unrelated base creatures.
         """
-        # 1. Subtypes from type_line: exact match + semantic fallback for unknowns
-        subtype_words: List[str] = []
-        type_line = card.get("type_line", "")
-        if " — " in type_line:
-            subtype_words = type_line.split(" — ")[1].split()
+        known, name_types, unknown = self._split_types(card)
+        self.new_types.update(t for t in unknown)
 
-        subtype_exact: List[str] = []
-        unknown_subtypes: List[str] = []
-        for t in subtype_words:
-            if t in self.base_creatures:
-                subtype_exact.append(t)
+        self._retrieve([card])
+        hits = [h for h in self._hits.get(self._key(card), []) if h[0] not in known + name_types]
+        strong = [h for h in hits if h[1] >= RETRIEVAL_THRESHOLD]
+        semantic = strong[:2] if unknown else []
+        if not (known or name_types) and not semantic:
+            semantic = hits[:1]  # a card nothing else placed still inherits its nearest base
+        if unknown and not strong:
+            self.unmatched_types.update(unknown)
+        if semantic:
+            self.retrieved.append((card.get("name", ""), semantic))
+
+        return list(dict.fromkeys(known + [n for n, _ in semantic])), name_types
+
+    def _add_retrieved_abilities(
+        self, creature: Dict[str, Any], card: Dict[str, Any], row: Dict[str, Any], budget: float
+    ) -> None:
+        """Spend what is left of the trait budget on the card's retrieved ability blocks.
+
+        Best similarity first; a block that does not fit is dropped, never a CR increase.
+        Blocks from base monsters are rescaled to the card's CR like inherited ones.
+        """
+        index = self.abilities
+        present = {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])}
+        lines = []
+        for line, i, score in index.retrieve(card):
+            entry = index.lib[i]
+            title = entry["title"].lower() + "."
+            if title in present:
+                status = "present"
+            elif entry["cost"] > budget:
+                status = "dropped"
             else:
-                self.new_types.add(t)
-                unknown_subtypes.append(t)
-
-        semantic: List[str] = []
-        if unknown_subtypes and self.matcher is not None:
-            semantic = self.matcher.find_matches_for_types(unknown_subtypes, max_matches=2)
-            semantic = [m for m in semantic if m not in subtype_exact]
-
-        primary_types = list(dict.fromkeys(subtype_exact + semantic))
-
-        # 2. Name words: exact-match only — no semantic matching
-        matched_so_far = set(primary_types)
-        name_types: List[str] = []
-        for part in card.get("name", "").split():
-            if part in self.base_creatures and part not in matched_so_far:
-                name_types.append(part)
-                matched_so_far.add(part)
-
-        return primary_types, name_types
+                status = "kept"
+                budget -= entry["cost"]
+                present.add(title)
+                html = entry["html"]
+                if entry["source"] == "mech":  # curated template: fill the CR row's numbers
+                    hp = row["Hit Points"]
+                    fill = {"{dmg}": dice_expression(hp / 6, 6), "{dmgs}": dice_expression(hp / 12, 6),
+                            "{big}": dice_expression(hp / 3, 8), "{heal}": dice_expression(hp / 8, 6),
+                            "{atk}": str(row["attack"])}
+                    for k, v in fill.items():
+                        html = html.replace(k, v)
+                if entry["base_cr"]:
+                    base_row = CHALLENGE_RATINGS[entry["base_cr"]]
+                    html = scale_rolls(html, row["Hit Points"] / base_row["Hit Points"],
+                                       row["attack"] - base_row["attack"], row["attack"])
+                self._append_blocks(creature, entry["field"], html)
+            lines.append((line, entry["title"], score, status))
+            self.ability_stats[status] += 1
+        self.ability_stats["cards"] += 1
+        self.audit[card.get("name", "")] = {"lines": lines, "nudges": self._nudges}
 
     # ------------------------------------------------------------------
     # CR calculation
@@ -277,8 +533,8 @@ class RavnicaCardConverter:
 
     def _calculate_creature_cr(
         self, card: Dict[str, Any], types: List[str], keyword_count: int = 0
-    ) -> int:
-        """Calculate base CR, adjusted by creature types and keyword complexity."""
+    ) -> float:
+        """Calculate the raw CR score, adjusted by creature types and keyword complexity."""
         rarity = card.get("rarity", "common")
         cmc = float(card.get("cmc", 1))
         power = float(card.get("power", 0))
@@ -286,23 +542,21 @@ class RavnicaCardConverter:
 
         multiplier = RARITY_MULTIPLIERS.get(rarity, 1)
 
-        base_cr = StatBlockCalculator.calculate_ravnica_card_cr(
+        base_cr = StatBlockCalculator.calculate_card_cr(
             multiplier, cmc, power + toughness, keyword_count=keyword_count
         )
 
-        for creature_type in types:
-            if creature_type in self.base_creatures:
-                type_cr_str = get_cr_from_challenge(
-                    self.base_creatures[creature_type].get("Challenge", "0")
-                )
-                try:
-                    type_cr = int(Fraction(type_cr_str))
-                    if type_cr > base_cr:
-                        base_cr = int(round(base_cr + Fraction(type_cr, 5)))
-                except (ValueError, ZeroDivisionError):
-                    pass
+        # A strong archetype (Dragon, Vampire) lifts the score once, by a fifth of
+        # the strongest matched type's CR, capped at a quarter of the card's own
+        # score so a 1/1 Vampire stays a minion.
+        type_cr = max(
+            (float(Fraction(get_cr_from_challenge(self.base_creatures[t]["Challenge"]))) for t in types),
+            default=0.0,
+        )
+        if type_cr > base_cr:
+            base_cr += min(type_cr / 5, base_cr / 4)
 
-        return max(0, base_cr)
+        return max(0.0, base_cr)
 
     # ------------------------------------------------------------------
     # Ability score calculation (improved)
@@ -311,13 +565,13 @@ class RavnicaCardConverter:
     def _calculate_abilities(
         self,
         creature: Dict[str, Any],
-        cr: int,
+        cr: float,
         types: List[str],
         card: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Calculate differentiated ability scores from card characteristics.
 
-        Uses P/T ratio, CMC, colors, and oracle keywords to push scores
+        Uses P/T ratio, CMC, colors, and oracle-line similarity to push scores
         toward offensive (STR/DEX) or defensive (CON) profiles.
         """
         base = round(10 + Fraction(str(cr)) * Fraction(3, 4))
@@ -328,7 +582,6 @@ class RavnicaCardConverter:
             toughness = float(card.get("toughness", 0))
             cmc = float(card.get("cmc", 0))
             colors = card.get("colors", [])
-            oracle = (card.get("oracle_text", "") or "").lower()
             pt_total = power + toughness
 
             # P/T ratio → STR vs CON split
@@ -359,19 +612,10 @@ class RavnicaCardConverter:
             if "R" in colors:
                 scores["STR"] = max(scores["STR"], base + 1)
 
-            # Oracle-text keyword hints
-            if re.search(r"\bflying\b", oracle):
-                scores["DEX"] = max(scores["DEX"], base + 2)
-            if re.search(r"\btrample\b", oracle):
-                scores["STR"] = max(scores["STR"], base + 2)
-            if re.search(r"\bhexproof\b|\bindestructible\b", oracle):
-                scores["CON"] = max(scores["CON"], base + 2)
-            if re.search(r"\bmenace\b|\bfear\b|\bintimid", oracle):
-                scores["CHA"] = max(scores["CHA"], base + 1)
-            if re.search(r"\bscry\b|\bsurveil\b|\bsearch your library\b", oracle):
-                scores["WIS"] = max(scores["WIS"], base + 1)
-            if re.search(r"\bdraw a card\b|\bcounter target\b", oracle):
-                scores["INT"] = max(scores["INT"], base + 1)
+            # Oracle-line hints: nearest attribute descriptors nudge each score (abilities.py)
+            self._nudges = self.abilities.nudges(card)
+            for attr, step in self._nudges.items():
+                scores[attr] += step
 
         # Write clamped pre-merge scores
         for attr in ATTRIBUTES:
@@ -447,126 +691,67 @@ class RavnicaCardConverter:
         self,
         creature: Dict[str, Any],
         primary_types: List[str],
-        name_types: Optional[List[str]] = None,
+        name_types: List[str],
+        row: Dict[str, Any],
     ) -> None:
-        """Merge Traits/Actions/Languages/Speed from matched D&D base creatures.
+        """Merge Traits/Actions/Languages/Senses/Speed from matched base creatures.
 
         meta/size is set from name_types first (they identify what the creature
-        actually IS — e.g. 'Roc' > 'Bird'), then falls back to primary_types.
+        actually IS, e.g. 'Roc' > 'Bird'), then falls back to primary_types.
         Traits/Actions are applied primary-first so type_line drives the core
-        stat block and name matches augment it.
+        stat block and name matches augment it. Inherited damage rolls and
+        attack bonuses are rescaled from the base creature's CR to *row*.
         """
-        name_types = name_types or []
-        all_types = list(dict.fromkeys(primary_types + name_types))
+        bases = [self.base_creatures[t] for t in dict.fromkeys(primary_types + name_types)]
 
         # meta priority: name-matched creature first (more specific), then type-line
-        for creature_type in (name_types + primary_types):
-            if creature_type in self.base_creatures:
-                base = self.base_creatures[creature_type]
-                if base.get("meta") and not creature.get("meta"):
-                    creature["meta"] = base["meta"]
-                    break
+        for creature_type in name_types + primary_types:
+            if self.base_creatures[creature_type].get("meta"):
+                creature["meta"] = self.base_creatures[creature_type]["meta"]
+                break
 
-        speed_parts: List[str] = []
-        if creature.get("Speed"):
-            speed_parts.append(creature["Speed"])
+        for base in bases:
+            base_row = CHALLENGE_RATINGS[get_cr_from_challenge(base["Challenge"])]
+            # ponytail: baseline HP ratio stands in for a damage-per-round table.
+            factor = row["Hit Points"] / base_row["Hit Points"]
+            for field in ("Traits", "Actions"):
+                scaled = scale_rolls(
+                    base.get(field, ""), factor, row["attack"] - base_row["attack"], row["attack"]
+                )
+                self._append_blocks(creature, field, scaled)
 
-        for creature_type in all_types:
-            if creature_type not in self.base_creatures:
-                continue
-
-            base = self.base_creatures[creature_type]
-
-            if "Traits" in base:
-                traits = base["Traits"]
-                for keyword, replacement in KEYWORDS.items():
-                    traits = re.sub(re.escape(keyword), replacement, traits, flags=re.IGNORECASE)
-                creature["Traits"] = creature.get("Traits", "") + traits
-
-            for attr in ["Actions", "Languages", "Senses"]:
-                if attr in base:
-                    creature[attr] = creature.get(attr, "") + base[attr]
-
-            if "Speed" in base:
-                speed_parts.append(base["Speed"])
-
-        if speed_parts:
-            creature["Speed"] = self._merge_speeds(speed_parts)
+        creature["Languages"] = _merge_languages(b.get("Languages", "") for b in bases)
+        creature["Senses"] = _merge_senses((b.get("Senses", "") for b in bases), creature["WIS_mod"])
+        creature["Speed"] = self._merge_speeds([b.get("Speed", "") for b in bases])
 
     # ------------------------------------------------------------------
-    # Keyword extraction (improved)
+    # Keyword extraction
     # ------------------------------------------------------------------
 
     def _extract_keywords_from_card(self, card: Dict[str, Any]) -> List[str]:
-        """Extract D&D keyword mappings from card data.
+        """Map Scryfall's explicit *keywords* field (exact, high precision) to KEYWORDS.
 
-        Priority:
-        1. Explicit *keywords* field (Scryfall API)
-        2. Word-boundary regex on oracle_text
-        3. Semantic inference from oracle text patterns
+        Everything else the oracle text says is retrieved line by line
+        (_add_retrieved_abilities) and has to fit the trait budget.
         """
-        found: set = set()
-
-        # 1. Explicit keywords list (most reliable)
+        found = set()
         for kw in card.get("keywords", []):
-            kw_title = kw.title()
             if kw in KEYWORDS:
                 found.add(kw)
-            elif kw_title in KEYWORDS:
-                found.add(kw_title)
-
-        # 2. Word-boundary regex on oracle text
-        oracle = card.get("oracle_text", "") or ""
-        for keyword, pattern in _KEYWORD_PATTERNS.items():
-            if pattern.search(oracle):
-                found.add(keyword)
-
-        # 3. Semantic inference
-        oracle_lower = oracle.lower()
-        for pattern, keyword in _ORACLE_INFERENCES:
-            if keyword in KEYWORDS and pattern.search(oracle_lower):
-                found.add(keyword)
-
-        return list(found)
+            elif kw.title() in KEYWORDS:
+                found.add(kw.title())
+        return sorted(found)
 
     # ------------------------------------------------------------------
     # Color trait extraction (mono + dual)
     # ------------------------------------------------------------------
 
     def _extract_color_traits(self, card: Dict[str, Any]) -> List[str]:
-        """Map card colors to guild or mono-color trait keys."""
+        """Map card colors to a mono, pair, shard/wedge or generic multicolor/colorless trait key."""
         colors = tuple(sorted(card.get("colors", [])))
 
         if colors in _GUILD_COLOR_MAP:
             return [_GUILD_COLOR_MAP[colors]]
         if colors in _MONO_COLOR_MAP:
             return [_MONO_COLOR_MAP[colors]]
-        return []
-
-    # ------------------------------------------------------------------
-    # Trait HTML application
-    # ------------------------------------------------------------------
-
-    def _apply_keyword_traits(
-        self, creature: Dict[str, Any], keywords: List[str]
-    ) -> None:
-        for keyword in keywords:
-            if keyword in KEYWORDS:
-                creature["Traits"] = creature.get("Traits", "") + KEYWORDS[keyword]
-
-    def _apply_color_traits_from_list(
-        self, creature: Dict[str, Any], color_trait_list: List[str]
-    ) -> None:
-        for trait_name in color_trait_list:
-            key = trait_name.lower()
-            if key in COLOR_TRAITS:
-                creature["Traits"] = creature.get("Traits", "") + COLOR_TRAITS[key]
-
-    def _apply_color_traits(
-        self, creature: Dict[str, Any], card: Dict[str, Any]
-    ) -> None:
-        """Legacy watermark-based trait application (kept for compatibility)."""
-        if "watermark" in card:
-            watermark_key = "".join(card["watermark"]).lower()
-            if watermark_key in COLOR_TRAITS:
-                creature["Traits"] = creature.get("Traits", "") + COLOR_TRAITS[watermark_key]
+        return [_MULTI_COLOR_MAP.get(colors) or _COUNT_COLOR_MAP.get(len(colors))]
