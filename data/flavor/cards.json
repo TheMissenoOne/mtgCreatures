@@ -214221,6 +214221,873 @@
   "h": "aa9e49ff64ea0afa",
   "tactics": "It holds its breath and plods forward slowly, casting cantrips from its shell while biting foes that come close."
  },
+ "51af8662-07e6-4771-8ff2-c54364987698": {
+  "blocks": {
+   "A0": {
+    "title": "Unarmed Strike"
+   },
+   "A1": {
+    "title": "Multiattack"
+   },
+   "A2": {
+    "title": "Greatsword"
+   },
+   "A3": {
+    "title": "Heavy Crossbow"
+   },
+   "A4": {
+    "out": "For [[0]], this creature can bark a special command or warning whenever a nonhostile creature that it can see within [[1]] of it makes an attack roll or a saving throw. That creature can add a d[[2]] to its roll provided it can hear and understand this creature. A creature can benefit from only [[3]] Leadership die at a time. This effect ends if this creature is incapacitated.",
+    "src": "For [[0]], this creature can bark a special command or warning whenever a nonhostile creature that it can see within [[1]] of it makes an attack roll or a saving throw. That creature can add a d[[2]] to its roll provided it can hear and understand this creature. A creature can benefit from only [[3]] Leadership die at a time. This effect ends if this creature is incapacitated.",
+    "title": "Leadership"
+   },
+   "A5": {
+    "out": "[[0]] [[1]], reach [[2]] or range [[3]], [[4]] target. [[5]] [[6]] piercing damage or [[7]] piercing damage if wielded with [[8]] hands to make a melee attack.",
+    "src": "[[0]] [[1]], reach [[2]] or range [[3]], [[4]] target. [[5]] [[6]] piercing damage or [[7]] piercing damage if wielded with [[8]] hands to make a melee attack.",
+    "title": "Spear"
+   },
+   "T0": {
+    "out": "Fear finds little purchase in this creature: it has advantage on saving throws against being frightened.",
+    "src": "Fear finds little purchase in this creature: it has advantage on saving throws against being frightened.",
+    "title": "Unshaken Spirit"
+   },
+   "T1": {
+    "out": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] temporary hit points equal to its proficiency bonus. It also has advantage on saving throws against being frightened.",
+    "src": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] temporary hit points equal to its proficiency bonus. This creature also has advantage on saving throws against being frightened.",
+    "title": "Healing Radiance"
+   }
+  },
+  "by": "local",
+  "h": "411682d84c2839fd",
+  "tactics": "This knight holds the line with fearless composure, using its aura to heal allies and strike down foes with heavy weapons or ranged bolts."
+ },
+ "51afd09d-7eee-41c9-bc42-f3f61a176479": {
+  "blocks": {
+   "A0": {
+    "title": "Slam"
+   },
+   "T0": {
+    "out": "This creature's shape is set like stone: it is immune to any spell or effect that would alter its form.",
+    "src": "This creature's shape is set like stone: it is immune to any spell or effect that would alter its form.",
+    "title": "Immutable Form"
+   },
+   "T1": {
+    "out": "For every [[0]] that this creature moves in water, or for every gallon of water splashed on it, it takes [[1]] cold damage.",
+    "src": "For every [[0]] that this creature moves in water, or for every gallon of water splashed on it, it takes [[1]] cold damage.",
+    "title": "Water Susceptibility"
+   },
+   "T2": {
+    "out": "When this creature reduces an enemy to [[0]] hit points, it feeds on the fall, regaining hit points equal to its proficiency bonus. It has advantage on saving throws against being charmed and on death saving throws.",
+    "src": "When this creature reduces an enemy to [[0]] hit points, it feeds on the fall, regaining hit points equal to its proficiency bonus. It has advantage on saving throws against being charmed and on death saving throws.",
+    "title": "Death Hunger"
+   }
+  },
+  "by": "local",
+  "h": "8484eb51d8bfad52",
+  "tactics": "It hunts in the gloom, striking hard when foes are low, and resists charms that might sway its dark purpose."
+ },
+ "51b55057-8b14-4277-894b-4813b4f7eb39": {
+  "blocks": {
+   "A0": {
+    "title": "Slam"
+   },
+   "T0": {
+    "out": "If damage reduces this creature to [[0]] hit points, a stubborn corpse-will rallies: it must make a Constitution saving throw with a DC of [[1]] + the damage taken, unless the damage is radiant or from a critical hit. On a success, this creature clings on at [[2]] hit point instead.",
+    "src": "If damage reduces this creature to [[0]] hit points, a stubborn corpse-will rallies: it must make a Constitution saving throw with a DC of [[1]] + the damage taken, unless the damage is radiant or from a critical hit. On a success, this creature clings on at [[2]] hit point instead.",
+    "title": "Undead Fortitude"
+   },
+   "T1": {
+    "out": "Whenever this creature deals damage, the target must succeed on a Wisdom saving throw or be left with disadvantage on its next attack roll, burdened by the debt.",
+    "src": "Whenever this creature deals damage, the target must succeed on a Wisdom saving throw or be left with disadvantage on its next attack roll, burdened by the debt.",
+    "title": "Debt Collector"
+   }
+  },
+  "by": "local",
+  "h": "d9525196d8bda710",
+  "tactics": "The Sculler shuffles through the battlefield to steal a card from an opponent's hand upon entering, then stands to absorb blows while its owner returns the stolen item later."
+ },
+ "51b9d8ea-b0df-4a57-804e-6d395e301242": {
+  "blocks": {
+   "A0": {
+    "title": "Slam"
+   },
+   "A1": {
+    "out": "This creature presses in with [[0]] melee attacks or strikes from afar with [[1]] ranged attacks.",
+    "src": "This creature presses in with [[0]] melee attacks or strikes from afar with [[1]] ranged attacks.",
+    "title": "Multiattack"
+   },
+   "A2": {
+    "title": "Shortsword"
+   },
+   "A3": {
+    "title": "Longbow"
+   },
+   "T0": {
+    "title": "Undead Fortitude"
+   },
+   "T1": {
+    "out": "Little escapes its notice: this creature has advantage on Wisdom (Perception) checks that rely on hearing or sight.",
+    "src": "Little escapes its notice: this creature has advantage on Wisdom (Perception) checks that rely on hearing or sight."
+   },
+   "T2": {
+    "out": "Any creature hit by this creature's attack must succeed on a Constitution saving throw [[0]] or suffer an additional [[1]] necrotic damage and be left vulnerable to necrotic damage until the end of its next turn.",
+    "src": "Any creature hit by this creature's attack must succeed on a Constitution saving throw [[0]] or suffer an additional [[1]] necrotic damage and be left vulnerable to necrotic damage until the end of its next turn.",
+    "title": "Necrotic Aura"
+   },
+   "T3": {
+    "out": "When this creature reduces an enemy to [[0]] hit points, it feeds on the fall, regaining hit points equal to its proficiency bonus. It has advantage on saving throws against being charmed and on death saving throws.",
+    "src": "When this creature reduces an enemy to [[0]] hit points, it feeds on the fall, regaining hit points equal to its proficiency bonus. It has advantage on saving throws against being charmed and on death saving throws.",
+    "title": "Death Hunger"
+   }
+  },
+  "by": "local",
+  "h": "a5e06384ddc84213",
+  "tactics": "This undead elf ignores living kin to hunt other races, striking repeatedly before retreating to the grave when threatened."
+ },
+ "51bb6d3b-be6a-435d-8a80-0c0f0161892d": {
+  "blocks": {
+   "T0": {
+    "title": "Innate Magic"
+   },
+   "T1": {
+    "out": "Arcane lore fills its mind: this creature is a [[0]] spellcaster, its spellcasting ability Intelligence [[1]]. This creature has the following wizard spells prepared:",
+    "src": "Arcane lore fills its mind: this creature is a [[0]] spellcaster, its spellcasting ability Intelligence [[1]]. This creature has the following wizard spells prepared:",
+    "title": "Arcane Mind"
+   },
+   "T8": {
+    "out": "The creature soars with a flying speed equal to its walking speed. Creatures on the ground have disadvantage on melee attack rolls against this creature.",
+    "src": "The creature soars with a flying speed equal to its walking speed. Creatures on the ground have disadvantage on melee attack rolls against this creature.",
+    "title": "Soaring Flight"
+   },
+   "T9": {
+    "out": "Arcane lore fills its mind: this creature can cast [[0]] cantrip of its choice from the wizard spell list, using Intelligence as its spellcasting ability. It has advantage on Intelligence (Arcana) checks and can decipher all writing regardless of language.",
+    "src": "Arcane lore fills its mind: this creature can cast [[0]] cantrip of its choice from the wizard spell list, using Intelligence as its spellcasting ability. It has advantage on Intelligence (Arcana) checks and can decipher all writing regardless of language.",
+    "title": "Arcane Insight"
+   }
+  },
+  "by": "local",
+  "h": "35910d5597a04604",
+  "tactics": "It weaves tales to draw cards while soaring above the fray, striking only when adventurers stumble within its reach."
+ },
+ "51c0b46c-c379-420a-a4a4-d18724c759aa": {
+  "blocks": {
+   "T0": {
+    "title": "Aberrant Resilience"
+   },
+   "T1": {
+    "title": "Extended Range"
+   },
+   "T2": {
+    "out": "Barreling in, when this creature moves through a hostile creature's space and succeeds on a melee attack roll, it can move through that creature's space as if the space were difficult terrain. If this creature ends its movement in an occupied space, that creature is bowled prone.",
+    "src": "Barreling in, when the creature moves through a hostile creature's space and succeeds on a melee attack roll, it can move through that creature's space as if the space were difficult terrain. If the creature ends its movement in an occupied space, that creature is bowled prone.",
+    "title": "Crushing Advance"
+   },
+   "T3": {
+    "title": "Artificial Vitality"
+   }
+  },
+  "by": "local",
+  "h": "0ea58ef03c9da7b5",
+  "tactics": "This construct opens by sacrificing an artifact to grow, then uses its extended reach to strike enemies it cannot physically touch."
+ },
+ "51c1f21d-1512-4885-bfdc-58790cf77d51": {
+  "blocks": {
+   "A0": {
+    "title": "Dagger"
+   },
+   "A1": {
+    "title": "Melee Attack"
+   },
+   "T0": {
+    "out": "Raw sorcery struggles to find purchase on this creature, which has advantage on saving throws against spells and other magical effects.",
+    "src": "Raw sorcery struggles to find purchase on this creature, which has advantage on saving throws against spells and other magical effects.",
+    "title": "Raw Sorcery Resistance"
+   },
+   "T1": {
+    "title": "Spellcasting"
+   },
+   "T10": {
+    "title": "Spellcasting"
+   },
+   "T11": {
+    "title": "Spellcasting"
+   },
+   "T12": {
+    "out": "*Before combat begins, this creature wraps itself in mind blank, stoneskin and mage armor spells.",
+    "src": "*Before combat begins, this creature wraps itself in mind blank, stoneskin and mage armor spells.",
+    "title": "Precombat Ritual"
+   },
+   "T13": {
+    "out": "The creature is immune to being charmed and has advantage on saving throws against being frightened. It does not need to eat, drink or sleep.",
+    "src": "The creature is immune to being charmed and has advantage on saving throws against being frightened. It does not need to eat, drink or sleep.",
+    "title": "Hollow Resolve"
+   },
+   "T2": {
+    "title": "Spellcasting"
+   },
+   "T3": {
+    "title": "Spellcasting"
+   },
+   "T4": {
+    "title": "Spellcasting"
+   },
+   "T5": {
+    "title": "Spellcasting"
+   },
+   "T6": {
+    "title": "Spellcasting"
+   },
+   "T7": {
+    "title": "Spellcasting"
+   },
+   "T8": {
+    "title": "Spellcasting"
+   },
+   "T9": {
+    "title": "Spellcasting"
+   }
+  },
+  "by": "local",
+  "h": "c1bf07756bea3c7c",
+  "tactics": "It opens combat by casting defensive buffs, then uses its ranged dagger to strike from a distance before closing in to melee."
+ },
+ "51c511c0-783a-456d-a7e2-959f6e8ddfc8": {
+  "blocks": {
+   "A0": {
+    "title": "Unarmed Strike"
+   },
+   "A1": {
+    "title": "Spear"
+   },
+   "T0": {
+    "title": "Grief Gathering"
+   },
+   "T1": {
+    "title": "Milling Assault"
+   },
+   "T2": {
+    "title": "Graveyard Reach"
+   }
+  },
+  "by": "local",
+  "h": "24a2311ae0067458",
+  "tactics": "Coram draws power from dead creatures in graveyards, milling cards whenever it attacks while allowing its controller to cast spells from those graveyards."
+ },
+ "51ce0158-c9a5-4fa5-9704-46ab02f01b86": {
+  "blocks": {
+   "A0": {
+    "title": "Vine Strike"
+   },
+   "A1": {
+    "title": "Slam"
+   },
+   "T0": {
+    "title": "False Appearance"
+   },
+   "T1": {
+    "title": "Immutable Form"
+   },
+   "T2": {
+    "title": "Guardian's Stance"
+   }
+  },
+  "by": "local",
+  "h": "59546383517d92c5",
+  "tactics": "This creature opens by blending into the environment, then uses its reach to block flyers and retaliate against intruders with a defensive counterattack."
+ },
+ "51d517c9-2812-44ce-ab4d-e5422b5ecf6c": {
+  "blocks": {
+   "A0": {
+    "title": "Withering Touch"
+   },
+   "A1": {
+    "title": "Etherealness"
+   },
+   "A2": {
+    "title": "Horrifying Visage"
+   },
+   "A3": {
+    "title": "Possession"
+   },
+   "A4": {
+    "title": "Possession Release"
+   },
+   "T0": {
+    "title": "Ethereal Sight"
+   },
+   "T1": {
+    "title": "Incorporeal Movement"
+   },
+   "T2": {
+    "out": "Ancient lore courses through its mind: this creature may cast [[0]] cantrip from the wizard spell list, using Intelligence for spellcasting. It gains advantage on Intelligence (Arcana) checks and instantly deciphers all written languages.",
+    "src": "Arcane lore fills its mind: this creature can cast [[0]] cantrip of its choice from the wizard spell list, using Intelligence as its spellcasting ability. It has advantage on Intelligence (Arcana) checks and can decipher all writing regardless of language.",
+    "title": "Arcane Insight"
+   }
+  },
+  "by": "local",
+  "h": "659fa16043456ac5",
+  "tactics": "This spirit probes for weaknesses with ethereal sight before haunting targets with a terrifying visage, then hijacks a nearby humanoid to fight on its behalf."
+ },
+ "51d6d164-6e5f-4be3-8f09-433e0b8d4c6b": {
+  "blocks": {
+   "A0": {
+    "title": "Multiattack"
+   },
+   "A1": {
+    "title": "Slam"
+   },
+   "T0": {
+    "out": "This creature can use its action to take the shape of a Small or Medium humanoid it has seen, or back into its true form. Its statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn't transformed. If it dies, it reverts to its true form.",
+    "src": "This creature can use its action to take the shape of a Small or Medium humanoid it has seen, or back into its true form. Its statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn't transformed. If it dies, it reverts to its true form.",
+    "title": "Shapechanger"
+   },
+   "T1": {
+    "out": "This creature is immune to being charmed and has advantage on saving throws against being frightened. It does not need to eat, drink or sleep.",
+    "src": "The creature is immune to being charmed and has advantage on saving throws against being frightened. It does not need to eat, drink or sleep.",
+    "title": "Hollow Resolve"
+   },
+   "T2": {
+    "out": "When an ally joins combat within [[0]] of the creature, it gains [[1]] temporary hit points.",
+    "src": "When an ally joins combat within [[0]] of the creature, it gains [[1]] temporary hit points.",
+    "title": "Welcome Allies"
+   }
+  },
+  "by": "local",
+  "h": "73e2b64e7a0f894e",
+  "tactics": "It opens by copying a nearby ally's form to blend in, then uses its slam to hit the nearest enemy before retreating if overwhelmed."
+ },
+ "51d7b287-90d5-4e3b-a82c-6b98996154e1": {
+  "blocks": {
+   "A0": {
+    "title": "Unarmed Strike"
+   },
+   "A1": {
+    "out": "This creature presses in with [[0]] melee attacks or strikes from afar with [[1]] ranged attacks.",
+    "src": "This creature presses in with [[0]] melee attacks or strikes from afar with [[1]] ranged attacks.",
+    "title": "Multiattack"
+   },
+   "A2": {
+    "title": "Shortsword"
+   },
+   "A3": {
+    "title": "Longbow"
+   },
+   "T0": {
+    "out": "Little escapes its notice: this creature has advantage on Wisdom (Perception) checks that rely on hearing or sight.",
+    "src": "Little escapes its notice: this creature has advantage on Wisdom (Perception) checks that rely on hearing or sight.",
+    "title": "Keen Awareness"
+   },
+   "T1": {
+    "out": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] temporary hit points equal to its proficiency bonus. This creature also has advantage on saving throws against being frightened.",
+    "src": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] temporary hit points equal to its proficiency bonus. This creature also has advantage on saving throws against being frightened.",
+    "title": "Restorative Aura"
+   }
+  },
+  "by": "local",
+  "h": "0eeb535e3d9536dd",
+  "tactics": "It opens by scanning for threats, then strikes with a melee attack or a ranged shot, retreating if frightened."
+ },
+ "51d9564b-44fc-4de1-9119-09d7b4089378": {
+  "blocks": {
+   "A0": {
+    "title": "Scimitar"
+   },
+   "A1": {
+    "title": "Shortbow"
+   },
+   "A2": {
+    "out": "This creature presses in with [[0]] melee attacks or strikes from afar with [[1]] ranged attacks.",
+    "src": "This creature presses in with [[0]] melee attacks or strikes from afar with [[1]] ranged attacks.",
+    "title": "Multiattack"
+   },
+   "A3": {
+    "title": "Shortsword"
+   },
+   "A4": {
+    "title": "Longbow"
+   },
+   "T0": {
+    "title": "Fleet Footing"
+   },
+   "T1": {
+    "out": "Nothing slips past its notice: this creature has advantage on Wisdom (Perception) checks that rely on hearing or sight.",
+    "src": "Little escapes its notice: this creature has advantage on Wisdom (Perception) checks that rely on hearing or sight.",
+    "title": "Keen Senses"
+   },
+   "T2": {
+    "out": "This creature gains a [[0]] bonus to initiative rolls. On its [[1]] turn of combat, it can spend its bonus action to take the Attack action.",
+    "src": "The creature gains a [[0]] bonus to initiative rolls. On its [[1]] turn of combat, it can spend its bonus action to take the Attack action.",
+    "title": "Rushed Combat"
+   },
+   "T3": {
+    "out": "When this creature hits with a melee attack, savage frenzy lets it make [[0]] additional attack with disadvantage against the same target as a bonus action. This creature also has advantage on initiative rolls.",
+    "src": "When this creature hits with a melee attack, savage frenzy lets it make [[0]] additional attack with disadvantage against the same target as a bonus action. This creature also has advantage on initiative rolls.",
+    "title": "Unleashed Rage"
+   }
+  },
+  "by": "local",
+  "h": "07b3dfd6e813b83a"
+ },
+ "51dad7d3-f91d-4bd8-aaed-235da42a448b": {
+  "blocks": {
+   "A0": {
+    "title": "Unarmed Strike"
+   },
+   "A1": {
+    "title": "Multiattack"
+   },
+   "A2": {
+    "title": "Dagger"
+   },
+   "T0": {
+    "title": "Fearlessness"
+   },
+   "T1": {
+    "title": "Sorcerer Role"
+   },
+   "T2": {
+    "title": "Cantrips"
+   },
+   "T3": {
+    "title": "Cantrips"
+   },
+   "T4": {
+    "title": "Cantrips"
+   },
+   "T5": {
+    "title": "Combat Readiness"
+   },
+   "T6": {
+    "out": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] temporary hit points equal to its proficiency bonus. This creature also has advantage on saving throws against being frightened.",
+    "src": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] temporary hit points equal to its proficiency bonus. This creature also has advantage on saving throws against being frightened.",
+    "title": "Restorative Aura"
+   }
+  },
+  "by": "local",
+  "h": "a4322b90bff42ce0",
+  "tactics": "This peasant sells a token when combat begins, then relies on its new role's spells and unspent reactions to defend allies."
+ },
+ "51e0a61d-69f0-475d-b40b-50d69252800d": {
+  "blocks": {
+   "A0": {
+    "title": "Frosty Lunge"
+   },
+   "T0": {
+    "title": "Abyssal Breath"
+   },
+   "T1": {
+    "title": "Frosty Surge"
+   }
+  },
+  "by": "local",
+  "h": "d54a2bea643e5f44",
+  "tactics": "This creature spawns minions and treasures upon entering, then strikes quickly at non-Human foes while relying on its frozen environment to breathe."
+ },
+ "51e76d8f-95c6-428f-9030-3f8718139f93": {
+  "blocks": {
+   "A0": {
+    "title": "Unarmed Strike"
+   },
+   "A1": {
+    "title": "Bolster Ally"
+   },
+   "T0": {
+    "title": "Unarmored Defense"
+   },
+   "T1": {
+    "title": "Martial Arts"
+   },
+   "T2": {
+    "title": "Natural Resilience"
+   }
+  },
+  "by": "local",
+  "h": "6c39c1e656812a43",
+  "tactics": "It opens by striking an unarmored foe to trigger trample on its target, then uses its bonus action to strike another ally before retreating if overwhelmed."
+ },
+ "51f091a7-9b0b-4362-8e9c-c174752f369b": {
+  "blocks": {
+   "A0": {
+    "title": "Greataxe"
+   },
+   "A1": {
+    "title": "Javelin"
+   },
+   "A2": {
+    "title": "Multiattack"
+   },
+   "A3": {
+    "title": "Dagger"
+   },
+   "T0": {
+    "title": "Aggressive"
+   },
+   "T1": {
+    "out": "Its devotion acts as a shield of black iron: this creature has advantage on saving throws against being charmed or frightened.",
+    "src": "Its devotion is a shield of black iron: this creature has advantage on saving throws against being charmed or frightened.",
+    "title": "Dark Devotion"
+   },
+   "T2": {
+    "out": "Faith grants power: this creature is a [[0]] spellcaster, its spellcasting ability is Wisdom [[1]]. It holds the following cleric spells prepared:",
+    "src": "Faith gives it power: this creature is a [[0]] spellcaster, its spellcasting ability Wisdom [[1]]. It holds the following cleric spells prepared:",
+    "title": "Spellcasting"
+   },
+   "T3": {
+    "title": "Spellcasting"
+   },
+   "T4": {
+    "title": "Spellcasting"
+   },
+   "T5": {
+    "title": "Spellcasting"
+   },
+   "T6": {
+    "out": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] temporary hit points equal to its proficiency bonus. This creature also has advantage on saving throws against being frightened.",
+    "src": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] temporary hit points equal to its proficiency bonus. This creature also has advantage on saving throws against being frightened.",
+    "title": "Restorative Aura"
+   },
+   "T7": {
+    "out": "The creature has advantage on initiative rolls, and allies within [[0]] that can see it gain a [[1]] bonus to initiative rolls.",
+    "src": "The creature has advantage on initiative rolls, and allies within [[0]] that can see it have a [[1]] bonus to initiative rolls.",
+    "title": "Takes the Lead"
+   }
+  },
+  "by": "local",
+  "h": "a884c209ee74f52f",
+  "tactics": "This orc cleric seizes initiative immediately upon entering, then uses its aura to bolster allies before engaging foes with melee or thrown weapons."
+ },
+ "51f4eb1f-abf2-425a-b78e-cafac177da89": {
+  "blocks": {
+   "A0": {
+    "title": "Withering Touch"
+   },
+   "A1": {
+    "title": "Etherealness"
+   },
+   "A2": {
+    "out": "Each non-undead creature within [[0]] of this creature that can see it must succeed on a [[1]] Wisdom saving throw or be frightened for [[2]]. If the save fails by [[3]] or more, the target also withers, aging [[4]] years. A frightened creature can repeat the saving throw at the end of each of its turns, ending the frightened condition on itself on a success. If a target's saving throw is successful or the effect ends for it, the target is immune to this creature's Horrifying Visage for the next [[5]]. The aging effect can be undone with a greater restoration spell, but only within [[6]] of it occurring.",
+    "src": "Each non-undead creature within [[0]] of this creature that can see it must succeed on a [[1]] Wisdom saving throw or be frightened for [[2]]. If the save fails by [[3]] or more, the target also withers, aging [[4]] years. A frightened target can repeat the saving throw at the end of each of its turns, ending the frightened condition on itself on a success. If a target's saving throw is successful or the effect ends for it, the target is immune to this ghost's Horrifying Visage for the next [[5]]. The aging effect can be undone with a greater restoration spell, but only within [[6]] of it occurring.",
+    "title": "Horrifying Visage"
+   },
+   "A3": {
+    "title": "Possession"
+   },
+   "A4": {
+    "out": "The possession holds until the body drops to [[0]] hit points, this creature ends it as a bonus action, or this creature is turned or driven out by an effect like the dispel evil and good spell. When the possession ends, this creature emerges in an unoccupied space within [[1]] of the body. The target is immune to its Possession for [[2]] after succeeding on the saving throw or after the possession ends.",
+    "src": "The possession holds until the body drops to [[0]] hit points, this creature ends it as a bonus action, or this creature is turned or driven out by an effect like the dispel evil and good spell. When the possession ends, this creature emerges in an unoccupied space within [[1]] of the body. The target is immune to its Possession for [[2]] after succeeding on the saving throw or after the possession ends.",
+    "title": "Possession Duration"
+   },
+   "T0": {
+    "title": "Ethereal Sight"
+   },
+   "T1": {
+    "title": "Incorporeal Movement"
+   },
+   "T2": {
+    "out": "Arcane lore fills its mind: this creature casts [[0]] cantrip of its choice from the wizard spell list, using Intelligence as its spellcasting ability. It has advantage on Intelligence (Arcana) checks and can decipher all writing regardless of language.",
+    "src": "Arcane lore fills its mind: this creature can cast [[0]] cantrip of its choice from the wizard spell list, using Intelligence as its spellcasting ability. It has advantage on Intelligence (Arcana) checks and can decipher all writing regardless of language.",
+    "title": "Arcane Insight"
+   },
+   "T3": {
+    "out": "When this creature hits a creature with a melee attack, it gains [[0]] temporary hit points.",
+    "src": "When the creature hits a creature with a melee attack, it gains [[0]] temporary hit points.",
+    "title": "Spoils of Battle"
+   }
+  },
+  "by": "local",
+  "h": "00d4423fcb311672",
+  "tactics": "This spirit ambushes prey with ethereal sight, strikes to gain temporary vitality, and attempts to possess vulnerable humanoids to control the battlefield."
+ },
+ "51f55021-04e0-49bf-8f1f-de2a578c95fc": {
+  "blocks": {
+   "A0": {
+    "title": "Unarmed Strike"
+   },
+   "T0": {
+    "out": "This creature's melee attacks extend to a reach of [[0]], instead of [[1]].",
+    "src": "Its melee attacks stretch out to a reach of [[0]], instead of [[1]].",
+    "title": "Extended Reach"
+   },
+   "T1": {
+    "out": "Knowledge fills its mind: this creature can cast [[0]] cantrip of its choice from the wizard spell list, using Intelligence as its spellcasting ability. It has advantage on Intelligence (Arcana) checks and can decipher all writing regardless of language.",
+    "src": "Arcane lore fills its mind: this creature can cast [[0]] cantrip of its choice from the wizard spell list, using Intelligence as its spellcasting ability. It has advantage on Intelligence (Arcana) checks and can decipher all writing regardless of language.",
+    "title": "Arcane Insight"
+   }
+  },
+  "by": "local",
+  "h": "036eab59084ed4de",
+  "tactics": "It maintains distance with extended reach, using intellect to cast cantrips or analyze enemies rather than engaging in direct combat."
+ },
+ "51f9a6cc-8eb2-44ed-a2d9-913ac514ad67": {
+  "blocks": {
+   "A0": {
+    "title": "Slam"
+   },
+   "T0": {
+    "out": "This creature's shape is set like stone: it is immune to any spell or effect that would alter its form.",
+    "src": "This creature's shape is set like stone: it is immune to any spell or effect that would alter its form.",
+    "title": "Immutable Shape"
+   },
+   "T1": {
+    "out": "For every [[0]] that this creature moves in water, or for every gallon of water splashed on it, it takes [[1]] cold damage.",
+    "src": "For every [[0]] that this creature moves in water, or for every gallon of water splashed on it, it takes [[1]] cold damage.",
+    "title": "Water Weakness"
+   },
+   "T2": {
+    "out": "This creature has advantage on Constitution saving throws. When battered below [[0]] its hit points, it knits back [[1]] hit points at the start of each of its turns until it reaches [[2]] or is healed above [[3]].",
+    "src": "This creature has advantage on Constitution saving throws. When battered below [[0]] its hit points, it knits back [[1]] hit points at the start of each of its turns until it reaches [[2]] or is healed above [[3]].",
+    "title": "Natural Recovery"
+   }
+  },
+  "by": "local",
+  "h": "16f27bc8b87aa77f",
+  "tactics": "This creature opens by destroying magical items on entry, then favors melee combat while avoiding water to prevent taking cold damage."
+ },
+ "51feda69-0ae8-4df3-bb50-a4bb9deb965d": {
+  "blocks": {
+   "A0": {
+    "title": "Unarmed Strike"
+   },
+   "A1": {
+    "title": "Spear"
+   },
+   "T0": {
+    "title": "Pack Tactics"
+   },
+   "T1": {
+    "out": "When this creature brings an enemy to [[0]] hit points, it feeds on the fall, regaining hit points equal to its proficiency bonus. It has advantage on saving throws against being charmed and on death saving throws.",
+    "src": "When this creature reduces an enemy to [[0]] hit points, it feeds on the fall, regaining hit points equal to its proficiency bonus. It has advantage on saving throws against being charmed and on death saving throws.",
+    "title": "Death Hunger"
+   },
+   "T2": {
+    "out": "When the creature dies, [[0]] creature of its choice within [[1]] gains advantage on its next ability check or attack roll.",
+    "src": "When the creature dies, [[0]] creature of its choice within [[1]] has advantage on its next ability check or attack roll.",
+    "title": "Legacy of Knowledge"
+   }
+  },
+  "by": "local",
+  "h": "ed7be65953a1478e"
+ },
+ "5202c00a-5e47-43fe-9ed7-52c276120df3": {
+  "blocks": {
+   "T0": {
+    "out": "Arcane lore fills its mind: this creature is a [[0]] spellcaster, its spellcasting ability Intelligence [[1]]. This creature has the following wizard spells prepared:",
+    "src": "Arcane lore fills its mind: this creature is a [[0]] spellcaster, its spellcasting ability Intelligence [[1]]. This creature has the following wizard spells prepared:",
+    "title": "Arcane Mind"
+   },
+   "T7": {
+    "out": "When this creature hits with a melee attack, savage frenzy lets it make [[0]] additional attack with disadvantage against the same target as a bonus action. This creature also has advantage on initiative rolls.",
+    "src": "When this creature hits with a melee attack, savage frenzy lets it make [[0]] additional attack with disadvantage against the same target as a bonus action. This creature also has advantage on initiative rolls.",
+    "title": "Frenzy Strike"
+   }
+  },
+  "by": "local",
+  "h": "2d8c15dd51623602"
+ },
+ "52058c39-4edf-40f5-af18-e6de93f302a3": {
+  "blocks": {
+   "A0": {
+    "title": "Open Palm"
+   },
+   "A1": {
+    "title": "Wooden Staff"
+   },
+   "T0": {
+    "out": "This creature has advantage on Constitution saving throws. When battered below [[0]] its hit points, it knits back [[1]] hit points at the start of each of its turns until it reaches [[2]] or is healed above [[3]].",
+    "src": "This creature has advantage on Constitution saving throws. When battered below [[0]] its hit points, it knits back [[1]] hit points at the start of each of its turns until it reaches [[2]] or is healed above [[3]].",
+    "title": "Knitting Flesh"
+   },
+   "T1": {
+    "out": "[[0]] per turn, when the creature hits with a melee attack, it deals an extra [[1]] damage.",
+    "src": "[[0]] per turn, when the creature hits with a melee attack, it deals an extra [[1]] damage.",
+    "title": "Piercing Might"
+   }
+  },
+  "by": "local",
+  "h": "8a75e88e2e65127b",
+  "tactics": "It leads the charge to empower allies before striking with unarmed or mace attacks to overwhelm foes."
+ },
+ "5209e1da-aeed-45b3-9640-c2db121d6612": {
+  "blocks": {
+   "A0": {
+    "title": "Scimitar"
+   },
+   "A1": {
+    "title": "Shortbow"
+   },
+   "A2": {
+    "title": "Spear"
+   },
+   "T0": {
+    "title": "Nimble Escape"
+   },
+   "T1": {
+    "out": "This creature has advantage on an attack roll against a creature if at least [[0]] of its allies prowls within [[1]] of that creature and the ally isn't incapacitated.",
+    "src": "This creature has advantage on an attack roll against a creature if at least [[0]] of its allies prowls within [[1]] of that creature and the ally isn't incapacitated.",
+    "title": "Pack Tactics"
+   },
+   "T2": {
+    "out": "When this creature hits with a melee attack, it can use a bonus action to make [[0]] additional attack with disadvantage against the same target. It also has advantage on initiative rolls.",
+    "src": "When this creature hits with a melee attack, savage frenzy lets it make [[0]] additional attack with disadvantage against the same target as a bonus action. This creature also has advantage on initiative rolls.",
+    "title": "Savage Fury"
+   }
+  },
+  "by": "local",
+  "h": "039a904b494d04ef",
+  "tactics": "This creature sets up traps at the start of each turn and risks self-harm if a coin flip goes poorly, focusing attacks on foes without flying."
+ },
+ "520abf49-7631-4e7f-889e-547ccc8c3b95": {
+  "blocks": {
+   "A0": {
+    "title": "Unarmed Strike"
+   },
+   "A1": {
+    "title": "Multiattack"
+   },
+   "A2": {
+    "title": "Shortsword"
+   },
+   "A3": {
+    "title": "Light Crossbow"
+   },
+   "T0": {
+    "title": "Ambush Strike"
+   },
+   "T1": {
+    "title": "Dodge Training"
+   },
+   "T2": {
+    "title": "Poisoned Blade"
+   },
+   "T3": {
+    "title": "Savage Fury"
+   }
+  },
+  "by": "local",
+  "h": "816be4bb13929309",
+  "tactics": "Chandler strikes immediately on arrival, targeting surprised foes and those near allies while leveraging poison effects to maximize damage."
+ },
+ "520c4d88-34b6-4a26-81ca-65eb8b10461c": {
+  "blocks": {
+   "A0": {
+    "title": "Slam"
+   },
+   "A1": {
+    "title": "Paralyzing Touch"
+   },
+   "T0": {
+    "out": "Stubborn corpse-will rallies if damage reduces this creature to [[0]] hit points: it must make a Constitution saving throw with a DC of [[1]] + the damage taken, unless the damage is radiant or from a critical hit. On a success, this creature clings on at [[2]] hit point instead.",
+    "src": "If damage reduces this creature to [[0]] hit points, a stubborn corpse-will rallies: it must make a Constitution saving throw with a DC of [[1]] + the damage taken, unless the damage is radiant or from a critical hit. On a success, this creature clings on at [[2]] hit point instead.",
+    "title": "Undead Fortitude"
+   },
+   "T1": {
+    "out": "Fate bends to its will: if this creature fails a saving throw, it can choose to succeed instead.",
+    "src": "Fate bends to its will: if this creature fails a saving throw, it can choose to succeed instead.",
+    "title": "Legendary Resistance"
+   },
+   "T10": {
+    "title": "Spells"
+   },
+   "T11": {
+    "title": "Spells"
+   },
+   "T12": {
+    "title": "Spells"
+   },
+   "T13": {
+    "title": "Spells"
+   },
+   "T14": {
+    "out": "Holy rebuke slides off it: this creature has advantage on saving throws against any effect that turns undead.",
+    "src": "Holy rebuke slides off it: this creature has advantage on saving throws against any effect that turns undead.",
+    "title": "Turn Resistance"
+   },
+   "T15": {
+    "out": "Death slides off this creature: it has resistance to all damage. When reduced to [[0]] hit points, it can make a Constitution saving throw [[1]] to instead rise defiant at [[2]] hit point instead.",
+    "src": "Death slides off this creature: it has resistance to all damage. When reduced to [[0]] hit points, it can make a Constitution saving throw [[1]] to instead rise defiant at [[2]] hit point instead.",
+    "title": "Undying"
+   },
+   "T16": {
+    "out": "When this creature reduces an enemy to [[0]] hit points, it feeds on the fall, regaining hit points equal to its proficiency bonus. It has advantage on saving throws against being charmed and on death saving throws.",
+    "src": "When this creature reduces an enemy to [[0]] hit points, it feeds on the fall, regaining hit points equal to its proficiency bonus. It has advantage on saving throws against being charmed and on death saving throws.",
+    "title": "Death Hunger"
+   },
+   "T2": {
+    "out": "If it has a phylactery, its ruined remains form a new body in [[0]] days, regaining all its hit points and becoming active again. The new body appears within [[1]] of the phylactery.",
+    "src": "If it has a phylactery, its ruined remains form a new body in [[0]] days, regaining all its hit points and becoming active again. The new body appears within [[1]] of the phylactery.",
+    "title": "Rejuvenation"
+   },
+   "T3": {
+    "out": "Study is its craft: this creature is an [[0]] spellcaster, its spellcasting ability Intelligence [[1]]. This creature has the following wizard spells prepared:",
+    "src": "Study is its craft: this creature is an [[0]] spellcaster, its spellcasting ability Intelligence [[1]]. This creature has the following wizard spells prepared:",
+    "title": "Spellcasting"
+   },
+   "T4": {
+    "title": "Cantrips"
+   },
+   "T5": {
+    "title": "Spells"
+   },
+   "T6": {
+    "title": "Spells"
+   },
+   "T7": {
+    "title": "Spells"
+   },
+   "T8": {
+    "title": "Spells"
+   },
+   "T9": {
+    "title": "Spells"
+   }
+  },
+  "by": "local",
+  "h": "99c2d73c6ec64c51",
+  "tactics": "The lich opens with a slam to suppress foes, uses paralyzing touch to control the battlefield, and maintains distance with spells, retreating if undead turning threatens its survival."
+ },
+ "5212e707-b487-46b6-aa51-cea3be8cbe00": {
+  "blocks": {
+   "A0": {
+    "title": "Unarmed Strike"
+   },
+   "A1": {
+    "title": "Multiattack"
+   },
+   "A2": {
+    "title": "Greatsword"
+   },
+   "A3": {
+    "title": "Heavy Crossbow"
+   },
+   "A4": {
+    "out": "For [[0]] minutes, this creature can bark a special command or warning whenever a nonhostile creature that it can see within [[1]] feet of it makes an attack roll or a saving throw. That creature can add a d[[2]] to its roll provided it can hear and understand this creature. A creature can benefit from only [[3]] Leadership die at a time. This effect ends if this creature is incapacitated.",
+    "src": "For [[0]], this creature can bark a special command or warning whenever a nonhostile creature that it can see within [[1]] of it makes an attack roll or a saving throw. That creature can add a d[[2]] to its roll provided it can hear and understand this creature. A creature can benefit from only [[3]] Leadership die at a time. This effect ends if this creature is incapacitated.",
+    "title": "Leadership"
+   },
+   "T0": {
+    "out": "Fear finds little purchase in this creature: it has advantage on saving throws against being frightened.",
+    "src": "Fear finds little purchase in this creature: it has advantage on saving throws against being frightened.",
+    "title": "Unflinching Spirit"
+   },
+   "T1": {
+    "out": "This creature's allies within [[0]] feet can use their reaction to lend this creature advantage on an ability check or attack roll it is making. A creature can spend this reaction only [[1]] time per turn.",
+    "src": "This creature's allies within [[0]] can use their reaction to lend this creature advantage on an ability check or attack roll it's making. A creature can spend this reaction only [[1]] per turn.",
+    "title": "Communal Power"
+   },
+   "T2": {
+    "out": "The creature soars with a flying speed equal to its walking speed. Creatures on the ground have disadvantage on melee attack rolls against this creature.",
+    "src": "The creature soars with a flying speed equal to its walking speed. Creatures on the ground have disadvantage on melee attack rolls against this creature.",
+    "title": "Skyward Soar"
+   },
+   "T3": {
+    "out": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] feet temporary hit points equal to its proficiency bonus. This creature also has advantage on saving throws against being frightened.",
+    "src": "A warm radiance pulses from this creature at the start of each of its turns, granting [[0]] creature of its choice within [[1]] temporary hit points equal to its proficiency bonus. This creature also has advantage on saving throws against being frightened.",
+    "title": "Restorative Aura"
+   }
+  },
+  "by": "local",
+  "h": "0f0d240a3be2dbe6",
+  "tactics": "This knight charges forward to shield allies, relying on its flight to stay out of reach while rallying nearby friends with commanding words."
+ },
  "534ce8e2-53a1-407c-9881-d3b5347d43c3": {
   "blocks": {
    "A0": {
