@@ -285,8 +285,12 @@ def apply_card(rec):
         for prefix, field in (("T", "Traits"), ("A", "Actions")):
             if isinstance(rec.get(field), str):
                 rec[field] = _rewrite_field(rec[field], prefix, good)
-        if entry.get("tactics"):
-            rec["tactics"] = entry["tactics"]
+        # Tactics describe the whole block; stale once any block changed under them.
+        tactics = entry.get("tactics") if len(good) == len(blocks) else None
+        if tactics:
+            rec["tactics"] = tactics
+        if isinstance(rec.get("sources"), dict):
+            rec["sources"]["llm"] = [len(good), len(blocks), bool(tactics)]
     except Exception:
         pass
     return rec
@@ -711,7 +715,8 @@ def self_test():
         # per block: a changed template drops only that block's flavor; the rest of the card keeps it
         moved = {**rec, "Traits": rec["Traits"].replace("smell", "scent")}
         part = apply_card(dict(moved))
-        assert "Hound Nose" not in part["Traits"] and "<h4>Rending Fangs.</h4>" in part["Actions"] and part["tactics"], part
+        assert "Hound Nose" not in part["Traits"] and "<h4>Rending Fangs.</h4>" in part["Actions"], part
+        assert "tactics" not in part, "tactics written for the old block must not be shown"
         assert is_done("oid", entry, blocks, "x") and not is_done("oid", entry, blocks_of(moved), "x"), "is_done"
         assert not is_done("oid", {k: v for k, v in entry.items() if k != "tactics"}, blocks, "x"), "no tactics must be todo"
         # legacy entries (no k): src guards prose blocks, title-only blocks need the whole-card hash or a block_keys.json entry

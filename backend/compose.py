@@ -1,7 +1,7 @@
 """Pick and apply the meaning of an MTG mechanic for one card (see mechanic_variants.VARIANTS).
 
 A variant is chosen by how well its `when` fits the card: creature types (3 each),
-guild (2), words in name/flavor/oracle (2 each), colours (1 each). The last
+guild (2), words in name/flavor/oracle (2 each); colours (1 each) only break ties. The last
 variant of each list has an empty `when` and wins when nothing fits.
 """
 
@@ -33,10 +33,11 @@ def context(card: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def score(when: Dict[str, List[str]], ctx: Dict[str, Any]) -> int:
-    return (3 * len(ctx["types"] & set(when.get("types", ())))
-            + 2 * (ctx["guild"] in when.get("guilds", ()))
-            + 2 * len(ctx["words"] & {w.lower() for w in when.get("words", ())})
-            + len(ctx["colors"] & set(when.get("colors", ()))))
+    """Types, guild and words decide; colours only break ties (a black witch is no Black Pudding)."""
+    fit = (3 * len(ctx["types"] & set(when.get("types", ())))
+           + 2 * (ctx["guild"] in when.get("guilds", ()))
+           + 2 * len(ctx["words"] & {w.lower() for w in when.get("words", ())}))
+    return fit + len(ctx["colors"] & set(when.get("colors", ()))) if fit else 0
 
 
 def pick(variants: List[Dict[str, Any]], ctx: Dict[str, Any]) -> Optional[Dict[str, Any]]:

@@ -283,3 +283,9 @@ a.row:hover .row-name { text-decoration: underline; text-underline-offset: 3px; 
   .tactics { border-left-color: #000; }
   .credit { font-size: 9pt; }
 }
+
+.provenance { margin-top: 1rem; border: 1px solid var(--border, #ccc); border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.9rem; }
+.provenance summary { cursor: pointer; font-weight: 600; }
+.provenance ul { padding-left: 1.1rem; margin: 0.5rem 0; }
+.provenance li { margin: 0.15rem 0; }
+@media print { .provenance { display: none; } }

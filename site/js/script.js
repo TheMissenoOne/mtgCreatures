@@ -1,6 +1,6 @@
 // Browse page: filterable creature list + detail view. Plain DOM, state lives in the URL.
 import { loadIndex, loadRecord, listSets, setCreatures, crLabel } from './data.js';
-import { el, icon, renderStatBlock, artFigure, creatureLinks, colorPips, manaCost } from './ui.js';
+import { el, icon, renderStatBlock, artFigure, creatureLinks, colorPips, manaCost, provenance } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE = 200;
@@ -339,6 +339,8 @@ function detailView(rec) {
   const parts = [backButton(), el('p', `Unofficial conversion of the Magic card ${rec.name}`, 'unofficial')];
   if (showArt) parts.push(artFigure(rec));
   parts.push(bar, renderStatBlock(rec, { level: 1 }), actions);
+  const how = provenance(rec);
+  if (how) parts.push(how);
   return parts;
 }
 

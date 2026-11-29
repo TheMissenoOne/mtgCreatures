@@ -72,6 +72,7 @@ def build_library(base_creatures: Dict[str, Any]) -> List[Dict[str, Any]]:
         for field in ("Traits", "Actions"):
             for m in BLOCK_RE.finditer(base.get(field, "")):
                 e = _entry(m.group(0), 0, field, "base", cr)
+                e["monster"] = name
                 # Multiattack only names other actions, so it would match any damage line.
                 if e["text"] in seen or e["title"].startswith("Multiattack"):
                     continue

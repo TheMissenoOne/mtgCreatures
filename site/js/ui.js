@@ -102,6 +102,35 @@ export function renderStatBlock(rec, { level = 2 } = {}) {
   return sb;
 }
 
+export function provenance(rec) {
+  const src = rec.sources;
+  if (!src) return null;
+  const box = document.createElement('details');
+  box.className = 'provenance';
+  box.append(el('summary', 'How this stat block was built'));
+  if (src.basis) box.append(el('p', src.basis));
+  const list = el('ul');
+  for (const field of ['Traits', 'Actions']) {
+    const titles = [...String(rec[field] || '').matchAll(/<h4>(.*?)<\/h4>/g)].map(m => m[1].replace(/<[^>]+>/g, ''));
+    titles.forEach((t, i) => {
+      const li = el('li');
+      li.append(el('strong', t + ' '), String((src[field] || [])[i] || 'engine'));
+      list.append(li);
+    });
+  }
+  box.append(list);
+  const llm = src.llm;
+  const note = llm
+    ? `LLM role: reworded ${llm[0]} of ${llm[1]} paragraphs${llm[2] ? ' and wrote the tactics line' : ''}; numbers, dice, DCs and abilities are frozen and machine-checked.`
+    : 'LLM role: none for this creature; all wording is procedural.';
+  box.append(el('p', note));
+  const more = document.createElement('a');
+  more.href = 'about.html#how';
+  more.textContent = 'How the generator works';
+  box.append(more);
+  return box;
+}
+
 export function credit(rec) {
   return el('p', `${rec.artist ? `Illustration by ${rec.artist}. ` : ''}© Wizards of the Coast.`, 'credit');
 }

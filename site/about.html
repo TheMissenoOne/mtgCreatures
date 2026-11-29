@@ -19,7 +19,21 @@
 <div id="site-header"></div>
 <main class="prose">
 <h1>About MTG Creatures</h1>
-<p>MTG Creatures shows Dungeons &amp; Dragons 5e stat blocks generated from Magic: The Gathering creature cards. A rules-based converter derives the challenge rating from rarity, power, toughness and mana value, and builds traits from keywords and colours. The wording is polished with AI assistance, while every number is machine-checked to stay unchanged. These are unofficial conversions, not official D&amp;D or Magic content.</p>
+<p>MTG Creatures shows Dungeons &amp; Dragons 5e stat blocks generated from Magic: The Gathering creature cards. These are unofficial conversions, not official D&amp;D or Magic content. Each creature page has a "How this stat block was built" panel that names the source of every trait and action.</p>
+<h2 id="how">How the generator works</h2>
+<p>Generation is procedural. A creature is assembled from parts of existing D&amp;D monsters, not written from scratch:</p>
+<ol>
+<li><strong>Challenge rating.</strong> Mana value sets the tier, adjusted by power and toughness against a vanilla creature of that cost; rarity adds at most a fraction of a step. HP, AC and damage per round come from per-CR medians of about 2,100 published monsters.</li>
+<li><strong>Body.</strong> The creature type (Eldrazi, Zombie, Giant&hellip;) sets size, kind, senses and natural weapons, from a hand-written map.</li>
+<li><strong>Role.</strong> A class type (Warlock, Cleric, Rogue, Detective&hellip;) supplies the combat kit and an SRD spell list, trimmed to spell levels the CR supports.</li>
+<li><strong>Mechanics.</strong> Each Magic keyword or rules pattern has several possible meanings, each one an ability block borrowed from a real monster (Deathtouch can be a giant spider's venom, a shadow's strength drain or a basilisk's gaze). The card's types, guild colours and words choose the meaning; a budget per CR limits how many fit.</li>
+<li><strong>Cards' extras.</strong> Token makers get a summon action; transforming cards get their back face as a transformation.</li>
+<li><strong>Checks.</strong> Damage is fitted to the CR's damage per round, attack bonuses and DCs follow the CR, and automated tests plus a set of hand-reviewed cards guard against regressions.</li>
+</ol>
+<h3>What the LLM does</h3>
+<p>Optionally, a language model rewords trait and action prose to match the card and adds a one-line tactics note. It cannot change numbers, dice, DCs or which abilities a creature has: every rewrite is checked against the procedural original and rejected if anything mechanical differs. Each creature page states how much of its wording was reworded.</p>
+<h3>Known limits</h3>
+<p>Balance is checked statistically against published monsters, not playtested. Some Magic mechanics have no fitting monster ability yet and fall back to spells or simple stat changes. Coverage is best for Ravnica; feedback on specific cards is welcome.</p>
 <p><a href="index.html">Browse creatures</a> or <a href="encounters.html">build an encounter</a>.</p>
 <h2>Unofficial Fan Content</h2>
 <blockquote>MTG Creatures is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.</blockquote>
@@ -28,6 +42,7 @@
 <h2>Rules content</h2>
 <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document" rel="noopener">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
 <p>Text has been adapted.</p>
+<p>Some ability blocks are adapted from Open Game Content in <em>Tome of Beasts</em> (Kobold Press), used under the <a href="OGL.txt">Open Game License v1.0a</a>; the creature page names the source monster of every borrowed block. Monster numbers from other published books are used only as statistical baselines; no text from them is reproduced.</p>
 <h2>Credits</h2>
 <ul>
 <li>Stat-block layout based on <a href="https://github.com/Valloric/statblock5e" rel="noopener">statblock5e</a> by Valloric (MIT).</li>

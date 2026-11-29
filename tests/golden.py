@@ -23,6 +23,15 @@ CASES = {
     "Lotleth Giant": (r"^(Huge|Large) undead", [], []),
     "Shivan Dragon": (r"^(Large|Huge) dragon", [r"(?i)fire"], []),
     "Llanowar Elves": (r"humanoid \(elf\)", [], [r"\d(st|nd|rd|th) level \("]),
+    # Ravnica: shape and identity checks
+    "Skarrgan Hellkite": (r"^(Large|Huge) dragon", [r"(?i)fire"], []),
+    "Isperia, Supreme Judge": (r"^Large monstrosity", [], [r"Corrosive"]),
+    "Rakdos Cackler": (r"fiend", [], []),
+    "Nightveil Sprite": (r"^(Tiny|Small) fey", [], []),
+    "Blistercoil Weird": (r"elemental", [], [r"Unarmed Strike"]),
+    "Gruul Spellbreaker": (r"^Large giant", [], []),
+    "Loxodon Smiter": (r"humanoid", [], []),
+    "Deathrite Shaman": (r"humanoid \(elf\)", [], [r"Spellcasting.*\d(st|nd|rd|th) level \("]),
 }
 
 

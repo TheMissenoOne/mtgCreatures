@@ -39,6 +39,7 @@ from stats_calculator import (
 )
 
 _FULL_BLOCK_RE = re.compile(r"<property-block>.*?</property-block>", re.S)
+PUBLISHED_OGL = ("Tome of Beasts",)  # OGL books whose Section 15 notice is in site/OGL.txt
 
 
 def _num(value: Any) -> int:
@@ -475,6 +476,19 @@ class CardConverter:
         for field in ("Traits", "Actions"):
             creature[field] = trim_spells(creature[field], cr_key)
 
+        # Provenance, one entry per block in display order (flavor renames titles, never reorders).
+        origin, hint = creature.pop("_origin", {}), creature.pop("_hint", {})
+        creature["sources"] = {
+            f: [origin.get(t.lower()) or hint.get(t.lower()) or (
+                "engine: Multiattack sized to the CR" if t.lower() == "multiattack." else
+                "engine: default attack" if t.lower() == "strike." else "engine")
+                for t in _BLOCK_RE.findall(creature[f])]
+            for f in ("Traits", "Actions")}
+        creature["sources"]["basis"] = (
+            "CR %s from mana value %s and %s/%s (DMG-style tiering, published-monster baselines); types: %s"
+            % (cr_key, card.get("cmc"), card.get("power"), card.get("toughness"),
+               ", ".join(types) or "none matched"))
+
         # 3. Every absolute DC in the text is the creature's own DC.
         for field in ("Traits", "Actions"):
             text = re.sub(r"\(DC\s*=[^)]*\)|\(DC based on CR\)", f"(DC {creature['DC']})", creature[field])
@@ -484,8 +498,11 @@ class CardConverter:
         return creature
 
     @staticmethod
-    def _append_blocks(creature: Dict[str, Any], field: str, html: str) -> None:
-        """Append property-blocks to a field, skipping titles the record already has."""
+    def _append_blocks(creature: Dict[str, Any], field: str, html: str, origin: Optional[str] = None) -> None:
+        """Append property-blocks to a field, skipping titles the record already has.
+
+        *origin* (where the block came from) is kept per title for the site's provenance list.
+        """
         seen = {
             title.lower()
             for f in ("Traits", "Actions")
@@ -495,6 +512,8 @@ class CardConverter:
             if block.group(1).lower() not in seen:
                 seen.add(block.group(1).lower())
                 creature[field] += block.group(0)
+                if origin:
+                    creature.setdefault("_origin", {}).setdefault(block.group(1).lower(), origin)
 
     # ------------------------------------------------------------------
     # Type extraction
@@ -572,7 +591,8 @@ class CardConverter:
                     html = scale_rolls(html, DAMAGE_PER_ROUND[get_cr_from_challenge(creature["Challenge"])]
                                        / DAMAGE_PER_ROUND[entry["base_cr"]],
                                        row["attack"] - base_row["attack"], row["attack"])
-                self._append_blocks(creature, entry["field"], html)
+                self._append_blocks(creature, entry["field"], html,
+                                    "%s, matched to the card line \u201c%s\u201d" % (entry.get("monster", "monster"), line[:80]))
             lines.append((line, entry["title"], score, status))
             self.ability_stats[status] += 1
         self.ability_stats["cards"] += 1
@@ -753,6 +773,8 @@ class CardConverter:
                 inherited[field] += scale_rolls(
                     base.get(field, ""), factor, row["attack"] - base_row["attack"], row["attack"]
                 )
+                for title in _BLOCK_RE.findall(base.get(field, "")):
+                    creature.setdefault("_hint", {}).setdefault(title.lower(), "base monster: %s" % base.get("name", "?"))
 
         creature["Languages"] = _merge_languages(b.get("Languages", "") for b in bases)
         creature["Senses"] = _merge_senses((b.get("Senses", "") for b in bases), creature["WIS_mod"])
@@ -762,17 +784,32 @@ class CardConverter:
     def _donor(self, donor: List[str], row: Dict[str, Any], cr_key: str) -> Optional[tuple]:
         """(field, html) of a real monster's block, rescaled from its CR to *cr_key*."""
         name, title = donor
-        base = self.base_creatures.get(name)
+        base = self.base_creatures.get(name) or self.ogl_donors().get(name)
         if not base:
             return None
-        for field in ("Traits", "Actions"):
-            for b in _FULL_BLOCK_RE.finditer(base.get(field, "")):
+        for field in ("Traits", "Actions", "Reactions"):
+            for b in _FULL_BLOCK_RE.finditer(base.get(field) or ""):
                 if _BLOCK_RE.match(b.group(0)).group(1) == title:
                     base_cr = get_cr_from_challenge(base["Challenge"])
                     html = scale_rolls(b.group(0), DAMAGE_PER_ROUND[cr_key] / DAMAGE_PER_ROUND[base_cr],
                                        row["attack"] - CHALLENGE_RATINGS[base_cr]["attack"], row["attack"])
                     return field, _depersonalise(html, name)
         return None
+
+    _ogl = None
+
+    @classmethod
+    def ogl_donors(cls) -> Dict[str, Any]:
+        """Open Game License monsters (data/source/monsters_ogl.json): ability donors only, never type bases."""
+        if cls._ogl is None:
+            import json
+            from pathlib import Path
+            path = Path(__file__).resolve().parent.parent / "data" / "source" / "monsters_ogl.json"
+            raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+            # ponytail: Tome of Horrors stays out until its exact Section 15 notice is in site/OGL.txt.
+            raw = [r for r in raw if r.get("source", "").startswith(PUBLISHED_OGL)]
+            cls._ogl = MonsterProcessor().process_monsters(raw) if raw else {}
+        return cls._ogl
 
     def _apply_variants(self, creature: Dict[str, Any], card: Dict[str, Any], row: Dict[str, Any], cr_key: str,
                         budgeted: List[str], budget: float) -> float:
@@ -788,11 +825,24 @@ class CardConverter:
         todo += [(k, False) for k in card.get("keywords") or [] if k in VARIANTS and k not in budgeted]
         todo += [(k, False) for k in VARIANTS if k.startswith("pattern:") and k != "pattern:token_creation"
                  and re.search(PATTERN_REGEX.get(k) or VARIANTS[k][0].get("regex", "$^"), oracle, re.I)]
+        cr_i = CR_KEYS.index(cr_key)
+
+        def fits_cr(v: Dict[str, Any]) -> bool:
+            # Dice rescale, immunities and save-or-suck effects do not: no trait/action
+            # from a monster more than 4 CR steps above this creature.
+            name = (v.get("donor") or [None])[0]
+            donor = self.base_creatures.get(name) or self.ogl_donors().get(name)
+            if name and not donor:  # donor not in the published pools
+                return False
+            if not donor or v.get("form") == "attack":
+                return True
+            return CR_KEYS.index(get_cr_from_challenge(donor["Challenge"])) <= cr_i + 4
+
         for key, paid in todo:
-            v = compose.pick(VARIANTS.get(key, []), ctx)
+            v = compose.pick([x for x in VARIANTS.get(key, []) if fits_cr(x)], ctx)
             if not v:
                 if paid and key in KEYWORDS:  # ponytail: keywords without a donor keep their old block
-                    self._append_blocks(creature, "Traits", KEYWORDS[key])
+                    self._append_blocks(creature, "Traits", KEYWORDS[key], "%s: keyword dictionary" % key)
                 continue
             if not paid:
                 if v.get("cost", 1) > budget:
@@ -801,8 +851,13 @@ class CardConverter:
             if v.get("donor"):
                 got = self._donor(v["donor"], row, cr_key)
                 if got:
-                    field = "Actions" if v["form"] in ("attack", "action") else got[0]
-                    self._append_blocks(creature, field, got[1])
+                    field = "Actions" if v["form"] in ("attack", "action", "reaction") else got[0]
+                    html = got[1]
+                    if v["form"] == "reaction" or got[0] == "Reactions":  # the page has no Reactions section
+                        field = "Actions"
+                        html = re.sub(r"<h4>(.*?)\.</h4>", r"<h4>\1 (Reaction).</h4>", html, count=1)
+                    self._append_blocks(creature, field, html, "%s: %s's %s" % (
+                        key.replace("pattern:", "card text: ").replace("_", " "), v["donor"][0], v["donor"][1].rstrip(".")))
                     self.sources.setdefault(card.get("name", ""), {})[v["donor"][1].lower()] = \
                         "%s -> %s (%s)" % (key, v["donor"][0], v["id"])
             else:
@@ -842,7 +897,7 @@ class CardConverter:
                 "disappear after 1 minute or when it dies.%s</p></property-block>"
                 % (plural.strip(), recharge, "one" if count == 1 else ("up to %d" % count), plural.strip().lower(),
                    token_cr, extra))
-        self._append_blocks(creature, "Actions", html)
+        self._append_blocks(creature, "Actions", html, "card text: creates %s tokens" % kind)
 
     _TRANSFORM_TRIGGERS = (
         (r"gained .*life", "at the end of a turn in which it regained hit points"),
@@ -880,10 +935,10 @@ class CardConverter:
                 % (trigger[0].upper() + trigger[1:], back["name"], kind.lower(),
                    " In that form it gains: %s." % ", ".join(k.lower() for k in gained) if gained else "",
                    "," + bonus.rstrip(",") if bonus else ""))
-        self._append_blocks(creature, "Traits", rule)
+        self._append_blocks(creature, "Traits", rule, "back face: %s" % back["name"])
         for k in gained:
             for b in _FULL_BLOCK_RE.finditer(KEYWORDS[k]):
-                self._append_blocks(creature, "Traits", re.sub(
+                self._append_blocks(creature, "Traits", origin="back face keyword: %s" % k, html=re.sub(
                     r"<h4>(.*?)\.</h4>", r"<h4>\1 (Transformed Only).</h4>", b.group(0), count=1))
 
     _SIZES = ("Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan")
@@ -929,6 +984,7 @@ class CardConverter:
             for attack, physical in body.get("natural", [])[:2]:
                 extra = " plus %s %s damage" % (dice_expression(DAMAGE_PER_ROUND[cr_key] / 4, 6), dtype or body["damage"]) \
                     if (dtype or body.get("damage")) else ""
+                creature.setdefault("_hint", {})[attack.lower() + "."] = "body: %s natural weapon" % name
                 inherited["Actions"] = compose.block(attack, (
                     "<i>Melee Weapon Attack:</i> +%d to hit, reach %d ft., one target. <i>Hit:</i> %s %s damage%s."
                     % (row["attack"], reach, dice_expression(DAMAGE_PER_ROUND[cr_key] / 2, 8), physical, extra))) + inherited["Actions"]
@@ -937,6 +993,7 @@ class CardConverter:
                 continue
             if role.get("weapon"):
                 w, wt = role["weapon"][0], role["weapon"][1]
+                creature.setdefault("_hint", {})[w.lower() + "."] = "role: weapon"
                 inherited["Actions"] = compose.block(w, (
                     "<i>Melee Weapon Attack:</i> +%d to hit, reach 5 ft., one target. <i>Hit:</i> %s %s damage."
                     % (row["attack"], dice_expression(DAMAGE_PER_ROUND[cr_key] / 2, 6), wt))) + inherited["Actions"]
@@ -948,6 +1005,7 @@ class CardConverter:
                     if int(lvl) <= top:
                         lines.append("%s level (%d slots): <i>%s</i>" % (
                             _ordinal(int(lvl)), self._SLOTS[int(lvl)], ", ".join(role["spells"][lvl])))
+                creature.setdefault("_hint", {})["spellcasting."] = "role: %s spell list (SRD), trimmed to CR" % role["caster"]
                 inherited["Traits"] = compose.block("Spellcasting", (
                     "The creature is a %s-level spellcaster. Its spellcasting ability is %s (spell save DC %d, +%d to "
                     "hit with spell attacks). It has the following %s spells prepared:<br>%s"

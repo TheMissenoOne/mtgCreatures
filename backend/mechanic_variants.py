@@ -9,6 +9,8 @@ Variant fields:
   id, when {types, colors, guilds, words}, form, cost (1 minor / 2 moderate / 3 strong)
   attack -> donor [monster, block title]: donor's attack becomes one of the creature's attacks
   trait | action -> donor: donor's Traits / Actions block is copied (engine rescales, renames)
+  reaction -> donor: donor's Reactions block (base pool only: the OGL source carries no reactions)
+Donors resolve in the SRD base library first, then the OGL pool (CardConverter.ogl_donors()).
   spell -> spells [[name, level]] (SRD 5.1)      stat -> stats {...}
 Keys "pattern:<name>" also carry `regex`, matched case-insensitively on oracle text.
 """
@@ -28,6 +30,10 @@ def T(id, monster, block, cost, **when):
 
 def A(id, monster, block, cost, **when):
     return _v("action", id, cost, when, donor=[monster, block])
+
+
+def R(id, monster, block, cost, **when):
+    return _v("reaction", id, cost, when, donor=[monster, block])
 
 
 def S(id, spells, cost, **when):
@@ -73,7 +79,8 @@ VARIANTS = {
         K("lance", "Centaur", "Pike.", 1, types=["Knight", "Cavalier"], words=["lance", "charge"]),
         T("ambush", "Viashino", "Ambusher.", 1, types=["Viashino", "Cat", "Scout", "Spider"]),
         T("assassinate", "Assassin", "Assassinate.", 2, types=["Assassin", "Rogue", "Ninja"]),
-        T("reactive", "Marilith", "Reactive.", 2, types=["Soldier", "Warrior", "Samurai", "Monk", "Naga"]),
+        R("parry", "Bandit Captain", "Parry.", 1, types=["Soldier", "Warrior", "Samurai", "Pirate", "Rogue", "Noble"]),
+        T("reactive", "Marilith", "Reactive.", 2, types=["Monk", "Naga", "Demon"]),
         ST("quick", {"initiative": 5}, 1),
     ],
     "Double strike": [
@@ -86,21 +93,20 @@ VARIANTS = {
     ],
     "Deathtouch": [
         K("venom_snake", "Giant Poisonous Snake", "Bite.", 2, types=["Snake", "Serpent", "Naga"], words=["venom", "fang"]),
-        K("venom_spider", "Giant Spider", "Bite.", 2, types=["Spider", "Insect"], colors=["G"], words=["poison"]),
-        K("sting", "Giant Scorpion", "Sting.", 2, types=["Scorpion", "Wasp", "Manticore"], words=["sting"]),
+        K("venom_spider", "Giant Spider", "Bite.", 2, types=["Spider", "Insect", "Scorpion"], colors=["G"], words=["poison"]),
         K("wither", "Shadow", "Strength Drain.", 2, types=["Shade", "Specter", "Horror", "Skeleton", "Zombie"],
           colors=["B"], words=["rot", "decay", "wither", "grave"]),
         T("precision", "Assassin", "Assassinate.", 2, types=["Assassin", "Rogue", "Ninja"], words=["blade", "assassin"]),
         T("petrify", "Basilisk", "Petrifying Gaze.", 3, types=["Gorgon", "Basilisk", "Cockatrice"], words=["stone", "gaze"]),
-        K("lethal", "Wraith", "Life Drain.", 2),
+        K("lethal", "Specter", "Life Drain.", 2),
     ],
     "Lifelink": [
         K("vampiric", "Vampire", "Bite. (Bat or Vampire Form Only).", 2, types=["Vampire"], colors=["B"], words=["blood", "bite"]),
-        K("blood_drain", "Stirge", "Blood Drain.", 2, types=["Bat", "Insect", "Leech"], guilds=["Rakdos"]),
+        K("absorb", "Xanka", "Absorb.", 2, types=["Construct", "Golem", "Thopter"]),
         A("celestial", "Deva", "Healing Touch.", 2, types=["Angel", "Cleric", "Unicorn", "Archon"], colors=["W"], words=["light", "holy"]),
         T("consume", "Will-o'-Wisp", "Consume Life.", 2, types=["Spirit", "Demon", "Devil"], colors=["R"]),
         T("regrowth", "Troll", "Regeneration.", 2, colors=["G"], types=["Troll", "Treefolk", "Plant", "Fungus"]),
-        K("drain", "Vampire Spawn", "Bite.", 2),
+        K("drain", "Stirge", "Blood Drain.", 2),
     ],
     "Trample": [
         T("charge", "Rhinoceros", "Charge.", 2, types=["Rhino", "Boar", "Ox", "Goat", "Minotaur"]),
@@ -112,6 +118,8 @@ VARIANTS = {
         T("wakeful", "Ettin", "Wakeful.", 1, types=["Construct", "Golem", "Gargoyle", "Hydra", "Giant"]),
         T("keen", "Scout", "Keen Hearing and Sight.", 1, types=["Soldier", "Scout", "Elf", "Knight"], words=["watch", "sentry"]),
         T("reactive", "Marilith", "Reactive.", 2, colors=["W"], types=["Angel", "Archon"]),
+        R("parry", "Gladiator", "Parry.", 1, types=["Gladiator", "Warrior", "Samurai"]),
+        R("shriek", "Shrieker", "Shriek.", 1, types=["Fungus", "Plant"]),
         ST("watchful", {"save": "WIS", "skills": "Perception +4"}, 1),
     ],
     "Haste": [
@@ -153,6 +161,7 @@ VARIANTS = {
     ],
     "Defender": [
         T("still", "Animated Armor", "False Appearance.", 1, types=["Wall", "Construct", "Golem", "Gargoyle"]),
+        R("parry", "Knight", "Parry.", 1, types=["Knight", "Noble", "Cavalier"]),
         K("shield_bash", "Gladiator", "Shield Bash.", 1, types=["Soldier", "Knight", "Human"], colors=["W"]),
         K("spiked_shield", "Lizardfolk", "Spiked Shield.", 1, types=["Lizard", "Viashino", "Warrior"]),
         T("barbed", "Barbed Devil", "Barbed Hide.", 2, types=["Plant", "Devil", "Treefolk"], words=["thorn", "spike"]),
@@ -182,7 +191,7 @@ VARIANTS = {
     "Convoke": [
         A("animate_trees", "Treant", "Animate Trees (1/Day).", 3, guilds=["Selesnya"], types=["Treefolk", "Plant", "Dryad"]),
         A("leadership", "Knight", "Leadership (Recharges after a Short or Long Rest).", 2, types=["Knight", "Soldier", "Advisor"]),
-        S("conclave", [("Bless", 1), ("Aid", 2), ("Conjure Woodland Beings", 4)], 2, colors=["G", "W"]),
+        S("conclave", [("Bless", 1), ("Aid", 2), ("Conjure Woodland Beings", 4)], 2, colors=["G", "W"], types=["Druid", "Cleric", "Elf"]),
         T("convoke", "Hobgoblin", "Martial Advantage.", 2),
     ],
     "Bloodrush": [
@@ -200,31 +209,35 @@ VARIANTS = {
         T("rampage", "Gnoll", "Rampage.", 2, types=["Beast", "Wolf", "Hyena", "Gnoll"]),
         T("berserk", "Flesh Golem", "Berserk.", 1, types=["Construct", "Golem"]),
         T("rage", "Barbarian", "Rage (2/Day).", 2, colors=["R"], types=["Barbarian", "Berserker", "Warrior"]),
-        T("unleash", "Minotaur", "Reckless.", 1),
+        T("minotaur", "Minotaur", "Reckless.", 1, types=["Minotaur"], guilds=["Rakdos"]),
+        T("unleash", "Berserker Barbarian", "Reckless.", 1),
     ],
     "Detain": [
         K("chain", "Chain Devil", "Chain.", 2, types=["Devil"], words=["chain", "shackle"]),
         S("lawmage", [("Hold Person", 2), ("Command", 1), ("Zone of Truth", 2)], 2, types=["Wizard", "Advisor", "Human"]),
         K("paralyze", "Ghoul", "Claws.", 2, colors=["B"], types=["Zombie", "Ghoul"]),
-        A("detain", "Stone Golem", "Slow (Recharge 5–6).", 2),
+        A("slow", "Stone Golem", "Slow (Recharge 5–6).", 2, types=["Construct", "Golem"], guilds=["Azorius"]),
+        K("detain", "Kobold Trapsmith", "Stunner (1/Day).", 2),
     ],
     "Overload": [
         A("whirlwind", "Air Elemental", "Whirlwind (Recharge 4–6).", 3, types=["Elemental", "Djinn"]),
         A("lightning_strike", "Storm Giant", "Lightning Strike (Recharge 5–6).", 3, types=["Giant"], words=["storm", "sky"]),
         S("overcharge", [("Shocking Grasp", 0), ("Lightning Bolt", 3), ("Chain Lightning", 6)], 3, types=["Wizard", "Shaman", "Weird"]),
-        A("overload", "Behir", "Lightning Breath (Recharge 5–6).", 3),
+        A("behir", "Behir", "Lightning Breath (Recharge 5–6).", 3, types=["Serpent", "Wurm", "Behemoth"]),
+        A("overload", "Bronze Dragon Wyrmling", "Lightning Breath.", 2),
     ],
     "Cipher": [
         T("spell_storing", "Shield Guardian", "Spell Storing.", 2, types=["Construct", "Golem", "Homunculus"]),
+        T("gorged", "Spellgorged Zombie", "Spell Storing.", 2, types=["Zombie", "Skeleton"]),
         T("telepathy", "Aboleth", "Probing Telepathy.", 1, types=["Horror", "Sphinx"], words=["mind", "thought"]),
         S("spy", [("Detect Thoughts", 2), ("Disguise Self", 1), ("Nondetection", 3)], 2, types=["Wizard"], words=["spy", "agent"]),
         T("cipher", "Spy", "Sneak Attack (1/Turn).", 2),
     ],
     "Extort": [
-        K("vampire", "Vampire", "Bite. (Bat or Vampire Form Only).", 2, types=["Vampire"]),
+        K("vampire", "Vampire Spawn", "Bite.", 2, types=["Vampire"]),
         K("spirit", "Specter", "Life Drain.", 2, types=["Spirit", "Specter", "Thrull"]),
-        K("stirge", "Stirge", "Blood Drain.", 2, types=["Bat", "Insect", "Leech"]),
-        K("extort", "Vampire Spawn", "Bite.", 2),
+        K("absorb", "Xanka", "Absorb.", 2, types=["Construct", "Golem"], words=["coin", "debt"]),
+        K("extort", "Stirge", "Blood Drain.", 2),
     ],
     "Evolve": [
         T("heads", "Hydra", "Multiple Heads.", 2, types=["Hydra", "Serpent"], guilds=["Simic"]),
@@ -241,6 +254,8 @@ VARIANTS = {
         A("animate_trees", "Treant", "Animate Trees (1/Day).", 3, guilds=["Selesnya"], types=["Treefolk", "Plant", "Dryad"]),
         A("children", "Vampire", "Children of the Night (1/Day).", 2, types=["Vampire", "Bat", "Rat"], colors=["B"]),
         A("specter", "Wraith", "Create Specter.", 2, types=["Spirit", "Specter", "Wraith"]),
+        A("doubling", "Doppelrat", "Arcane Doubling (recharges after 10 minutes).", 3, types=["Rat"]),
+        R("split", "Ochre Jelly", "Split.", 2, types=["Ooze"]),
         S("populate", [("Conjure Animals", 3), ("Conjure Woodland Beings", 4)], 2),
     ],
     "Radiance": [
@@ -252,17 +267,20 @@ VARIANTS = {
     "Haunt": [
         A("possess", "Ghost", "Possession.", 3, types=["Spirit", "Specter"], guilds=["Orzhov"]),
         A("nightmare", "Night Hag", "Nightmare Haunting (1/Day).", 2, types=["Hag", "Nightmare"], words=["dream", "nightmare"]),
-        A("haunt", "Ghost", "Horrifying Visage.", 2),
+        A("visage", "Ghost", "Horrifying Visage.", 2, types=["Spirit", "Specter", "Shade", "Wraith"], words=["haunt", "ghost"]),
+        A("haunt", "Jynx", "Jinx (1/Short or Long Rest).", 2),
     ],
     "Replicate": [
-        T("illusory", "Illusion", "Illusory Reality.", 2, colors=["U"], types=["Illusion", "Shapeshifter"], words=["mirror", "copy"]),
+        T("parrot", "Spell Parrot", "Spell Mimicry.", 2, types=["Bird"], words=["echo", "mimic"]),
+        A("doubling", "Doppelrat", "Arcane Doubling (recharges after 10 minutes).", 3, types=["Rat"]),
+        R("split", "Ochre Jelly", "Split.", 2, types=["Ooze"]),
         S("copyist", [("Mirror Image", 2), ("Major Image", 3), ("Simulacrum", 7)], 3, guilds=["Izzet"], types=["Wizard"]),
-        S("replicate", [("Mirror Image", 2)], 1),
+        T("replicate", "Illusion", "Illusory Reality.", 2),
     ],
     "Forecast": [
         T("inscrutable", "Androsphinx", "Inscrutable.", 1, types=["Sphinx"], guilds=["Azorius"]),
         T("divine_aware", "Planetar", "Divine Awareness.", 1, colors=["W"], types=["Angel", "Cleric", "Archon"]),
-        S("seer", [("Augury", 2), ("Clairvoyance", 3), ("Divination", 4)], 1, colors=["U"]),
+        S("seer", [("Augury", 2), ("Clairvoyance", 3), ("Divination", 4)], 1, colors=["U"], types=["Wizard", "Advisor", "Cleric"]),
         ST("forecast", {"initiative": 3, "skills": "Insight +4"}, 1),
     ],
     "Graft": [
@@ -281,7 +299,8 @@ VARIANTS = {
         T("wild_shape", "Druid", "Wild Shape (1/Day).", 2, colors=["G"], types=["Druid", "Shaman", "Elf"]),
         S("alchemist", [("Alter Self", 2), ("Enlarge/Reduce", 2), ("Polymorph", 4)], 2, types=["Wizard", "Artificer"]),
         A("rust", "Rust Monster", "Antennae.", 1, words=["metal", "iron", "rust"]),
-        T("transmute", "Shapeshifter", "Shapechanger.", 2),
+        T("shapechanger", "Shapeshifter", "Shapechanger.", 2, types=["Shapeshifter"]),
+        T("transmute", "Morphoi", "Shapeshifter.", 1),
     ],
     "Hellbent": [
         T("rage", "Barbarian", "Rage (2/Day).", 2, colors=["R"], types=["Barbarian", "Berserker", "Warrior"]),
@@ -295,10 +314,13 @@ VARIANTS = {
     ],
     "Mentor": [
         S("teacher", [("Heroism", 1), ("Enhance Ability", 2), ("Guidance", 0)], 1, types=["Wizard", "Cleric", "Advisor"]),
+        A("bandit_lord", "Bandit Lord", "Leadership (Recharges after a Short or Long Rest).", 2, types=["Rogue", "Pirate", "Human"]),
+        A("chieftain", "Kobold Chieftain", "Inspiring Presence (Recharge after Short or Long Rest).", 2, types=["Kobold"]),
         A("mentor", "Knight", "Leadership (Recharges after a Short or Long Rest).", 2),
     ],
     "Jump-start": [
-        T("leap", "Bulette", "Standing Leap.", 1, types=["Frog", "Cat", "Goblin"], words=["leap", "jump"]),
+        T("leap", "Killer Frog", "Standing Leap.", 1, types=["Frog", "Cat", "Goblin"], words=["leap", "jump"]),
+        A("drift", "Eonic Drifter", "Drift Backward (1/Day).", 2, types=["Wizard", "Weird"], words=["time", "again", "echo"]),
         S("experiments", [("Fire Bolt", 0), ("Shocking Grasp", 0), ("Scorching Ray", 2)], 1, guilds=["Izzet"]),
         S("jumpstart", [("Fire Bolt", 0)], 1),
     ],
@@ -311,10 +333,12 @@ VARIANTS = {
     "Undergrowth": [
         K("rot", "Fungus", "Rotting Touch.", 1, types=["Fungus"], guilds=["Golgari"]),
         A("engulf", "Shambling Mound", "Engulf.", 3, types=["Plant", "Treefolk", "Elemental"]),
-        S("undergrowth", [("Entangle", 1), ("Spike Growth", 2), ("Blight", 4)], 2),
+        S("rot_magic", [("Entangle", 1), ("Spike Growth", 2), ("Blight", 4)], 2, types=["Druid", "Shaman", "Elf"]),
+        A("undergrowth", "Phycomid", "Debilitating Spores (3/day).", 2),
     ],
     "Addendum": [
         S("law", [("Command", 1), ("Zone of Truth", 2), ("Geas", 5)], 2, guilds=["Azorius"], types=["Wizard", "Advisor"]),
+        A("mark", "Ink Devil", "Devil's Mark.", 2, types=["Devil", "Imp"], words=["contract", "law", "pact"]),
         T("addendum", "Advisor", "Divine Eminence.", 2),
     ],
     "Adapt": [
@@ -326,7 +350,8 @@ VARIANTS = {
         T("phoenix", "Phoenix", "Resurrection.", 1, types=["Phoenix"], colors=["R"]),
         T("demise", "Praetor", "Elemental Demise.", 2, types=["Elemental", "Djinn"]),
         T("death_burst", "Magma Mephit", "Death Burst.", 1, types=["Mephit", "Imp", "Devil"]),
-        A("afterlife", "Wraith", "Create Specter.", 2),
+        A("specter", "Wraith", "Create Specter.", 2, types=["Spirit", "Wraith", "Specter"], guilds=["Orzhov"]),
+        T("afterlife", "Cadaver", "Reanimation.", 1),
     ],
     "Spectacle": [
         A("luring_song", "Harpy", "Luring Song.", 2, guilds=["Rakdos"], types=["Harpy", "Bard", "Devil"]),
@@ -343,28 +368,33 @@ VARIANTS = {
         K("disease", "Giant Rat (Diseased)", "Bite.", 1, types=["Rat"], colors=["B", "G"]),
         A("spores", "Vrock", "Spores (Recharge 6).", 2, types=["Phyrexian", "Horror", "Demon"], words=["phyrexian", "oil"]),
         T("stench", "Ghast", "Stench.", 1, types=["Zombie", "Ghoul"]),
-        T("proliferate", "Hezrou", "Stench.", 1),
+        T("proliferate", "Plague Zombie", "Zombie Rot.", 2),
     ],
     "Disguise": [
         T("mimic", "Mimic", "False Appearance (Object Form Only).", 1, types=["Mimic", "Construct"]),
         T("shapechanger", "Doppelganger", "Shapechanger.", 2, types=["Shapeshifter", "Rogue"]),
         S("masked", [("Disguise Self", 1), ("Alter Self", 2), ("Seeming", 5)], 1, guilds=["Dimir"], types=["Wizard"]),
-        A("disguise", "Green Hag", "Illusory Appearance.", 1),
+        T("shroud", "Huecuva", "Shroud of Deception.", 1, types=["Zombie", "Spirit", "Mummy"]),
+        A("disguise", "Sea Hag", "Illusory Appearance.", 1),
     ],
     "Collect evidence": [
         T("tracker", "Invisible Stalker", "Faultless Tracker.", 1, types=["Hound", "Dog", "Detective"], words=["clue", "case"]),
         T("insight", "Vedalken", "Paradoxical Insight.", 1, colors=["U"], types=["Vedalken", "Advisor"]),
-        S("collect", [("Identify", 1), ("Locate Object", 2), ("Speak with Dead", 3), ("Legend Lore", 5)], 1),
+        S("lore", [("Identify", 1), ("Locate Object", 2), ("Speak with Dead", 3), ("Legend Lore", 5)], 1, types=["Wizard", "Advisor", "Cleric"]),
+        T("death_sense", "Hellcat", "Death Sense.", 1, types=["Cat", "Devil", "Demon"]),
+        T("collect", "Clockwork Hound", "Diligent Tracker.", 1),
     ],
     "Suspect": [
         T("thug", "Thug", "Pack Tactics.", 2, types=["Rogue", "Criminal", "Human"], colors=["B", "R"]),
+        T("shroud", "Huecuva", "Shroud of Deception.", 1, types=["Zombie", "Spirit", "Mummy", "Shapeshifter"]),
         T("suspect", "Horror", "Frightful Presence.", 2),
     ],
     "Investigate": [
         T("senses", "Wolf", "Keen Hearing and Smell.", 1, types=["Hound", "Wolf", "Cat", "Dog"]),
         T("treasure_sense", "Xorn", "Treasure Sense.", 1, types=["Elemental", "Dwarf"], words=["gold", "treasure"]),
-        S("detective", [("Detect Magic", 1), ("Locate Object", 2), ("Clairvoyance", 3)], 1, colors=["W", "U"]),
-        T("investigate", "Invisible Stalker", "Faultless Tracker.", 1),
+        S("detective", [("Detect Magic", 1), ("Locate Object", 2), ("Clairvoyance", 3)], 1, colors=["W", "U"], types=["Detective", "Advisor", "Wizard"]),
+        T("stalker", "Invisible Stalker", "Faultless Tracker.", 1, types=["Elemental", "Spirit"]),
+        T("investigate", "Clockwork Hound", "Diligent Tracker.", 1),
     ],
 
     # ------------------------------------------------------------------ oracle-text patterns
@@ -373,8 +403,8 @@ VARIANTS = {
         A("called", "Vampire", "Children of the Night (1/Day).", 2, colors=["B"], types=["Vampire", "Bat", "Rat"]),
         A("grown", "Treant", "Animate Trees (1/Day).", 2, colors=["G"], types=["Treefolk", "Plant", "Dryad", "Elf"]),
         A("risen", "Wraith", "Create Specter.", 2, colors=["B"], types=["Zombie", "Spirit", "Wraith", "Specter"]),
-        A("chains", "Chain Devil", "Animate Chains (Recharges after a Short or Long Rest).", 2, types=["Devil"], words=["chain"]),
-        S("conjured", [("Conjure Minor Elementals", 4)], 2, colors=["U", "R"], types=["Wizard", "Elemental", "Shaman"]),
+        T("bat_swarm", "Skin Bat", "Summon Bat Swarm.", 1, types=["Bat"]),
+        A("skeletons", "Undead Ooze", "Skeletons.", 2, types=["Ooze", "Skeleton"]),
         S("summon", [("Conjure Animals", 3)], 2),
     ],
     "pattern:reanimation": [
@@ -382,11 +412,13 @@ VARIANTS = {
           colors=["B"], types=["Wizard", "Shaman", "Warlock", "Zombie"]),
         A("raise", "Wraith", "Create Specter.", 2, types=["Wraith", "Specter", "Spirit"]),
         S("resurrect", [("Revivify", 3), ("Raise Dead", 5)], 2, colors=["W"], types=["Cleric", "Angel"]),
+        A("skeletons", "Undead Ooze", "Skeletons.", 2, types=["Ooze", "Skeleton"]),
         S("reanimate", [("Animate Dead", 3)], 2),
     ],
     "pattern:sacrifice": [
         T("devotion", "Cultist", "Dark Devotion.", 1, types=["Cleric", "Human", "Warlock"], words=["cult", "ritual"]),
         T("rage", "Barbarian", "Rage (2/Day).", 2, guilds=["Rakdos", "Gruul"]),
+        A("sacrifice_life", "Nihilethic Zombie", "Sacrifice Life.", 1, types=["Zombie", "Thrull"]),
         T("sacrifice", "Will-o'-Wisp", "Consume Life.", 2),
     ],
     "pattern:counters_growth": [
@@ -411,8 +443,11 @@ VARIANTS = {
         S("exile", [("Banishment", 4)], 3),
     ],
     "pattern:treasure": [
-        T("treasure_sense", "Xorn", "Treasure Sense.", 1, types=["Elemental", "Dragon", "Goblin", "Dwarf"]),
-        ST("treasure", {"treasure": "double", "skills": "Sleight of Hand +4"}, 1),
+        T("xorn", "Xorn", "Treasure Sense.", 1, types=["Elemental", "Dwarf"]),
+        A("pilfer", "Wharfling", "Pilfer.", 1, types=["Rogue", "Pirate", "Otter", "Monkey", "Goblin"]),
+        T("coin_pile", "Metallic Ooze", "False Appearance.", 1, types=["Ooze", "Mimic"]),
+        ST("hoard", {"treasure": "double", "skills": "Sleight of Hand +4"}, 1, words=["gold", "hoard", "coin"]),
+        T("treasure", "Copper Mouse Dragon", "Treasure Sense.", 1),
     ],
     "pattern:gain_control": [
         A("vampire", "Vampire", "Charm.", 3, types=["Vampire"], colors=["B"]),
@@ -422,7 +457,8 @@ VARIANTS = {
         S("gain_control", [("Charm Person", 1), ("Suggestion", 2), ("Dominate Person", 5)], 3),
     ],
     "pattern:copy_spell": [
-        T("mimicry", "Raven", "Mimicry.", 1, types=["Bird", "Shapeshifter", "Hag"]),
+        T("parrot", "Spell Parrot", "Spell Mimicry.", 2, types=["Bird"], guilds=["Izzet"]),
+        T("mimicry", "Raven", "Mimicry.", 1, types=["Shapeshifter", "Hag"]),
         T("spell_storing", "Shield Guardian", "Spell Storing.", 2, types=["Construct", "Golem"]),
         S("copy_spell", [("Counterspell", 3), ("Dispel Magic", 3)], 2),
     ],
@@ -431,6 +467,7 @@ VARIANTS = {
         A("slow", "Stone Golem", "Slow (Recharge 5–6).", 2, types=["Construct", "Golem"], guilds=["Azorius"]),
         K("paralyzing", "Lich", "Paralyzing Touch.", 3, types=["Lich", "Wizard"], colors=["B"]),
         A("glare", "Mummy", "Dreadful Glare.", 2, types=["Mummy", "Specter"]),
+        A("screech", "Mobat", "Stunning Screech (Recharge 5–6).", 2, types=["Bat"]),
         S("tap", [("Hold Person", 2), ("Slow", 3), ("Hold Monster", 5)], 2),
     ],
     "pattern:shrink": [
@@ -453,12 +490,16 @@ VARIANTS = {
         T("regen", "Troll", "Regeneration.", 2, colors=["G"], types=["Troll", "Treefolk", "Plant"]),
         S("healer", [("Cure Wounds", 1), ("Healing Word", 1), ("Prayer of Healing", 2), ("Mass Cure Wounds", 5)], 2,
           types=["Cleric", "Druid", "Advisor"]),
-        A("gain_life", "Deva", "Healing Touch.", 2),
+        A("deva", "Deva", "Healing Touch.", 2, types=["Angel", "Archon"]),
+        A("gain_life", "Avatar", "Healing Touch (3/Day).", 2),
     ],
     "pattern:mill": [
         T("gibbering", "Gibbering Mouther", "Gibbering.", 2, types=["Horror", "Ooze"]),
         A("phantasms", "Cloaker", "Phantasms (Recharges after a Short or Long Rest).", 2, guilds=["Dimir"], types=["Illusion", "Shade"]),
-        S("mill", [("Detect Thoughts", 2), ("Confusion", 4), ("Programmed Illusion", 6)], 2),
+        A("confusion_gaze", "Library Automaton", "Gaze of Confusion.", 2, types=["Construct", "Golem", "Wizard"]),
+        T("forgetful", "Alehouse Drake", "Forgetful Spellcasting.", 1, types=["Drake", "Faerie"]),
+        S("mindbender", [("Detect Thoughts", 2), ("Confusion", 4), ("Programmed Illusion", 6)], 2, types=["Wizard", "Illusion"]),
+        T("mill", "Memory Moss", "Steal Memories.", 2),
     ],
 }
 
@@ -492,18 +533,33 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, here)
     os.chdir(os.path.dirname(here))
+    from fractions import Fraction
+
     import main
-    from creature_converter import MonsterProcessor
+    from creature_converter import CardConverter, MonsterProcessor
 
     base = MonsterProcessor().process_monsters(main.load_base_creatures())
+    import json as _json  # the whole OGL file, including books the engine does not publish yet
+    from creature_converter import MonsterProcessor
+    ogl = MonsterProcessor().process_monsters(_json.load(open(main.ROOT / "data" / "source" / "monsters_ogl.json")))
+
+    def donor_record(name):  # base wins on a name clash, as in the engine
+        return base.get(name) or ogl.get(name)
+
+    def donor_cr(name):
+        try:
+            return float(Fraction(str(donor_record(name).get("Challenge", "")).split()[0]))
+        except (ValueError, IndexError, ZeroDivisionError):
+            return 99.0
 
     def block(name, title, section):
-        html = base.get(name, {}).get(section) or ""
+        html = (donor_record(name) or {}).get(section) or ""
         m = re.search(r"<h4>" + re.escape(title) + r"</h4>(.*?)</property-block>", html, re.S)
         return m and m.group(1)
 
-    REQUIRED = {"attack": "donor", "trait": "donor", "action": "donor", "spell": "spells", "stat": "stats"}
-    SECTION = {"attack": "Actions", "trait": "Traits", "action": "Actions"}
+    REQUIRED = {"attack": "donor", "trait": "donor", "action": "donor", "reaction": "donor",
+                "spell": "spells", "stat": "stats"}
+    SECTION = {"attack": "Actions", "trait": "Traits", "action": "Actions", "reaction": "Reactions"}
     WHEN_KEYS = {"types", "colors", "guilds", "words"}
     GUILDS = {"Azorius", "Dimir", "Rakdos", "Golgari", "Selesnya", "Orzhov", "Izzet", "Gruul", "Boros", "Simic"}
     COVERAGE = ["Flying", "First strike", "Double strike", "Deathtouch", "Lifelink", "Trample", "Vigilance", "Haste",
@@ -515,11 +571,19 @@ if __name__ == "__main__":
     COVERAGE += list(PATTERN_REGEX)
     assert set(COVERAGE) == set(VARIANTS), set(COVERAGE) ^ set(VARIANTS)
 
-    n, donors = 0, set()
+    n, donors, high_defaults = 0, set(), []
     for key, lst in VARIANTS.items():
-        assert 2 <= len(lst) <= 7, f"{key}: {len(lst)} variants"
+        assert 2 <= len(lst) <= 6, f"{key}: {len(lst)} variants"
         assert lst[-1]["when"] == {}, f"{key}: last variant must be default"
-        assert all(v["when"] for v in lst[:-1]), f"{key}: only the last variant may be default"
+        # colours only break ties in the engine: a non-default needs a type, guild or word to ever win
+        for v in lst[:-1]:
+            assert {"types", "guilds", "words"} & set(v["when"]), f"{key}/{v['id']}: colour-only when never wins"
+        # trait/action donors > 4 CR steps above the creature are skipped: keep a low-CR fallback
+        assert any(v["form"] in ("spell", "stat", "attack") or donor_cr(v["donor"][0]) <= 2 for v in lst), \
+            f"{key}: no option usable by a low-CR creature"
+        d = lst[-1]
+        if d.get("donor") and d["form"] != "attack" and donor_cr(d["donor"][0]) > 2:
+            high_defaults.append(f"{key}({d['donor'][0]} CR {donor_cr(d['donor'][0]):g})")
         ids = [v["id"] for v in lst]
         assert len(ids) == len(set(ids)), f"{key}: duplicate ids"
         for v in lst:
@@ -536,7 +600,7 @@ if __name__ == "__main__":
             if v["form"] in SECTION:
                 name, title = v["donor"]
                 body = block(name, title, SECTION[v["form"]])
-                assert body, f"{tag}: {v['donor']} not in base {SECTION[v['form']]}"
+                assert body, f"{tag}: {v['donor']} not in base/ogl {SECTION[v['form']]}"
                 if v["form"] == "attack":
                     assert "Attack:" in re.sub("<.*?>", "", body), f"{tag}: donor is not an attack"
                 if v["form"] == "action":
@@ -553,4 +617,7 @@ if __name__ == "__main__":
             "pattern:shrink": "target creature gets -2/-2 until end of turn"}
     for k, s in hits.items():
         assert re.search(VARIANTS[k][0]["regex"], s, re.I), k
-    print(f"ok: {len(VARIANTS)} mechanics, {n} variants, {len(donors)} donor monsters")
+    print(f"ok: {len(VARIANTS)} mechanics, {n} variants, {len(donors)} donor monsters "
+          f"({len(donors - set(base))} from OGL)")
+    if high_defaults:
+        print("defaults above CR 2 (no fitting low-CR donor):", ", ".join(high_defaults))
