@@ -119,6 +119,9 @@ export function provenance(rec) {
     });
   }
   box.append(list);
+  if (Array.isArray(src.priced_out) && src.priced_out.length) {
+    box.append(el('p', 'Left out by the price check (the block would have read above its CR): ' + src.priced_out.join('; ') + '.'));
+  }
   const llm = src.llm;
   const note = llm
     ? `LLM role: reworded ${llm[0]} of ${llm[1]} paragraphs${llm[2] ? ' and wrote the tactics line' : ''}; numbers, dice, DCs and abilities are frozen and machine-checked.`

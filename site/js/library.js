@@ -24,6 +24,7 @@ function spellBody(r) {
     if (!v) continue;
     const p = el('p'); p.append(el('strong', k + ': '), String(v)); out.push(p);
   }
+  if (s.cast_at) { const p = el('p'); p.append(el('strong', `Cast at ${ORD(s.cast_at)} level`), s.cast_damage ? ` (${s.cast_damage} damage).` : '.'); out.push(p); }
   out.push(...paras(s.desc));
   if (s.higher_level.length) { const p = el('p'); p.append(el('strong', 'At Higher Levels. '), String(s.higher_level.join(' '))); out.push(p); }
   out.push(el('p', `How it was chosen: ${s.source}. Spell text: SRD 5.1 "${s.name}".`, 'lib-src'));

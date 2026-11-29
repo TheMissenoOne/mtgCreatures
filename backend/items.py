@@ -134,7 +134,18 @@ def spell_for(card, spells):
     if not pool:
         return None
     pick = pool[min(len(pool) - 1, mag)]  # candidates are listed weakest first
-    return spells[norm(pick)], "effect: %s (%s) -> %s" % (family, ["weak", "moderate", "strong", "huge"][mag], pick)
+    srd = spells[norm(pick)]
+    extra = mag - min(len(pool) - 1, mag)  # the card hits harder than the strongest candidate: cast it higher
+    how = "effect: %s (%s) -> %s" % (family, ["weak", "moderate", "strong", "huge"][mag], pick)
+    if extra and srd.get("higher_level") and len(pool) >= 3 and family in ("damage single", "damage each", "damage divided", "drain"):
+        cast = min(9, int(srd["level"]) + 2 * extra)
+        how += ", cast at %s level" % _ord(cast)
+        return dict(srd, _cast=cast), how
+    return srd, how
+
+
+def _ord(n: int) -> str:
+    return "%d%s" % (n, {1: "st", 2: "nd", 3: "rd"}.get(n, "th"))
 
 
 def spell_record(card, srd, how):
@@ -145,6 +156,9 @@ def spell_record(card, srd, how):
         "components": ", ".join(srd.get("components") or []), "duration": srd.get("duration", ""),
         "concentration": bool(srd.get("concentration")), "ritual": bool(srd.get("ritual")),
         "desc": paras, "higher_level": srd.get("higher_level") or [],
+        "cast_at": srd.get("_cast") or 0,
+        "cast_damage": next((d.get("damage_at_slot_level", {}).get(str(srd["_cast"])) for d in (srd.get("damage") or [])
+                             if srd.get("_cast")), ""),
         "classes": sorted({c for col in card.get("colors") or [] for c in CLASSES.get(col, [])})
         or [c["name"] for c in srd.get("classes") or []],
         "source": how,

@@ -489,8 +489,9 @@ class CardConverter:
                 "engine: default attack" if t.lower() == "strike." else "engine")
                 for t in _BLOCK_RE.findall(creature[f])]
             for f in ("Traits", "Actions")}
-        if creature.pop("_priced_out", 0):
-            creature["sources"]["priced_out"] = True
+        creature.pop("_prio", None)
+        if creature.get("_priced_out"):
+            creature["sources"]["priced_out"] = creature.pop("_priced_out")
         creature["sources"]["basis"] = (
             "CR %s from mana value %s and %s/%s (DMG-style tiering, published-monster baselines); types: %s"
             % (cr_key, card.get("cmc"), card.get("power"), card.get("toughness"),
@@ -859,23 +860,34 @@ class CardConverter:
         if not model:
             return
         target = CR_KEYS.index(cr_key)
-        origin, hint = creature.get("_origin", {}), creature.get("_hint", {})
-        dropped = 0
-        for _ in range(6):
-            if pricing.predict(model, pricing.creature_features(creature)) <= target + 1.5:
-                break
+        origin, hint, prio = creature.get("_origin", {}), creature.get("_hint", {}), creature.get("_prio", {})
+        i = target
+        tier = 0 if i < CR_KEYS.index("1") else 1 if i < CR_KEYS.index("5") else 2 if i < CR_KEYS.index("11") else 3
+        cap = (5, 7, 8, 10)[tier]  # traits + actions a readable stat block of this CR carries
+
+        def rank(t: str):
+            """Lower goes first: base-monster extras, oracle-line matches, then card meanings by fit."""
+            if hint.get(t, "").startswith("base monster"):
+                return 0
+            if "matched to the card line" in origin.get(t, ""):
+                return 1
+            return prio.get(t)
+
+        dropped = []
+        for _ in range(12):
             blocks = [(f, b.group(0), _BLOCK_RE.match(b.group(0)).group(1).lower()) for f in ("Traits", "Actions")
                       for b in _FULL_BLOCK_RE.finditer(creature[f])]
+            over = pricing.predict(model, pricing.creature_features(creature)) > target + 1.5
+            if not over and len(blocks) <= cap:
+                break
             hits = sum(1 for _, b, _ in blocks if "Hit:" in b)
-            optional = [(f, b) for f, b, t in blocks if t != "multiattack." and not ("Hit:" in b and hits <= 1)
-                        and (hint.get(t, "").startswith("base monster") or t not in hint)
-                        and not origin.get(t, "").startswith(("card text: creates", "back face"))]
+            optional = [(rank(t), f, b, t) for f, b, t in blocks if rank(t) is not None and t != "multiattack."
+                        and not ("Hit:" in b and hits <= 1)]
             if not optional:
                 break
-            optional.sort(key=lambda fb: (not hint.get(_BLOCK_RE.match(fb[1]).group(1).lower(), "").startswith("base monster"),))
-            f, b = optional[0]
+            _, f, b, t = min(optional, key=lambda x: x[0])
             creature[f] = creature[f].replace(b, "", 1)
-            dropped += 1
+            dropped.append("%s (%s)" % (t.rstrip(".").title(), origin.get(t) or hint.get(t) or "engine"))
         if dropped:
             creature["_priced_out"] = dropped
 
@@ -927,10 +939,9 @@ class CardConverter:
                 if paid and key in KEYWORDS:  # ponytail: keywords without a donor keep their old block
                     self._append_blocks(creature, "Traits", KEYWORDS[key], "%s: keyword dictionary" % key)
                 continue
-            if not paid:
-                if v.get("cost", 1) > budget:
-                    continue
-                budget -= v.get("cost", 1)
+            # No budget gate: every card ability with a meaning is added; _price_check trims by fit and price.
+            fit = compose.score(v.get("when", {}), ctx)
+            before = {t.lower() for f_ in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f_])}
             if v.get("donor"):
                 got = self._donor(v["donor"], row, cr_key)
                 rider = (self._last_formula or {}).get("resolution", {}).get("rider") if got else None
@@ -951,7 +962,9 @@ class CardConverter:
                         "%s -> %s (%s)" % (key, v["donor"][0], v["id"])
             else:
                 compose.apply_now(creature, v, row, self._append_blocks)
-        return budget
+            for t in {t.lower() for f_ in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f_])} - before:
+                creature.setdefault("_prio", {})[t] = 2 + fit  # generic defaults (fit 0) go before matched meanings
+        return 99  # retrieved base-monster abilities are trimmed by price too
 
     _TOKEN_RE = re.compile(
         r"create (a|an|one|two|three|four|five|x|that many|\w+) (?:tapped )?(?:(\d+|x)/(\d+|x) )?"
