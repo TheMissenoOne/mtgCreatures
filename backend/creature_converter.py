@@ -328,15 +328,15 @@ class CardConverter:
 
     def _dragon_base(self, card: Dict[str, Any]) -> Optional[str]:
         """Dragons and drakes borrow the SRD chromatic dragon of their colour (breath weapon, frightful presence);
-        age by mana value: <=3 wyrmling, <=6 young, <=9 adult, else ancient. Numbers are rescaled to the CR later."""
+        age by target CR: <3 wyrmling, <10 young, <17 adult, else ancient. Numbers are rescaled to the CR later."""
         line = card.get("type_line", "")
         words = line.split(" — ")[1].split() if " — " in line else []
         if "Dragon" not in words and "Drake" not in words:
             return None
         colour = next((name for c, name in self._DRAGON_COLOURS if c in (card.get("colors") or [])), "Red")
-        mv = float(card.get("cmc") or 0)
-        age = "Wyrmling" if "Drake" in words and "Dragon" not in words or mv <= 3 else \
-            "Young" if mv <= 6 else "Adult" if mv <= 9 else "Ancient"
+        cr = CR_KEYS.index(snap_cr(self._calculate_creature_cr(card)))  # age follows power: a CR 26 dragon is ancient
+        age = "Wyrmling" if "Drake" in words and "Dragon" not in words or cr < CR_KEYS.index("3") else \
+            "Young" if cr < CR_KEYS.index("10") else "Adult" if cr < CR_KEYS.index("17") else "Ancient"
         name = "%s Dragon Wyrmling" % colour if age == "Wyrmling" else "%s %s Dragon" % (age, colour)
         return name if name in self.base_creatures else None
 
@@ -465,6 +465,12 @@ class CardConverter:
         creature["Armor Class"] = max(row["Armor Class"] - 2, min(row["Armor Class"] + 2, ac))
         self._add_retrieved_abilities(creature, card, row, budget)
         self._add_summons(creature, card, cr_key)
+        if "Legendary" in card.get("type_line", "") and CR_KEYS.index(cr_key) >= CR_KEYS.index("15"):
+            # Published legends at this level resist with Legendary Resistance (borrowed from the SRD dragon).
+            got = self._donor(["Adult Red Dragon", "Legendary Resistance (3/Day)."], row, cr_key)
+            if got:
+                self._append_blocks(creature, "Traits", got[1], "legendary: Adult Red Dragon's Legendary Resistance")
+                creature.setdefault("_hint", {})["legendary resistance (3/day)."] = "legendary"
         self._add_back_face(creature, card, cr_key)
         # Base-creature features only fill the room the card's own abilities left.
         self._add_inherited(creature, inherited, cr_key)
@@ -632,13 +638,45 @@ class CardConverter:
     # CR calculation
     # ------------------------------------------------------------------
 
+    # Iconic legends: a legendary rare/mythic costing 5+ whose character has many cards (Niv-Mizzet 8,
+    # Omnath 6, Emrakul 4) scales its score by 1 + ICONIC * (cards - 1). Tuned so Niv-Mizzet, Parun lands
+    # on the official Guildmasters' Guide to Ravnica Niv-Mizzet, CR 26; one-card legends are unchanged.
+    ICONIC = 0.223
+    _characters = None
+
+    @staticmethod
+    def character(card: Dict[str, Any]) -> str:
+        return re.sub(r" (Reborn|Ascendant|Unbound)$", "", card.get("name", "").split(" // ")[0].split(",")[0]).strip()
+
+    @classmethod
+    def character_cards(cls, card: Dict[str, Any]) -> int:
+        """How many legendary creature cards share this character (whole staged card set, Universes Beyond out)."""
+        if cls._characters is None:
+            import json
+            from collections import Counter
+            from pathlib import Path
+            root = Path(__file__).resolve().parent.parent
+            staged, ub_file = root / "data" / "build" / "creatures.jsonl", root / "data" / "cache" / "ub_oracle_ids_all.json"
+            ub = set(json.loads(ub_file.read_text())) if ub_file.exists() else set()
+            cls._characters = Counter()
+            if staged.exists():
+                for line in staged.open(encoding="utf-8"):
+                    c = json.loads(line)
+                    if "Legendary" in c.get("type_line", "") and c.get("oracle_id") not in ub:
+                        cls._characters[cls.character(c)] += 1
+        return cls._characters.get(cls.character(card), 1)
+
     def _calculate_creature_cr(self, card: Dict[str, Any]) -> float:
-        """Target CR score for the bare card (see StatBlockCalculator.calculate_card_cr)."""
-        return StatBlockCalculator.calculate_card_cr(
+        """Target CR score for the bare card (see StatBlockCalculator.calculate_card_cr), iconic legends scaled."""
+        score = StatBlockCalculator.calculate_card_cr(
             float(card.get("cmc", 1)), float(card.get("power", 0)),
             float(card.get("toughness", 0)), card.get("rarity", "common"),
             card.get("mana_cost") or "", len(card.get("colors") or []), int(card.get("edhrec_rank") or 0),
         )
+        if ("Legendary" in card.get("type_line", "") and card.get("rarity") in ("rare", "mythic")
+                and float(card.get("cmc") or 0) >= 5):
+            score *= 1 + self.ICONIC * (self.character_cards(card) - 1)
+        return score
 
     # ------------------------------------------------------------------
     # Ability score calculation (improved)
@@ -1090,6 +1128,9 @@ class CardConverter:
         size = max((by_toughness if b.get("scales") or not b.get("size") else b["size"]
                     for _, b in bodies if not (b.get("kind") == "humanoid" and len(bodies) > 1)),
                    key=self._SIZES.index, default="Medium")
+        dragon = self._dragon_base(card)
+        if dragon:  # a dragon is the size of its SRD age (ancient = Gargantuan), not of its card's toughness
+            size = self.base_creatures[dragon]["meta"].split()[0]
         alignment = creature.get("meta", "").split(", ", 1)[1] if ", " in creature.get("meta", "") else (
             "any alignment" if body.get("humanoid") else "unaligned")
         kind = body.get("kind", "monstrosity") + (" (%s)" % name.lower() if body.get("kind") == "humanoid" else "")
@@ -1166,8 +1207,12 @@ class CardConverter:
         actions = [re.sub(r"(<h4>Multiattack\.</h4><p>[^.]*\.).*?</p>", r"\1</p>", b, flags=re.S)
                    if "<h4>Multiattack" in b and "Hit:" in b else b for b in actions]
         multi = [b for b in actions if _BLOCK_RE.match(b).group(1).lower() == "multiattack."]
-        rank = lambda b: 0 if "Hit:" in b else 1 if "saving throw" in b else 2
-        for block in sorted((b for b in actions if b not in multi), key=rank):
+        # Two attacks, then a damaging save (breath), then other attacks, then the rest.
+        pool = [b for b in actions if b not in multi]
+        first = [b for b in pool if "Hit:" in b][:2]
+        rank = lambda b: (0 if b in first else 1 if "saving throw" in b and "damage" in b else
+                          2 if "Hit:" in b else 3)
+        for block in sorted(pool, key=rank):
             if count("Actions") < limits["Actions"]:
                 self._append_blocks(creature, "Actions", block)
         attacks = sum(1 for b in _FULL_BLOCK_RE.finditer(creature["Actions"]) if "Hit:" in b.group(0))
