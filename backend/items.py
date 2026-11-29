@@ -58,9 +58,7 @@ SPELL_FAMILIES = [
     ("tap all", r"tap all creatures", {"*": ["Sleep", "Hypnotic Pattern"]}),
     ("hold", r"tap target creature|doesn't untap", {"*": ["Hold Person", "Hold Monster"]}),
     ("control", r"gain control of target", {"*": ["Charm Person", "Dominate Person", "Dominate Monster"]}),
-    ("tokens", r"create [^.]*creature tokens?",
-     {"B": ["Animate Dead"], "G": ["Conjure Animals"], "W": ["Guardian of Faith"], "U": ["Conjure Minor Elementals"],
-      "R": ["Conjure Minor Elementals"], "*": ["Conjure Animals"]}),
+    ("tokens", r"create [^.]*creature tokens?", {"*": []}),  # summoning spell chosen by token type: token_spell()
     ("copy", r"becomes a copy|copy of target creature", {"*": ["True Polymorph"]}),
     ("team pump", r"creatures you control get \+\d+/\+\d+", {"*": ["Bless", "Heroism"]}),
     ("pump", r"target creature gets \+\d+/\+\d+", {"*": ["Divine Favor", "Enlarge/Reduce"]}),
@@ -99,6 +97,24 @@ def classify(oracle: str):
     return None
 
 
+TOKEN_SPELLS = [  # token creature type -> SRD summoning spell; humanoid tokens have no SRD equivalent
+    (r"Spirit", "Spirit Guardians"), (r"Angel|Archon", "Conjure Celestial"), (r"Zombie|Skeleton", "Animate Dead"),
+    (r"Thopter|Servo|Construct|Golem|Myr|Robot|Germ|artifact creature", "Animate Objects"),
+    (r"Elemental|Weird", "Conjure Minor Elementals"), (r"Insect|Spider|Scorpion", "Giant Insect"),
+    (r"Elf|Faerie|Dryad|Saproling|Plant|Treefolk|Fungus|Satyr", "Conjure Woodland Beings"), (r"Horse|Pegasus", "Phantom Steed"),
+    (r"Wolf|Bear|Cat|Bird|Beast|Rhino|Elephant|Boar|Snake|Bat|Rat|Frog|Lizard|Ox|Dinosaur|Elk|Hound|Dog|Squirrel|Ape|"
+     r"Hydra|Wurm|Crab|Fish|Octopus|Shark|Bird|Hippo|Goat|Sheep|Raccoon|Otter|Rabbit|Fox|Badger|Mole|Turtle|Kavu", "Conjure Animals"),
+]
+_TOKEN_TYPE = re.compile(r"(?i:create) [^.]*?((?:[A-Z][a-z]+ )+)(?:artifact |enchantment )*creature tokens?")
+
+
+def token_spell(oracle: str):
+    m = _TOKEN_TYPE.search(oracle)
+    kind = (m.group(1) if m else "") + (" artifact creature" if re.search(r"artifact creature token", oracle) else "")
+    kind = re.sub(r"\b(?:White|Blue|Black|Red|Green|Colorless|And|Legendary|Snow)\b ?", "", kind)
+    return next((spell for pat, spell in TOKEN_SPELLS if re.search(r"\b(?:%s)\b" % pat, kind)), None), kind.strip()
+
+
 def spell_for(card, spells):
     """-> (SRD spell record, how it was chosen) or None."""
     exact = spells.get(norm(card["name"]))
@@ -108,6 +124,11 @@ def spell_for(card, spells):
     if not hit:
         return None
     family, cands, mag = hit
+    if family == "tokens":
+        pick, kind = token_spell(re.sub(r"\([^)]*\)", "", card.get("oracle_text") or ""))
+        if not pick or norm(pick) not in spells:
+            return None  # e.g. Soldier tokens: no SRD spell summons humanoids
+        return spells[norm(pick)], "effect: tokens (%s) -> %s" % (kind or "creature", pick)
     colour = next((c for c in card.get("colors") or [] if c in cands), "*")
     pool = [n for n in cands.get(colour) or cands["*"] if norm(n) in spells]
     if not pool:
@@ -163,6 +184,21 @@ KEYWORD_ITEMS = [("flying", "Winged Boots"), ("haste", "Boots of Speed"), ("doub
                  ("shroud", "Cloak of Protection"), ("trample", "Mace of Smiting"), ("vigilance", "Cloak of Protection"),
                  ("base power and toughness", "Belt of Giant Strength")]
 RARITY_BY_BONUS = {1: "Uncommon", 2: "Rare", 3: "Very Rare"}
+# Other recurring equipment abilities -> the SRD magic item that does the same (first existing candidate wins).
+ABILITY_ITEMS = [
+    ("summons warriors", r"create [^.]*(?:soldier|warrior|knight|human|citizen|samurai)[^.]*token", ["Horn of Valhalla"]),
+    ("summons constructs", r"create [^.]*(?:thopter|servo|construct|robot|golem|germ|myr)[^.]*token", ["Figurine of Wondrous Power"]),
+    ("summons creatures", r"create [^.]*creature token", ["Bag of Tricks"]),
+    ("card advantage", r"draws? (?:a|two|three|that many) cards?|look at the top|search your library|\bscry\b",
+     ["Ioun Stone of Insight", "Robe of Eyes"]),
+    ("tap target", r"tap (?:up to one )?target creature|doesn't untap", ["Wand of Paralysis"]),
+    ("destroy target", r"destroy target", ["Sword of Sharpness"]),
+    ("deals damage", r"deals? (?:\d+|x) damage to (?:any target|target|each)", ["Wand of Magic Missiles"]),
+    ("gain life", r"gains? (?:\d+ |that much )?life", ["Periapt of Wound Closure"]),
+    ("regenerate", r"\bregenerate", ["Ring of Regeneration"]),
+    ("can't block", r"can't block", ["Wand of Fear"]),
+    ("can't be blocked", r"can't be blocked", ["Cloak of Elvenkind"]),
+]
 
 
 def base_noun(name: str):
@@ -237,13 +273,25 @@ def item_record(card, gear, magic):
             src = magic.get(norm(item))
             if src:
                 props.append({"from": item, "keyword": kw, "text": src["desc"][1:] or src["desc"]})
+    for label, pattern, cands in ABILITY_ITEMS:
+        item = next((c for c in cands if magic.get(norm(c))), None)
+        if item and re.search(pattern, low) and item not in [x["from"] for x in props]:
+            if label.startswith("summons") and any(x["keyword"].startswith("summons") for x in props):
+                continue
+            props.append({"from": item, "keyword": label, "text": magic[norm(item)]["desc"][1:] or magic[norm(item)]["desc"]})
     order = ["", "Common", "Uncommon", "Rare", "Very Rare", "Legendary"]
     found = [RARITY_BY_BONUS.get(bonus, "")] + [(magic[norm(x["from"])].get("rarity") or {}).get("name", "") for x in props]
     rarity = max((r for r in found if r in order), key=order.index, default="") or ("Rare" if props else "Common")
     if not (base or props or bonus):  # nothing D&D can use (quality over quantity)
         return None
+    covered = [kw for kw, _ in KEYWORD_ITEMS] + [pat for _, pat, _ in ABILITY_ITEMS]
+    left = [l for l in low.split("\n") if l.strip()
+            and not l.startswith(("equip", "reconfigure", "for mirrodin", "flash", "living weapon"))
+            and not re.match(r"equipped creature gets [+-]\d+/[+-]\d+\.?$", l) and "attach it to target creature" not in l
+            and not any(re.search(c, l) for c in covered)]
+    note = ["%d card abilit%s with no SRD equivalent not converted" % (len(left), "y" if len(left) == 1 else "ies")] if left else []
     return {"base": noun or "", "category": category, "rarity": rarity, "desc": [], "bonus": bonus, "stats": stats,
-            "properties": props, "source": source + ["%s: property of the SRD %s" % (x["keyword"], x["from"]) for x in props]}
+            "properties": props, "source": source + ["%s: property of the SRD %s" % (x["keyword"], x["from"]) for x in props] + note}
 
 
 # ---------------------------------------------------------------- build
