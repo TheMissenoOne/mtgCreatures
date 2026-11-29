@@ -1,0 +1,53 @@
+"""Golden set: hand-reviewed cards whose stat blocks must keep the corrections reviewers asked for.
+
+    python tests/golden.py          # converts only these cards from the staged build (data/build/creatures.jsonl)
+
+Each case lists what the stat block must and must not contain. Add a case for every reviewed miss.
+"""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+import main  # noqa: E402
+from creature_converter import CardConverter, MonsterProcessor  # noqa: E402
+
+# name: (meta must match, text must contain, text must not contain)
+CASES = {
+    "Ulamog, the Ceaseless Hunger": (r"^Gargantuan aberration", [], [r"Scimitar", r"Shortbow", r"Nimble Escape"]),
+    "Gonti, Night Minister": (r"humanoid \(aetherborn\)", [], [r"Gore", r"Hooves", r"Petrifying", r"Death Hunger"]),
+    "Sedgemoor Witch": (r"humanoid", [r"warlock spells|eldritch blast", r"Call Pest"], [r"Divine Eminence", r"Priest"]),
+    "Lone Rider // It That Rides as One": (r"humanoid \(human\)", [r"It That Rides as One"], []),
+    "Extricator of Sin // Extricator of Flesh": (r"humanoid", [r"Call Eldrazi Horror"], []),
+    "Gisa, Glorious Resurrector": (r"humanoid", [r"(?i)animate dead|zombie|undead"], []),
+    "Lotleth Giant": (r"^(Huge|Large) undead", [], []),
+    "Shivan Dragon": (r"^(Large|Huge) dragon", [r"(?i)fire"], []),
+    "Llanowar Elves": (r"humanoid \(elf\)", [], [r"\d(st|nd|rd|th) level \("]),
+}
+
+
+def run():
+    want = set(CASES)
+    cards = [c for c in main.read_staged() if c["name"] in want]
+    conv = CardConverter(MonsterProcessor().process_monsters(main.load_base_creatures()))
+    out = {r["name"]: r for r in conv.convert_cards(cards).values()}
+    fails = 0
+    for name, (meta, must, must_not) in CASES.items():
+        r = out.get(name)
+        problems = []
+        if not r:
+            problems.append("not converted")
+        else:
+            text = r["Traits"] + r["Actions"]
+            if not re.search(meta, r["meta"]):
+                problems.append("meta %r !~ %r" % (r["meta"], meta))
+            problems += ["missing %r" % p for p in must if not re.search(p, text)]
+            problems += ["has %r" % p for p in must_not if re.search(p, text)]
+        fails += bool(problems)
+        print("%-4s %s %s" % ("ok" if not problems else "FAIL", name, "; ".join(problems)))
+    print("%d/%d golden cases pass" % (len(CASES) - fails, len(CASES)))
+    return fails
+
+
+if __name__ == "__main__":
+    sys.exit(1 if run() else 0)

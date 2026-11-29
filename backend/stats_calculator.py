@@ -193,12 +193,11 @@ def scale_rolls(html: str, factor: float, attack_delta: int = 0, spell_attack: A
     return _TO_HIT_RE.sub(_to_hit, _DICE_RE.sub(_roll, html))
 
 
-# DMG "Monster Statistics by Challenge Rating": damage per round.
+# Damage per round: published-monster medians to CR 12, the DMG curve scaled to meet them above.
 # ponytail: lives here, not in CHALLENGE_RATINGS, to keep config.py untouched.
 DAMAGE_PER_ROUND = dict(zip(CHALLENGE_RATINGS, (
-    1, 3, 5, 8, 14, 20, 26, 32, 38, 44, 50, 56, 62, 68, 74, 80, 86, 92, 98,
-    104, 110, 116, 122, 128, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230,
-)[:len(CHALLENGE_RATINGS)]))
+    2, 5, 6, 8, 11, 13, 17, 22, 26, 28, 36, 40, 43, 46, 50, 52, 56, 60, 64, 68, 72, 75, 79, 83, 91, 98, 104, 110, 117, 124, 130, 136, 143, 150,
+)))
 # Per-round damage may exceed the table by this much (and a few points of slack).
 DPR_SLACK = 1.15
 _NUMBER_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
@@ -214,7 +213,7 @@ def attack_damage(actions: str) -> Tuple[float, float]:
 
     Attacks are the blocks with "Hit:"; Multiattack repeats the average attack.
     """
-    hits = [_block_damage(b) for b in _BLOCK_RE.findall(actions) if "Hit:" in b]
+    hits = [_block_damage(b) for b in _BLOCK_RE.findall(actions) if "Hit:" in b and not is_multiattack(b)]
     if not hits:
         return 0.0, 0.0
     n = 1
@@ -227,7 +226,7 @@ def attack_damage(actions: str) -> Tuple[float, float]:
 
 def is_multiattack(block: str) -> bool:
     """Multiattack block, also after flavor renamed it ("Fang and Claw.")."""
-    if "<h4>Multiattack" in block:
+    if "<h4>Multiattack" in block or "<h4>Multiattack" in block.replace("multiattack", "Multiattack"):
         return True
     return "Hit:" not in block and "saving throw" not in block and bool(
         re.search(r"\b(?:makes?|lashes out with|presses in with)\b[^.]*\b(?:two|three|four|five)\b[^.]*\battacks?\b", block))
@@ -426,7 +425,7 @@ def max_spell_level(cr_key: str) -> int:
     """Highest spell level a creature of this CR may cast (Mage CR 6: 5th, Archmage CR 12: 8th-9th)."""
     cr = float(Fraction(cr_key))
     if cr < 1:
-        return 1 if cr >= 1 / 8 else 0
+        return 1 if cr >= 1 / 4 else 0  # Acolyte (CR 1/4) is the smallest caster with slots
     return min(9, int(cr) // 2 + 2)
 
 
@@ -453,8 +452,11 @@ def trim_spells(html: str, cr_key: str) -> str:
             if SPELL_LEVEL.get(_spell_name(raw), 1) > top:
                 dropped.add(_spell_name(raw))
             else:
-                keep.append(raw.strip())
-        return f"{m.group(1)}: {', '.join(keep)}" if keep else ""
+                keep.append(re.sub(r"<[^>]+>", "", raw).strip())
+        joined = ", ".join(keep)
+        if "<i>" in m.group(2):
+            joined = "<i>%s</i>" % joined
+        return f"{m.group(1)}: {joined}" if keep else ""
 
     html = _SLOT_LINE_RE.sub(_slots, html)
     html = _DAILY_RE.sub(_daily, html)
