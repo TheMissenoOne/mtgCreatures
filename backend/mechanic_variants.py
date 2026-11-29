@@ -471,7 +471,7 @@ PATTERN_REGEX = {
     "pattern:reanimation": r"(?:return|put) (?:target |a |all |up to \w+ target )?creature cards? (?:from (?:your |a |an opponent's )?graveyard|exiled with [^.]*?) (?:to|onto) the battlefield",
     "pattern:sacrifice": r"\bsacrifice (?:a|another|an?) (?:creature|artifact|permanent)\b",
     "pattern:counters_growth": r"\+1/\+1 counters? on",
-    "pattern:card_draw": r"\bdraws? (?:a|two|three|x|\w+) cards?\b",
+    "pattern:card_draw": r"\bdraws? (?:a|two|three|x|\w+) cards?\b|\bput (?:it|them|that card|those cards|the chosen cards?|\w+ cards?) into your hand",
     "pattern:discard": r"\bdiscards? (?:a|two|x|\w+ )?cards?\b",
     "pattern:exile": r"\bexile (?:target|another target|each|all)\b",
     "pattern:treasure": r"\btreasure tokens?\b",

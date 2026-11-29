@@ -31,6 +31,8 @@ CASES = {
     "Blistercoil Weird": (r"elemental", [], [r"Unarmed Strike"]),
     "Gruul Spellbreaker": (r"^Large giant", [], []),
     "Loxodon Smiter": (r"humanoid", [], []),
+    "Niv-Mizzet Reborn": (r"^(Large|Huge) dragon", [r"Breath \(Recharge", r"Multiattack"], [r"acid damage"]),
+    "Niv-Mizzet, Parun": (r"^(Large|Huge) dragon", [r"Breath \(Recharge"], [r"Dagger"]),
     "Deathrite Shaman": (r"humanoid \(elf\)", [], [r"[2-9](nd|rd|th) level \("]),  # CR 1/4: 1st-level slots at most, like the Acolyte
 }
 

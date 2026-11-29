@@ -324,12 +324,31 @@ class CardConverter:
     def _key(card: Dict[str, Any]) -> str:
         return card.get("oracle_id") or card.get("name")
 
+    _DRAGON_COLOURS = (("R", "Red"), ("U", "Blue"), ("B", "Black"), ("G", "Green"), ("W", "White"))  # first match wins
+
+    def _dragon_base(self, card: Dict[str, Any]) -> Optional[str]:
+        """Dragons and drakes borrow the SRD chromatic dragon of their colour (breath weapon, frightful presence);
+        age by mana value: <=3 wyrmling, <=6 young, <=9 adult, else ancient. Numbers are rescaled to the CR later."""
+        line = card.get("type_line", "")
+        words = line.split(" — ")[1].split() if " — " in line else []
+        if "Dragon" not in words and "Drake" not in words:
+            return None
+        colour = next((name for c, name in self._DRAGON_COLOURS if c in (card.get("colors") or [])), "Red")
+        mv = float(card.get("cmc") or 0)
+        age = "Wyrmling" if "Drake" in words and "Dragon" not in words or mv <= 3 else \
+            "Young" if mv <= 6 else "Adult" if mv <= 9 else "Ancient"
+        name = "%s Dragon Wyrmling" % colour if age == "Wyrmling" else "%s %s Dragon" % (age, colour)
+        return name if name in self.base_creatures else None
+
     def _split_types(self, card: Dict[str, Any]) -> tuple:
         """(exact or alias subtypes, name matches, unknown subtypes), before any retrieval."""
         type_line = card.get("type_line", "")
         words = type_line.split(" — ")[1].split() if " — " in type_line else []
         known: List[str] = []
         unknown: List[str] = []
+        dragon = self._dragon_base(card)
+        if dragon:
+            known.append(dragon)
         for t in words:
             if t in BODIES or t in ROLES:  # curated map: never guessed by retrieval
                 known += [m["base"] for m in (BODIES.get(t), ROLES.get(t))
@@ -1080,9 +1099,11 @@ class CardConverter:
             creature["Speed"] = body["speed"]
 
         colors = card.get("colors") or []
-        dtype = next((body.get("by_color", {})[c] for c in colors if c in body.get("by_color", {})), None)
+        order = [c for c, _ in self._DRAGON_COLOURS]  # R, U, B, G, W: the same pick as the dragon base
+        dtype = next((body.get("by_color", {})[c] for c in sorted(colors, key=lambda c: order.index(c) if c in order else 9)
+                      if c in body.get("by_color", {})), None)
         reach = 10 if self._SIZES.index(size) >= 3 else 5
-        if not body.get("base") and not body.get("humanoid"):
+        if not body.get("base") and not body.get("humanoid") and not self._dragon_base(card):
             for attack, physical in body.get("natural", [])[:2]:
                 extra = " plus %s %s damage" % (dice_expression(DAMAGE_PER_ROUND[cr_key] / 4, 6), dtype or body["damage"]) \
                     if (dtype or body.get("damage")) else ""
@@ -1134,6 +1155,12 @@ class CardConverter:
                 self._append_blocks(creature, "Traits", block)
 
         actions = [b.group(0) for b in _FULL_BLOCK_RE.finditer(inherited["Actions"])]
+        if "humanoid" not in creature.get("meta", ""):
+            # A dragon wizard keeps the mage's spells, not its dagger: humanoid weapon attacks need hands.
+            hint = creature.get("_hint", {})
+            human = {n for n, b in self.base_creatures.items() if "humanoid" in b.get("meta", "")}
+            actions = [b for b in actions if not ("Weapon Attack" in b and hint.get(
+                _BLOCK_RE.match(b).group(1).lower(), "").replace("base monster: ", "") in human)]
         # Some base records glued the next attack into their Multiattack paragraph; keep its first sentence.
         actions = [re.sub(r"(<h4>Multiattack\.</h4><p>[^.]*\.).*?</p>", r"\1</p>", b, flags=re.S)
                    if "<h4>Multiattack" in b and "Hit:" in b else b for b in actions]

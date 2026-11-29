@@ -88,6 +88,21 @@ def build_challenge_string(cr_str: str, xp: int | None = None) -> str:
 # SRD format (5e-bits/5e-database) converter
 # ---------------------------------------------------------------------------
 
+def _srd_usage(usage) -> str:
+    """' (Recharge 5–6)' / ' (3/Day)' / ' (Recharges after a Short or Long Rest)' from a 5e-bits usage field."""
+    if not isinstance(usage, dict) or not usage.get("type"):
+        return ""
+    if usage["type"] == "recharge on roll":
+        lo = usage.get("min_value", 6)
+        return " (Recharge %d–6)" % lo if lo < 6 else " (Recharge 6)"
+    if usage["type"] == "per day":
+        return " (%d/Day)" % usage.get("times", 1)
+    if usage["type"] == "recharge after rest":
+        rests = usage.get("rest_types") or ["short", "long"]
+        return " (Recharges after a %s Rest)" % " or ".join(r.title() for r in rests)
+    return ""
+
+
 def _srd_entries_to_html(entries: list, include_legendary: bool = False) -> str:
     """Convert SRD action/ability list (name+desc) to property-block HTML."""
     parts = []
@@ -96,6 +111,7 @@ def _srd_entries_to_html(entries: list, include_legendary: bool = False) -> str:
             continue
         name = entry.get("name", "")
         desc = entry.get("desc", "")
+        name += _srd_usage(entry.get("usage"))
         if name and desc:
             parts.append(f'<property-block><h4>{name}.</h4><p>{desc}</p></property-block>')
     return "".join(parts)
