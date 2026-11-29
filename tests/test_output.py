@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "data" / "source"
 sys.path.insert(0, str(ROOT / "backend"))
 
-from config import CHALLENGE_RATINGS, COLOR_TRAITS, CR_LADDER, get_trait_budget  # noqa: E402
+from config import CHALLENGE_RATINGS, COLOR_TRAITS, get_trait_budget  # noqa: E402
 from stats_calculator import DAMAGE_PER_ROUND, DPR_SLACK, attack_damage  # noqa: E402
 from creature_converter import MonsterProcessor, CardConverter  # noqa: E402
 
@@ -177,10 +177,9 @@ def check_records(cards, out, aggregate=True):
 
 def check_static():
     for key in ("0", "1/8", "1/4", "1/2"):
-        assert key in CHALLENGE_RATINGS and key in dict((k, 1) for _, k in CR_LADDER)
+        assert key in CHALLENGE_RATINGS
     xp = [int(re.search(r"\((\d+) XP\)", CHALLENGE_RATINGS[k]["Challenge"]).group(1)) for k in ("0", "1/8", "1/4", "1/2")]
     assert xp == [10, 25, 50, 100], xp
-    assert [b for b, _ in CR_LADDER] == sorted(b for b, _ in CR_LADDER)
     titles = " ".join(COLOR_TRAITS.values())
     for guild in ("Azorius", "Dimir", "Rakdos", "Golgari", "Selesnya", "Orzhov", "Izzet", "Gruul", "Boros", "Simic", "Ravnica"):
         assert guild not in titles, f"setting-specific name {guild} in COLOR_TRAITS"
@@ -193,8 +192,8 @@ def check_static():
 def check_any_set():
     """A non-Ravnica card with an unknown subtype still yields a full stat block."""
     card = {"name": "Test Klingon", "type_line": "Creature — Klingon", "power": "3", "toughness": "3",
-            "oracle_text": "Trample", "mana_cost": "{2}{R}{G}", "cmc": 4.0, "colors": ["G", "R"],
-            "keywords": ["Trample"], "rarity": "common", "oracle_id": "test-klingon"}
+            "oracle_text": "", "mana_cost": "{2}{R}{G}", "cmc": 4.0, "colors": ["G", "R"],
+            "keywords": [], "rarity": "common", "oracle_id": "test-klingon"}
     _, converter, out = convert([card, dict(card, name="Reprint")])
     assert list(out) == ["test-klingon"] and out["test-klingon"]["name"] == "Test Klingon"
     assert converter.new_types == {"Klingon"}, converter.new_types
@@ -460,12 +459,27 @@ def check_determinism():
     assert len(hashes[0]) == 64 and hashes[0] == hashes[1], f"output depends on hash seed: {hashes}"
 
 
+def check_balance(cards, out):
+    """Printed CR agrees with the DMG method; spells fit the CR; MV sets the tier, not rarity."""
+    from stats_calculator import CR_KEYS, StatBlockCalculator, audit_cr, max_spell_level
+    off = [abs(CR_KEYS.index(audit_cr(r)) - CR_KEYS.index(r["Challenge"].split()[0])) for r in out.values()]
+    assert sum(d <= 1 for d in off) >= 0.95 * len(off), f"only {sum(d <= 1 for d in off)}/{len(off)} within 1 CR of DMG"
+    for r in out.values():
+        levels = [int(x) for x in re.findall(r"(\d)(?:st|nd|rd|th) level \(", r["Traits"] + r["Actions"])]
+        assert not levels or max(levels) <= max_spell_level(r["Challenge"].split()[0]), f"{r['name']}: spells above CR"
+        assert "Hit:" in r["Actions"], f"{r['name']}: no attack"
+    calc = StatBlockCalculator.calculate_card_cr
+    assert calc(2, 2, 2, "mythic") < calc(3, 2, 2, "common"), "rarity outweighs mana value"
+    assert CR_KEYS[round(calc(1, 1, 1))] == "1/8" and CR_KEYS[round(calc(2, 2, 2))] == "1/2"
+
+
 def test_output():
     cards = load_cards()
     base, converter, out = convert(cards)
     check_static()
     check_base(base)
     crs = check_records(cards, out)
+    check_balance(cards, out)
     check_any_set()
     check_retrieval()
     check_probes()

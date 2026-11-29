@@ -12,7 +12,6 @@ from config import (
     CHALLENGE_RATINGS,
     COLOR_TRAITS,
     KEYWORDS,
-    RARITY_MULTIPLIERS,
 )
 from abilities import BLOCK_RE as _BLOCK_RE, AbilityIndex
 from creature_matcher import resolve_aliases
@@ -22,14 +21,19 @@ from stats_calculator import (
     apply_trait_adjustments,
     defensive_stats,
     DAMAGE_PER_ROUND,
-    cap_attack_damage,
+    fit_attack_damage,
+    is_multiattack,
     dice_expression,
     get_cr_from_challenge,
     parse_armor_class,
     parse_hit_points,
     scale_rolls,
     snap_cr,
+    trim_spells,
+    CR_KEYS,
 )
+
+_FULL_BLOCK_RE = re.compile(r"<property-block>.*?</property-block>", re.S)
 
 logger = logging.getLogger(__name__)
 
@@ -392,7 +396,7 @@ class CardConverter:
         keywords = self._extract_keywords_from_card(card)
 
         # 1. One final CR; everything below derives from its baseline row.
-        score = self._calculate_creature_cr(card, types, len(keywords))
+        score = self._calculate_creature_cr(card)
         traits = apply_trait_adjustments(score, keywords, self._extract_color_traits(card))
         cr_key = snap_cr(traits["cr"])
         row = CHALLENGE_RATINGS[cr_key]
@@ -411,7 +415,7 @@ class CardConverter:
         )
 
         self._calculate_abilities(creature, float(Fraction(cr_key)), types, card)
-        self._merge_type_attributes(creature, primary_types, name_types, row, cr_key)
+        inherited = self._merge_type_attributes(creature, primary_types, name_types, row, cr_key)
 
         if "flavor_text" in card:
             creature["description"] = card["flavor_text"]
@@ -422,16 +426,36 @@ class CardConverter:
             self._append_blocks(creature, "Traits", html)
 
         self._add_retrieved_abilities(creature, card, row, traits["budget_left"])
+        # Base-creature features only fill the room the card's own abilities left.
+        self._add_inherited(creature, inherited, cr_key)
 
-        if not creature["Actions"]:
+        # Attacks filed under Traits by some base monsters belong in Actions.
+        moved = [b.group(0) for b in _FULL_BLOCK_RE.finditer(creature["Traits"])
+                 if "Hit:" in b.group(0) or _BLOCK_RE.match(b.group(0)).group(1).lower() == "multiattack."]
+        for block in moved:
+            creature["Traits"] = creature["Traits"].replace(block, "")
+        for block in moved:
+            if "<h4>Multiattack" not in block:
+                self._append_blocks(creature, "Actions", block)
+            elif not any(is_multiattack(b.group(0)) for b in _FULL_BLOCK_RE.finditer(creature["Actions"])):
+                creature["Actions"] = block + creature["Actions"]
+
+        if "Hit:" not in creature["Actions"]:
             damage = dice_expression(DAMAGE_PER_ROUND[cr_key], 6, max(0, creature["STR_mod"]))
-            creature["Actions"] = (
+            creature["Actions"] += (
                 "<property-block><h4>Strike.</h4><p><i>Melee Weapon Attack:</i> "
                 f"+{row['attack']} to hit, reach 5 ft., one target. "
                 f"<i>Hit:</i> {damage} bludgeoning damage.</p></property-block>"
             )
 
-        creature["Actions"] = cap_attack_damage(creature["Actions"], cr_key)
+        creature["Actions"] = fit_attack_damage(creature["Actions"], cr_key, creature["Traits"])
+        # To-hit stays within 2 of the CR's attack bonus, whatever the base creature had.
+        lo, hi = row["attack"] - 2, row["attack"] + 2
+        creature["Actions"] = re.sub(
+            r"\+(\d+) to hit(?! with spell)", lambda m: "+%d to hit" % max(lo, min(hi, int(m.group(1)))),
+            creature["Actions"])
+        for field in ("Traits", "Actions"):
+            creature[field] = trim_spells(creature[field], cr_key)
 
         # 3. Every absolute DC in the text is the creature's own DC.
         for field in ("Traits", "Actions"):
@@ -536,32 +560,12 @@ class CardConverter:
     # CR calculation
     # ------------------------------------------------------------------
 
-    def _calculate_creature_cr(
-        self, card: Dict[str, Any], types: List[str], keyword_count: int = 0
-    ) -> float:
-        """Calculate the raw CR score, adjusted by creature types and keyword complexity."""
-        rarity = card.get("rarity", "common")
-        cmc = float(card.get("cmc", 1))
-        power = float(card.get("power", 0))
-        toughness = float(card.get("toughness", 0))
-
-        multiplier = RARITY_MULTIPLIERS.get(rarity, 1)
-
-        base_cr = StatBlockCalculator.calculate_card_cr(
-            multiplier, cmc, power + toughness, keyword_count=keyword_count
+    def _calculate_creature_cr(self, card: Dict[str, Any]) -> float:
+        """Target CR score for the bare card (see StatBlockCalculator.calculate_card_cr)."""
+        return StatBlockCalculator.calculate_card_cr(
+            float(card.get("cmc", 1)), float(card.get("power", 0)),
+            float(card.get("toughness", 0)), card.get("rarity", "common"),
         )
-
-        # A strong archetype (Dragon, Vampire) lifts the score once, by a fifth of
-        # the strongest matched type's CR, capped at a quarter of the card's own
-        # score so a 1/1 Vampire stays a minion.
-        type_cr = max(
-            (float(Fraction(get_cr_from_challenge(self.base_creatures[t]["Challenge"]))) for t in types),
-            default=0.0,
-        )
-        if type_cr > base_cr:
-            base_cr += min(type_cr / 5, base_cr / 4)
-
-        return max(0.0, base_cr)
 
     # ------------------------------------------------------------------
     # Ability score calculation (improved)
@@ -716,19 +720,50 @@ class CardConverter:
                 creature["meta"] = self.base_creatures[creature_type]["meta"]
                 break
 
+        inherited = {"Traits": "", "Actions": ""}
         for base in bases:
             base_row = CHALLENGE_RATINGS[get_cr_from_challenge(base["Challenge"])]
             base_cr = get_cr_from_challenge(base["Challenge"])
             factor = DAMAGE_PER_ROUND[cr_key] / DAMAGE_PER_ROUND[base_cr]
-            for field in ("Traits", "Actions"):
-                scaled = scale_rolls(
+            for field in inherited:
+                inherited[field] += scale_rolls(
                     base.get(field, ""), factor, row["attack"] - base_row["attack"], row["attack"]
                 )
-                self._append_blocks(creature, field, scaled)
 
         creature["Languages"] = _merge_languages(b.get("Languages", "") for b in bases)
         creature["Senses"] = _merge_senses((b.get("Senses", "") for b in bases), creature["WIS_mod"])
         creature["Speed"] = self._merge_speeds([b.get("Speed", "") for b in bases])
+        return inherited
+
+    def _add_inherited(self, creature: Dict[str, Any], inherited: Dict[str, str], cr_key: str) -> None:
+        """Append base-creature blocks up to a CR-sized stat block (DMG monsters run 1-5 of each).
+
+        Card-derived blocks were added first and always stay. Attacks beat
+        other actions; Multiattack is skipped below CR 1 and when fewer than
+        two attacks survive.
+        """
+        i = CR_KEYS.index(cr_key)
+        tier = 0 if i < CR_KEYS.index("1") else 1 if i < CR_KEYS.index("5") else 2 if i < CR_KEYS.index("11") else 3
+        limits = {"Traits": (2, 3, 4, 5)[tier], "Actions": (2, 3, 4, 4)[tier]}
+
+        def count(field: str) -> int:
+            return sum(1 for t in _BLOCK_RE.findall(creature[field]) if t.lower() != "multiattack.")
+
+        blocks = [b.group(0) for b in _FULL_BLOCK_RE.finditer(inherited["Traits"])]
+        for block in blocks:
+            if count("Traits") < limits["Traits"]:
+                self._append_blocks(creature, "Traits", block)
+
+        actions = [b.group(0) for b in _FULL_BLOCK_RE.finditer(inherited["Actions"])]
+        multi = [b for b in actions if _BLOCK_RE.match(b).group(1).lower() == "multiattack."]
+        rank = lambda b: 0 if "Hit:" in b else 1 if "saving throw" in b else 2
+        for block in sorted((b for b in actions if b not in multi), key=rank):
+            if count("Actions") < limits["Actions"]:
+                self._append_blocks(creature, "Actions", block)
+        attacks = sum(1 for b in _FULL_BLOCK_RE.finditer(creature["Actions"]) if "Hit:" in b.group(0))
+        present = {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])}
+        if multi and tier and attacks >= 2 and "multiattack." not in present:
+            creature["Actions"] = multi[0] + creature["Actions"]
 
     # ------------------------------------------------------------------
     # Keyword extraction

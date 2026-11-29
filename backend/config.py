@@ -52,14 +52,6 @@ CHALLENGE_RATINGS = {
     "30": {"Challenge": "30 (155000 XP)", "Armor Class": 22, "Hit Points": 1100, "bonus": 9, "DC": 23, "attack": 14},
 }
 
-# Score -> CR ladder: the first entry whose upper bound exceeds the score wins;
-# scores past the last bound are rounded to the nearest whole CR (max 30).
-# Bounds tuned on the Ravnica fixture: a vanilla 1/1 common for 1 mana scores
-# 1.69 (CR 1/8), a vanilla 2/2 common for 2 mana scores 2.69 (CR 1/2).
-CR_LADDER = [
-    (1.5, "0"), (2.0, "1/8"), (2.5, "1/4"), (3.0, "1/2"), (3.6, "1"),
-    (4.0, "2"), (4.6, "3"), (5.2, "4"), (5.75, "5"),
-]
 
 
 ATTRIBUTES = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
@@ -573,13 +565,6 @@ KEYWORD_BALANCE = {
 # ==========================================================
 # RARITY MULTIPLIERS
 # ==========================================================
-
-RARITY_MULTIPLIERS = {
-    "common": 1,
-    "uncommon": 2,
-    "rare": 3,
-    "mythic": 5,
-}
 
 # ==========================================================
 # TRAIT COST BUDGETS (CR-based complexity limits)

@@ -150,20 +150,25 @@ def valid_blocks(oid, entry, blocks, h=None):
     ones are vouched for by block_keys.json, or by a matching whole-card hash *h* (old cache semantics).
     """
     whole = h is not None and entry.get("h") == h
-    out = {}
-    for b in blocks:
-        got = entry.get("blocks", {}).get(b["id"])
-        if not got:
-            continue
-        key = block_key(b)
+    cached = entry.get("blocks", {})
+
+    def fits(cid, got, b):
+        key = block_key({"id": cid, "template": b["template"]})
         if "k" in got:
-            ok = got["k"] == key
-        elif "src" in got:
-            ok = got["src"] == b["template"]
-        else:
-            ok = whole or _legacy_keys().get(oid, {}).get(b["id"]) == key
-        if ok:
-            out[b["id"]] = got
+            return got["k"] == key
+        if "src" in got:
+            return got["src"] == b["template"]
+        return cid == b["id"] and (whole or _legacy_keys().get(oid, {}).get(cid) == key)
+
+    out, used = {}, set()
+    for b in blocks:
+        # Same position first; a block that only moved (an engine change inserted or dropped
+        # a block before it) keeps its flavor from the old position.
+        for cid in [b["id"]] + [c for c in cached if c != b["id"] and c[0] == b["id"][0]]:
+            if cid not in used and cid in cached and fits(cid, cached[cid], b):
+                out[b["id"]] = cached[cid]
+                used.add(cid)
+                break
     return out
 
 

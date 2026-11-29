@@ -9,7 +9,6 @@ from config import (
     ATTRIBUTES,
     CHALLENGE_RATINGS,
     COLOR_TRAIT_BALANCE,
-    CR_LADDER,
     KEYWORD_BALANCE,
     get_trait_budget,
 )
@@ -43,11 +42,9 @@ def get_cr_from_challenge(challenge_str: str) -> str:
 
 
 def snap_cr(score: float) -> str:
-    """Snap a float CR score to a CHALLENGE_RATINGS key through CR_LADDER."""
-    for upper, key in CR_LADDER:
-        if score < upper:
-            return key
-    return str(min(30, round(score)))
+    """Snap a float CR score (a position on the CHALLENGE_RATINGS ladder) to its key."""
+    keys = list(CHALLENGE_RATINGS)
+    return keys[max(0, min(len(keys) - 1, math.floor(score + 0.5)))]
 
 
 def defensive_stats(
@@ -111,28 +108,26 @@ class StatBlockCalculator:
         return result
 
     @staticmethod
-    def calculate_card_cr(
-        rarity_multiplier: float,
-        cmc: float,
-        power_toughness: float,
-        keyword_count: int = 0,
-    ) -> float:
-        """Calculate the raw CR score for a card (snapped later by snap_cr).
+    def calculate_card_cr(cmc: float, power: float, toughness: float, rarity: str = "common") -> float:
+        """Target CR score (ladder position, see snap_cr) for a card before traits.
 
-        Formula: log(rarity * PT / CMC) + CMC, with a keyword bonus (max +2).
+        Mana value sets the tier: 1 -> 1/8, 2 -> 1/2, 3 -> 1, 4 -> 3, 5 -> 4,
+        6 -> 6, 7 -> 7, 8 -> 9, +1.5 ladder steps per mana after that. Power +
+        toughness against the vanilla curve (2 per mana) moves it one step per
+        doubling (max 2); rarity adds at most 3/4 of a step. Creature type and
+        rarity no longer inflate the tier: a mythic 2-drop is still a 2-drop.
         """
-        if power_toughness <= 0:
+        mv = max(1.0, cmc)
+        pt = power + toughness
+        if pt <= 0:
             return 0.0
+        score = 1.5 * mv - 0.25
+        score += max(-2.0, min(2.0, math.log2(pt / (2 * mv))))
+        score += RARITY_STEP.get(rarity, 0.0)
+        return max(0.0, score)
 
-        effective_cmc = max(1.0, cmc)  # guard against CMC=0
 
-        try:
-            base_cr = math.log(rarity_multiplier / (effective_cmc / power_toughness)) + effective_cmc
-            # Each keyword implies added mechanical complexity (~0.3 CR), capped at +2
-            kw_bonus = min(2.0, keyword_count * 0.3)
-            return max(0.0, base_cr + kw_bonus)
-        except (ValueError, ZeroDivisionError):
-            return 0.0
+RARITY_STEP = {"common": 0.0, "uncommon": 0.25, "rare": 0.5, "mythic": 0.75}
 
 
 # ----------------------------------------------------------------------
@@ -224,10 +219,44 @@ def attack_damage(actions: str) -> Tuple[float, float]:
         return 0.0, 0.0
     n = 1
     for b in _BLOCK_RE.findall(actions):
-        if "<h4>Multiattack" in b:
+        if is_multiattack(b):
             words = re.findall(r"\b(two|three|four|five|six|\d)\b", b.lower())
             n = max([_NUMBER_WORDS.get(w) or int(w) for w in words] or [1])
     return n * sum(hits) / len(hits) if n > 1 else max(hits), max(hits)
+
+
+def is_multiattack(block: str) -> bool:
+    """Multiattack block, also after flavor renamed it ("Fang and Claw.")."""
+    if "<h4>Multiattack" in block:
+        return True
+    return "Hit:" not in block and "saving throw" not in block and bool(
+        re.search(r"\b(?:makes?|lashes out with|presses in with)\b[^.]*\b(?:two|three|four|five)\b[^.]*\battacks?\b", block))
+
+
+def fit_attack_damage(actions: str, cr_key: str, traits: str = "") -> str:
+    """Bring the round's damage onto the DMG table: add a Multiattack and raise weak hits, then cap.
+
+    From CR 3 a creature with one attack option attacks twice (three times
+    from CR 11), and a round worth less than 3/4 of the table is scaled up
+    (at most x3).
+    """
+    target = DAMAGE_PER_ROUND[cr_key]
+    blocks = _BLOCK_RE.findall(actions)
+    hits = [b for b in blocks if "Hit:" in b]
+    i = list(CHALLENGE_RATINGS).index(cr_key)
+    if hits and i >= list(CHALLENGE_RATINGS).index("3") and not any(is_multiattack(b) for b in blocks + _BLOCK_RE.findall(traits)):
+        title = re.search(r"<h4>(.*?)\.?</h4>", hits[0]).group(1)
+        title = re.sub(r"\s*\(.*?\)", "", title)
+        count = "three" if i >= list(CHALLENGE_RATINGS).index("11") else "two"
+        actions = ("<property-block><h4>Multiattack.</h4><p>This creature makes %s %s attacks.</p></property-block>"
+                   % (count, title.lower())) + actions
+    per_round, _ = attack_damage(actions)
+    if 0 < per_round < 0.75 * target:
+        factor = min(3.0, 0.9 * target / per_round)
+        actions = _BLOCK_RE.sub(
+            lambda m: scale_rolls(m.group(0), factor, 0, None) if "Hit:" in m.group(0) else m.group(0), actions
+        )
+    return cap_attack_damage(actions, cr_key)
 
 
 def cap_attack_damage(actions: str, cr_key: str) -> str:
@@ -242,7 +271,11 @@ def cap_attack_damage(actions: str, cr_key: str) -> str:
         actions = _BLOCK_RE.sub(
             lambda m: scale_rolls(m.group(0), factor, 0, None) if "Hit:" in m.group(0) else m.group(0), actions
         )
-    return actions
+    # Breath weapons and bursts: one target's share stays within the round budget too.
+    def _save(m: re.Match) -> str:
+        block, worst = m.group(0), save_damage(m.group(0))
+        return scale_rolls(block, target / worst, 0, None) if "Hit:" not in block and worst > target else block
+    return _BLOCK_RE.sub(_save, actions)
 
 
 # ----------------------------------------------------------------------
@@ -302,3 +335,143 @@ def apply_trait_adjustments(
         "save_dc_bonus": min(SAVE_DC_BONUS_CAP, save_dc_bonus),
         "budget_left": trait_budget - spent,
     }
+
+
+# ----------------------------------------------------------------------
+# DMG audit: the CR the finished stat block actually earns
+# ----------------------------------------------------------------------
+
+CR_KEYS = list(CHALLENGE_RATINGS)
+_SAVE_DMG_RE = re.compile(r"saving throw.{0,120}?taking (\d+) \(", re.S)
+
+
+def save_damage(actions: str) -> float:
+    """Biggest damage a single save-based action (breath, burst) deals to one target."""
+    return max((int(m) for m in _SAVE_DMG_RE.findall(actions)), default=0)
+
+
+def audit_cr(rec: Dict[str, Any]) -> str:
+    """DMG method: average of defensive CR (HP, AC) and offensive CR (damage, to-hit/DC).
+
+    ponytail: ignores spells, legendary actions and condition riders; good
+    enough to catch blocks whose numbers disagree with their printed CR.
+    """
+    hp = parse_hit_points(rec["Hit Points"])
+    if rec.get("Damage Immunities"):
+        hp *= 1.5
+    elif rec.get("Damage Resistances"):
+        hp *= 1.25
+    d = min(range(len(CR_KEYS)), key=lambda i: abs(CHALLENGE_RATINGS[CR_KEYS[i]]["Hit Points"] - hp))
+    d += (parse_armor_class(rec["Armor Class"]) - CHALLENGE_RATINGS[CR_KEYS[d]]["Armor Class"]) // 2
+
+    actions = rec.get("Actions") or ""
+    per_round, _ = attack_damage(actions)
+    dpr = max(per_round, save_damage(actions))
+    o = next((i for i, k in enumerate(CR_KEYS) if DAMAGE_PER_ROUND[k] >= dpr), len(CR_KEYS) - 1)
+    hits = [int(x) for x in re.findall(r"\+(\d+) to hit(?! with spell)", actions)]
+    if hits:
+        o += (max(hits) - CHALLENGE_RATINGS[CR_KEYS[o]]["attack"]) // 2
+    clamp = lambda i: max(0, min(len(CR_KEYS) - 1, i))
+    return CR_KEYS[clamp(round((clamp(d) + clamp(o)) / 2))]
+
+
+# ----------------------------------------------------------------------
+# Spellcasting scaled to CR
+# ----------------------------------------------------------------------
+
+# SRD spell levels 2-9; anything unlisted counts as a cantrip or 1st level.
+_SPELL_LEVELS = {lvl: set(names.split(", ")) for lvl, names in {
+    2: "acid arrow, aid, alter self, animal messenger, arcane lock, augury, barkskin, blindness/deafness, blur, "
+       "branding smite, calm emotions, continual flame, darkness, darkvision, detect thoughts, enhance ability, "
+       "enlarge/reduce, find traps, flaming sphere, gentle repose, gust of wind, heat metal, hold person, "
+       "invisibility, knock, lesser restoration, levitate, locate object, magic mouth, magic weapon, mirror image, "
+       "misty step, moonbeam, pass without trace, prayer of healing, protection from poison, ray of enfeeblement, "
+       "scorching ray, see invisibility, shatter, silence, spider climb, spike growth, spiritual weapon, suggestion, "
+       "warding bond, web, zone of truth",
+    3: "animate dead, beacon of hope, bestow curse, blink, call lightning, clairvoyance, counterspell, "
+       "create food and water, daylight, dispel magic, fear, fireball, fly, gaseous form, glyph of warding, haste, "
+       "hypnotic pattern, lightning bolt, magic circle, major image, meld into stone, nondetection, plant growth, "
+       "protection from energy, remove curse, revivify, sending, sleet storm, slow, speak with dead, "
+       "spirit guardians, stinking cloud, tongues, vampiric touch, water breathing, water walk, wind wall",
+    4: "arcane eye, banishment, blight, confusion, conjure minor elementals, control water, death ward, "
+       "dimension door, divination, dominate beast, fire shield, freedom of movement, giant insect, "
+       "grasping vine, greater invisibility, guardian of faith, hallucinatory terrain, ice storm, locate creature, "
+       "phantasmal killer, polymorph, stoneskin, wall of fire",
+    5: "animate objects, antilife shell, awaken, cloudkill, commune, commune with nature, cone of cold, "
+       "conjure elemental, contact other plane, contagion, creation, dispel evil and good, dominate person, dream, "
+       "flame strike, geas, greater restoration, hallow, hold monster, insect plague, legend lore, "
+       "mass cure wounds, mislead, modify memory, passwall, planar binding, raise dead, reincarnate, scrying, "
+       "seeming, telekinesis, teleportation circle, tree stride, wall of force, wall of stone",
+    6: "blade barrier, chain lightning, circle of death, contingency, create undead, disintegrate, eyebite, "
+       "find the path, flesh to stone, forbiddance, globe of invulnerability, guards and wards, harm, heal, "
+       "heroes' feast, magic jar, mass suggestion, move earth, planar ally, programmed illusion, sunbeam, "
+       "transport via plants, true seeing, wall of ice, wall of thorns, wind walk, word of recall",
+    7: "conjure celestial, delayed blast fireball, divine word, etherealness, finger of death, fire storm, "
+       "forcecage, mirage arcane, plane shift, prismatic spray, project image, regenerate, resurrection, "
+       "reverse gravity, sequester, simulacrum, symbol, teleport",
+    8: "animal shapes, antimagic field, antipathy/sympathy, clone, control weather, demiplane, dominate monster, "
+       "earthquake, feeblemind, glibness, holy aura, incendiary cloud, maze, mind blank, power word stun, sunburst",
+    9: "astral projection, foresight, gate, imprisonment, mass heal, meteor swarm, power word kill, "
+       "prismatic wall, shapechange, storm of vengeance, time stop, true polymorph, true resurrection, weird, wish",
+}.items()}
+SPELL_LEVEL = {name: lvl for lvl, names in _SPELL_LEVELS.items() for name in names}
+_SLOT_LINE_RE = re.compile(
+    r"<p>\s*(\d)(?:st|nd|rd|th) level \(\d+ slots?\):([^<]*(?:<(?!/p>)[^<]*)*)</p>"
+    r"|(?:<br>|\s-)\s*(\d)(?:st|nd|rd|th) level \(\d+ slots?\):(.*?)(?=<br>|\s-\s|</p>)", re.S)
+_DAILY_RE = re.compile(r"(\d/day(?: each)?|At will):\s*(.*?)(?=<br>|</p>)", re.S | re.I)
+_CASTER_RE = re.compile(r"(\d+)(?:st|nd|rd|th)-level spellcaster")
+
+
+def max_spell_level(cr_key: str) -> int:
+    """Highest spell level a creature of this CR may cast (Mage CR 6: 5th, Archmage CR 12: 8th-9th)."""
+    cr = float(Fraction(cr_key))
+    if cr < 1:
+        return 1 if cr >= 1 / 8 else 0
+    return min(9, int(cr) // 2 + 2)
+
+
+def _spell_name(raw: str) -> str:
+    return re.sub(r"\s*\(.*?\)|<[^>]+>|\*", "", raw).strip().lower()
+
+
+def trim_spells(html: str, cr_key: str) -> str:
+    """Drop spells above the CR's spell level and lower the caster level to match."""
+    top = max_spell_level(cr_key)
+    if "spell" not in html:
+        return html
+    dropped = set()
+
+    def _slots(m: re.Match) -> str:
+        if int(m.group(1) or m.group(3)) <= top:
+            return m.group(0)
+        dropped.update(_spell_name(s) for s in (m.group(2) or m.group(4)).split(","))
+        return ""
+
+    def _daily(m: re.Match) -> str:
+        keep = []
+        for raw in m.group(2).split(","):
+            if SPELL_LEVEL.get(_spell_name(raw), 1) > top:
+                dropped.add(_spell_name(raw))
+            else:
+                keep.append(raw.strip())
+        return f"{m.group(1)}: {', '.join(keep)}" if keep else ""
+
+    html = _SLOT_LINE_RE.sub(_slots, html)
+    html = _DAILY_RE.sub(_daily, html)
+    html = _CASTER_RE.sub(lambda m: "%s-level spellcaster" % _ordinal(min(int(m.group(1)), max(1, 2 * top - 1))), html)
+    html = re.sub(r"\ban (?=\d+(?:st|nd|rd|th)-level)", lambda m: "an " if re.match(r"(8|11|18)\D", m.string[m.end():]) else "a ", html)
+    dropped |= {n for n, lvl in SPELL_LEVEL.items() if lvl > top and n in html}
+
+    def _sentence(m: re.Match) -> str:  # "Before combat it casts mind blank..." and similar
+        text = m.group(0)
+        if re.search(r"\bspells?\b|\bcasts?\b", text) and any(re.search(r"\b%s\b" % re.escape(n), text) for n in dropped):
+            return ""
+        return text
+
+    html = re.sub(r"[^.<>:]+\.\s*", _sentence, html)
+    html = re.sub(r"<p>\s*</p>|(<br>\s*){2,}", lambda m: "<br>" if m.group(1) else "", html)
+    return html.replace("<br></p>", "</p>").replace("<p><br>", "<p>")
+
+
+def _ordinal(n: int) -> str:
+    return "%d%s" % (n, "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
