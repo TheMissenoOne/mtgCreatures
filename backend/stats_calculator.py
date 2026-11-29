@@ -109,7 +109,7 @@ class StatBlockCalculator:
 
     @staticmethod
     def calculate_card_cr(cmc: float, power: float, toughness: float, rarity: str = "common",
-                          mana_cost: str = "", colors: int = 0) -> float:
+                          mana_cost: str = "", colors: int = 0, edhrec_rank: int = 0) -> float:
         """Target CR score (ladder position, see snap_cr) for a card before traits.
 
         Mana value sets the tier (coloured pips count 1.15 mana, each colour past the first adds 1/4
@@ -127,12 +127,25 @@ class StatBlockCalculator:
         pips = len(re.findall(r"\{[^}]*[WUBRG][^}]*\}", mana_cost or ""))
         score = 1.5 * (mv + PIP_WEIGHT * pips) - 0.25
         score += COLOR_STEP * max(0, colors - 1)  # each colour past the first: a quarter step
+        score += power_nudge(edhrec_rank)
         score += max(-2.0, min(2.0, math.log2(pt / (2 * mv))))
         score += RARITY_STEP.get(rarity, 0.0)
         return max(0.0, score)
 
 
 RARITY_STEP = {"common": 0.0, "uncommon": 0.25, "rare": 0.5, "mythic": 0.75}
+# EDHREC rank (Scryfall `edhrec_rank`, lower = played more): how strong players judge the card, as a small
+# nudge only. It measures Commander popularity, not combat (Llanowar Elves ranks 54th), so it never moves a
+# creature more than 3/4 of a step. Cut-offs are the 2/5/15/60% points of the creature ranks (Nov 2026).
+RANK_NUDGE = ((1272, 0.75), (2480, 0.5), (6036, 0.25), (20998, 0.0))
+
+
+def power_nudge(rank: int) -> float:
+    if not rank:
+        return 0.0  # unranked: new or unplayed, no signal
+    return next((step for limit, step in RANK_NUDGE if rank <= limit), -0.25)
+
+
 PIP_WEIGHT = 0.15  # extra mana value per coloured pip ("a bit" more than generic)
 COLOR_STEP = 0.25  # extra CR steps per colour beyond the first
 
