@@ -15,6 +15,8 @@ from config import (
 )
 from abilities import BLOCK_RE as _BLOCK_RE, AbilityIndex
 import compose
+import pricing
+import primitives
 from creature_matcher import resolve_aliases
 from type_map import BODIES, ROLES
 from mechanic_variants import PATTERN_REGEX, VARIANTS
@@ -467,6 +469,7 @@ class CardConverter:
                 f"<i>Hit:</i> {damage} bludgeoning damage.</p></property-block>"
             )
 
+        self._attach_riders(creature)
         creature["Actions"] = fit_attack_damage(creature["Actions"], cr_key, creature["Traits"])
         # To-hit stays within 2 of the CR's attack bonus, whatever the base creature had.
         lo, hi = row["attack"] - 2, row["attack"] + 2
@@ -476,6 +479,8 @@ class CardConverter:
         for field in ("Traits", "Actions"):
             creature[field] = trim_spells(creature[field], cr_key)
 
+        self._price_check(creature, cr_key)
+
         # Provenance, one entry per block in display order (flavor renames titles, never reorders).
         origin, hint = creature.pop("_origin", {}), creature.pop("_hint", {})
         creature["sources"] = {
@@ -484,6 +489,8 @@ class CardConverter:
                 "engine: default attack" if t.lower() == "strike." else "engine")
                 for t in _BLOCK_RE.findall(creature[f])]
             for f in ("Traits", "Actions")}
+        if creature.pop("_priced_out", 0):
+            creature["sources"]["priced_out"] = True
         creature["sources"]["basis"] = (
             "CR %s from mana value %s and %s/%s (DMG-style tiering, published-monster baselines); types: %s"
             % (cr_key, card.get("cmc"), card.get("power"), card.get("toughness"),
@@ -794,10 +801,83 @@ class CardConverter:
             for b in _FULL_BLOCK_RE.finditer(base.get(field) or ""):
                 if _BLOCK_RE.match(b.group(0)).group(1) == title:
                     base_cr = get_cr_from_challenge(base["Challenge"])
-                    html = scale_rolls(b.group(0), DAMAGE_PER_ROUND[cr_key] / DAMAGE_PER_ROUND[base_cr],
-                                       row["attack"] - CHALLENGE_RATINGS[base_cr]["attack"], row["attack"])
+                    factor = DAMAGE_PER_ROUND[cr_key] / DAMAGE_PER_ROUND[base_cr]
+                    f = primitives.decompose_block(b.group(0), name)
+                    if f["resolution"]["type"] in ("attack", "save"):
+                        # Rebuilt from parts: the numbers come from this creature's CR, the wording from render().
+                        f = primitives.scaled(f, factor)
+                        res = dict(f["resolution"])
+                        if res["type"] == "attack":
+                            res["bonus"] = row["attack"]
+                        else:
+                            res["dc"] = row["DC"]
+                        if res.get("rider"):
+                            res["rider"] = dict(res["rider"], dc=row["DC"], damage=primitives.scaled(
+                                {"effects": res["rider"]["damage"]}, factor)["effects"])
+                        f = dict(f, resolution=res)
+                        plain = re.sub(r"\s*\((?:Recharge|\d+/Day)[^)]*\)", "", title).rstrip(".")
+                        self._last_formula = f
+                        return field, _depersonalise(primitives.render(f, plain), name)
+                    html = scale_rolls(b.group(0), factor, row["attack"] - CHALLENGE_RATINGS[base_cr]["attack"], row["attack"])
+                    self._last_formula = None
                     return field, _depersonalise(html, name)
         return None
+
+    _last_formula = None
+
+    def _attach_riders(self, creature: Dict[str, Any]) -> None:
+        """Put borrowed riders (nested saves) on the creature's first attack, rebuilt from its parts."""
+        riders = creature.pop("_riders", [])
+        if not riders:
+            return
+        m = next((b for b in _FULL_BLOCK_RE.finditer(creature["Actions"]) if "Hit:" in b.group(0)), None)
+        if not m:
+            return
+        f = primitives.decompose_block(m.group(0))
+        if (f["resolution"]["type"] != "attack" or f["resolution"].get("rider") or f.get("residual")
+                or not any(e["kind"] == "damage" for e in f["effects"])):
+            return  # only rebuild attacks the decomposer fully understood
+        rider, origin = riders[0]
+        title = _BLOCK_RE.match(m.group(0)).group(1).rstrip(".")
+        f = dict(f, resolution=dict(f["resolution"], rider=dict(rider, dc=creature["DC"])))
+        creature["Actions"] = creature["Actions"].replace(m.group(0), primitives.render(f, title), 1)
+        creature.setdefault("_origin", {})[title.lower() + "."] = (
+            creature.get("_origin", {}).get(title.lower() + ".") or creature.get("_hint", {}).get(title.lower() + ".", "attack")
+        ) + " + " + origin
+
+    _price_model = None
+
+    def _price_check(self, creature: Dict[str, Any], cr_key: str) -> None:
+        """Price the finished block with the fitted CR model (backend/pricing.py); while it reads more than one
+        CR step above the target, drop optional borrowed blocks (base-monster extras first, then variants)."""
+        if CardConverter._price_model is None:
+            import json
+            from pathlib import Path
+            path = Path(__file__).resolve().parent.parent / "data" / "source" / "pricing.json"
+            CardConverter._price_model = json.loads(path.read_text())["creature_cr_steps"] if path.exists() else {}
+        model = CardConverter._price_model
+        if not model:
+            return
+        target = CR_KEYS.index(cr_key)
+        origin, hint = creature.get("_origin", {}), creature.get("_hint", {})
+        dropped = 0
+        for _ in range(6):
+            if pricing.predict(model, pricing.creature_features(creature)) <= target + 1.5:
+                break
+            blocks = [(f, b.group(0), _BLOCK_RE.match(b.group(0)).group(1).lower()) for f in ("Traits", "Actions")
+                      for b in _FULL_BLOCK_RE.finditer(creature[f])]
+            hits = sum(1 for _, b, _ in blocks if "Hit:" in b)
+            optional = [(f, b) for f, b, t in blocks if t != "multiattack." and not ("Hit:" in b and hits <= 1)
+                        and (hint.get(t, "").startswith("base monster") or t not in hint)
+                        and not origin.get(t, "").startswith(("card text: creates", "back face"))]
+            if not optional:
+                break
+            optional.sort(key=lambda fb: (not hint.get(_BLOCK_RE.match(fb[1]).group(1).lower(), "").startswith("base monster"),))
+            f, b = optional[0]
+            creature[f] = creature[f].replace(b, "", 1)
+            dropped += 1
+        if dropped:
+            creature["_priced_out"] = dropped
 
     _ogl = None
 
@@ -853,6 +933,12 @@ class CardConverter:
                 budget -= v.get("cost", 1)
             if v.get("donor"):
                 got = self._donor(v["donor"], row, cr_key)
+                rider = (self._last_formula or {}).get("resolution", {}).get("rider") if got else None
+                if got and v["form"] == "attack" and rider:
+                    # The donor's venom/grab/knock-down rides on this creature's own main attack.
+                    creature.setdefault("_riders", []).append((rider, "%s: %s's %s rider" % (
+                        key.replace("pattern:", "card text: ").replace("_", " "), v["donor"][0], v["donor"][1].rstrip("."))))
+                    continue
                 if got:
                     field = "Actions" if v["form"] in ("attack", "action", "reaction") else got[0]
                     html = got[1]
