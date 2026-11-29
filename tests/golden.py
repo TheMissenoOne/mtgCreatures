@@ -31,7 +31,7 @@ CASES = {
     "Blistercoil Weird": (r"elemental", [], [r"Unarmed Strike"]),
     "Gruul Spellbreaker": (r"^Large giant", [], []),
     "Loxodon Smiter": (r"humanoid", [], []),
-    "Deathrite Shaman": (r"humanoid \(elf\)", [], [r"Spellcasting.*\d(st|nd|rd|th) level \("]),
+    "Deathrite Shaman": (r"humanoid \(elf\)", [], [r"[2-9](nd|rd|th) level \("]),  # CR 1/4: 1st-level slots at most, like the Acolyte
 }
 
 

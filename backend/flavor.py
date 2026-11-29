@@ -20,7 +20,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = [ROOT / "data" / "source" / n for n in ("monsters.json", "monsters_srd.json")]
+SOURCES = [ROOT / "data" / "source" / "monsters_srd.json"]
 FLAVOR_DIR = ROOT / "data" / "flavor"
 CACHE_FILE = FLAVOR_DIR / "cache.json"
 BATCH_DIR = FLAVOR_DIR / "batches"

@@ -546,7 +546,10 @@ class CardConverter:
         line = card.get("type_line", "")
         mapped = any(t in BODIES or t in ROLES for t in (line.split(" — ")[1].split() if " — " in line else []))
         if not (known or name_types or mapped) and not semantic:
-            semantic = hits[:1]  # a card nothing else placed still inherits its nearest base
+            # A class word in the flavor or name ("a proud warrior") names the role; else nearest base.
+            words = set(re.findall(r"[a-z]+", ("%s %s" % (card.get("name", ""), card.get("flavor_text") or "")).lower()))
+            role = next((r for t, r in ROLES.items() if t.lower() in words and r.get("base") in self.base_creatures), None)
+            semantic = [(role["base"], 1.0)] if role else hits[:1]
         if unknown and not strong:
             self.unmatched_types.update(unknown)
         if semantic:

@@ -43,13 +43,7 @@ DICE = re.compile(r"(\d+) \((\d+)d(\d+)(?: ([+-]) (\d+))?\)")
 
 
 def load_base_list():
-    creatures = json.loads((SOURCE / "monsters.json").read_text(encoding="utf-8"))
-    seen = {c["name"] for c in creatures}
-    for c in json.loads((SOURCE / "monsters_srd.json").read_text(encoding="utf-8")):
-        if c["name"] not in seen:
-            seen.add(c["name"])
-            creatures.append(c)
-    return creatures
+    return json.loads((SOURCE / "monsters_srd.json").read_text(encoding="utf-8"))
 
 
 def load_cards():

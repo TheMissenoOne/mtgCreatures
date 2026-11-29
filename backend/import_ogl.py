@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 OGL_TAGS = {"tome-of-beasts": "Tome of Beasts (Kobold Press, OGL 1.0a)",
-            "tome-of-horrors": "Tome of Horrors (Frog God Games, OGL 1.0a)"}
+            }  # Tome of Horrors left out: its Section 15 notice is not verified
 OUT = Path(__file__).resolve().parent.parent / "data" / "source" / "monsters_ogl.json"
 
 

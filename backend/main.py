@@ -258,15 +258,8 @@ def run_wiki() -> int:
 # ---------------------------------------------------------------- convert + output
 
 def load_base_creatures() -> list:
-    """monsters.json plus any monsters_srd.json entries with new names."""
-    creatures = load_json(SOURCE / "monsters.json")
-    seen = {c.get("name") for c in creatures}
-    srd = SOURCE / "monsters_srd.json"
-    for c in load_json(srd) if srd.exists() else []:
-        if c.get("name") and c["name"] not in seen:
-            seen.add(c["name"])
-            creatures.append(c)
-    return creatures
+    """SRD 5.1 monsters only (CC-BY-4.0). monsters.json held non-SRD records and is no longer read."""
+    return load_json(SOURCE / "monsters_srd.json")
 
 
 def _int(value, default=0) -> int:

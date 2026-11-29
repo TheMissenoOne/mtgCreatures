@@ -77,3 +77,5 @@ data/flavor/out/
 data/flavor/card_batches/
 data/flavor/card_out/
 .claude/
+data/source/monsters.json
+data/wiki/lore.json
