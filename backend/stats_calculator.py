@@ -108,10 +108,12 @@ class StatBlockCalculator:
         return result
 
     @staticmethod
-    def calculate_card_cr(cmc: float, power: float, toughness: float, rarity: str = "common") -> float:
+    def calculate_card_cr(cmc: float, power: float, toughness: float, rarity: str = "common",
+                          mana_cost: str = "", colors: int = 0) -> float:
         """Target CR score (ladder position, see snap_cr) for a card before traits.
 
-        Mana value sets the tier: 1 -> 1/8, 2 -> 1/2, 3 -> 1, 4 -> 3, 5 -> 4,
+        Mana value sets the tier (coloured pips count 1.15 mana, each colour past the first adds 1/4
+        step): 1 -> 1/8, 2 -> 1/2, 3 -> 1, 4 -> 3, 5 -> 4,
         6 -> 6, 7 -> 7, 8 -> 9, +1.5 ladder steps per mana after that. Power +
         toughness against the vanilla curve (2 per mana) moves it one step per
         doubling (max 2); rarity adds at most 3/4 of a step. Creature type and
@@ -121,13 +123,18 @@ class StatBlockCalculator:
         pt = power + toughness
         if pt <= 0:
             return 0.0
-        score = 1.5 * mv - 0.25
+        # Coloured mana is harder to pay than generic: each coloured pip (hybrid and Phyrexian too) counts 1.15.
+        pips = len(re.findall(r"\{[^}]*[WUBRG][^}]*\}", mana_cost or ""))
+        score = 1.5 * (mv + PIP_WEIGHT * pips) - 0.25
+        score += COLOR_STEP * max(0, colors - 1)  # each colour past the first: a quarter step
         score += max(-2.0, min(2.0, math.log2(pt / (2 * mv))))
         score += RARITY_STEP.get(rarity, 0.0)
         return max(0.0, score)
 
 
 RARITY_STEP = {"common": 0.0, "uncommon": 0.25, "rare": 0.5, "mythic": 0.75}
+PIP_WEIGHT = 0.15  # extra mana value per coloured pip ("a bit" more than generic)
+COLOR_STEP = 0.25  # extra CR steps per colour beyond the first
 
 
 # ----------------------------------------------------------------------

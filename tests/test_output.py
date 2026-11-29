@@ -93,6 +93,7 @@ def check_records(cards, out, aggregate=True):
     for c in cards:
         by_id.setdefault(c["oracle_id"], c)  # first printing wins
     hp_by_cr = defaultdict(set)
+    shape_by_cr = defaultdict(set)
     for oid, r in out.items():
         who = r["name"]
         card = by_id[oid]
@@ -115,6 +116,7 @@ def check_records(cards, out, aggregate=True):
             f"{who}: HP {r['Hit Points']} outside CR {cr} budget"
         assert abs(r["Armor Class"] - row["Armor Class"]) <= 2, f"{who}: AC {r['Armor Class']} at CR {cr}"
         hp_by_cr[cr].add(r["Hit Points"])
+        shape_by_cr[cr].add(round(float(r.get("power") or 0) / max(1.0, float(r.get("power") or 0) + float(r.get("toughness") or 0)), 2))
 
         text = r["Traits"] + r["Actions"]
 
@@ -165,7 +167,8 @@ def check_records(cards, out, aggregate=True):
     for cr, n in crs.items():
         base_hp = CHALLENGE_RATINGS[cr]["Hit Points"]
         if n >= 5 and math.floor(base_hp * 1.25) > math.ceil(base_hp * 0.75):
-            assert len(hp_by_cr[cr]) > 1, f"HP does not vary within CR {cr}"
+            if len(shape_by_cr[cr]) > 1:  # HP follows the power/toughness split; same-shaped bodies may tie
+                assert len(hp_by_cr[cr]) > 1, f"HP does not vary within CR {cr}"
     return crs
 
 

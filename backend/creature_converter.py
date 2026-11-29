@@ -637,6 +637,7 @@ class CardConverter:
         return StatBlockCalculator.calculate_card_cr(
             float(card.get("cmc", 1)), float(card.get("power", 0)),
             float(card.get("toughness", 0)), card.get("rarity", "common"),
+            card.get("mana_cost") or "", len(card.get("colors") or []),
         )
 
     # ------------------------------------------------------------------
