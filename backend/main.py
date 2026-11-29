@@ -54,8 +54,8 @@ UA = "mtgCreatures-build/1.0"
 SCRYFALL_BULK = "https://api.scryfall.com/bulk-data"
 BULK_MAX_AGE = 7 * 86400
 # Universes Beyond originals (first printing in a UB product); classic cards reprinted in UB sets stay.
-UB_QUERY = "https://api.scryfall.com/cards/search?q=is%3Aub+t%3Acreature+not%3Areprint&unique=cards"
-UB_CACHE = ROOT / "data" / "cache" / "ub_oracle_ids.json"
+UB_QUERY = "https://api.scryfall.com/cards/search?q=is%3Aub+not%3Areprint&unique=cards"  # every card type
+UB_CACHE = ROOT / "data" / "cache" / "ub_oracle_ids_all.json"
 WIKI_API = "https://mtg.wiki/api.php"
 WIKI_PAGE = "https://mtg.wiki/page/"
 
@@ -390,6 +390,8 @@ def build(src: Path, force: bool, report_types: bool, report_matches: int = 0) -
         return 1
     write_site(records)
     write_json(preflavor, BUILD / "preflavor.json", indent=0)
+    import items  # instants/sorceries -> SRD spells, equipment -> SRD items (site/data/spells.json, items.json)
+    items.build(ub)
     if report_types:
         print("unmatched creature types:")
         for name, n in Counter(getattr(converter, "unmatched_types", {})).most_common(40):

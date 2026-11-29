@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spells &amp; Items - MTG Creatures</title>
+  <meta name="description" content="Magic: The Gathering instants, sorceries and equipment as D&amp;D 5e spells and items, each mapped to the SRD spell or item that does the same thing.">
+  <meta property="og:title" content="Spells &amp; Items - MTG Creatures">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Cinzel:wght@600;700&family=Open+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <style>
+    .lib-main { max-width: 900px; display: flex; flex-direction: column; gap: 1rem; }
+    .lib-main h1 { margin: 0; font-family: var(--font-head); font-size: 1.6rem; }
+    .lib-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .lib-bar .input { flex: 1 1 14rem; }
+    .lib-tabs { display: flex; gap: 0.4rem; }
+    .lib-tabs button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+    .lib-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .lib-entry { padding: 0; }
+    .lib-entry summary { cursor: pointer; padding: 0.6rem 0.75rem; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+    .lib-name { font-family: var(--font-display); font-weight: 600; }
+    .lib-meta { font-size: 0.85rem; color: var(--text-dim); }
+    .lib-body { padding: 0 0.75rem 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; }
+    .lib-body img { width: 180px; border-radius: var(--radius); }
+    .lib-body p { margin: 0.3rem 0; }
+    .lib-src { font-size: 0.85rem; color: var(--text-dim); border-top: 1px solid var(--border); padding-top: 0.4rem; }
+    .lib-more { align-self: center; }
+    @media (max-width: 560px) { .lib-body { grid-template-columns: 1fr; } .lib-body img { width: 100%; } }
+  </style>
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="container lib-main">
+    <h1>Spells &amp; Items</h1>
+    <p class="status">Each Magic instant, sorcery or equipment card is mapped to the SRD spell or item with the same name, or else to the one that does the same thing; nothing is written from scratch. Cards whose effect has no SRD equivalent are left out. Spells cover Ravnica sets for now.</p>
+    <div class="lib-bar">
+      <div class="lib-tabs" role="group" aria-label="Show">
+        <button class="btn" type="button" data-tab="spells" aria-pressed="true">Spells</button>
+        <button class="btn" type="button" data-tab="items" aria-pressed="false">Items</button>
+      </div>
+      <label class="sr-only" for="lib-q">Search</label>
+      <input class="input" id="lib-q" type="search" placeholder="Search card, spell or item">
+    </div>
+    <p id="lib-count" class="status" aria-live="polite"></p>
+    <div class="lib-list" id="lib-list"></div>
+    <button class="btn lib-more" type="button" id="lib-more" hidden>Show more</button>
+  </main>
+  <div id="site-footer"></div>
+  <script type="module" src="js/library.js"></script>
+</body>
+</html>

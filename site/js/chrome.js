@@ -4,6 +4,7 @@ const NOTICE = 'MTG Creatures is unofficial Fan Content permitted under the Fan 
 const NAV = [
   ['browse', 'index.html', 'Creatures'],
   ['encounters', 'encounters.html', 'Encounters'],
+  ['library', 'library.html', 'Spells & Items'],
   ['about', 'about.html', 'About'],
 ];
 
