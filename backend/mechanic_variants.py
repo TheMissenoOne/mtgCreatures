@@ -180,6 +180,14 @@ VARIANTS = {
         S("mockery", [("Vicious Mockery", 0), ("Command", 1)], 1, types=["Bard", "Rogue", "Goblin", "Devil"]),
         S("madness", [("Command", 1), ("Confusion", 4)], 2),
     ],
+    # Landwalk: slipping through terrain the defender holds (the land word in the card picks the terrain).
+    "Landwalk": [
+        T("forest", "Dryad", "Tree Stride.", 1, words=["forestwalk"]),
+        T("mountain", "Earth Elemental", "Earth Glide.", 1, words=["mountainwalk"]),
+        T("island", "Merfolk", "Amphibious.", 1, words=["islandwalk"]),
+        T("swamp", "Lizardfolk", "Hold Breath.", 1, words=["swampwalk"]),
+        T("evasive", "Goblin", "Nimble Escape.", 1),
+    ],
     "Ward": [
         T("barbed", "Barbed Devil", "Barbed Hide.", 2, types=["Plant", "Treefolk", "Devil"], colors=["G"]),
         T("heated", "Azer", "Heated Body.", 2, colors=["R"], types=["Elemental", "Dwarf"]),
@@ -492,7 +500,9 @@ VARIANTS = {
         S("healer", [("Cure Wounds", 1), ("Healing Word", 1), ("Prayer of Healing", 2), ("Mass Cure Wounds", 5)], 2,
           types=["Cleric", "Druid", "Advisor"]),
         A("deva", "Deva", "Healing Touch.", 2, types=["Angel", "Archon"]),
-        A("gain_life", "Unicorn", "Healing Touch.", 2),
+        A("horn", "Unicorn", "Healing Touch.", 2, types=["Unicorn", "Pegasus", "Horse", "Elk", "Antelope"]),
+        # Default: an anatomy-free spell (the Unicorn's touch healed "with the tip of its horn" on tigers).
+        S("gain_life", [("Cure Wounds", 1), ("Healing Word", 1)], 2),
     ],
     "pattern:extra_combat": [
         A("warleader", "Knight", "Leadership.", 2, types=["Angel", "Knight", "Soldier"],
@@ -527,8 +537,10 @@ PATTERN_REGEX = {
     "pattern:extra_combat": r"\badditional combat phase\b|\buntap all creatures you control\b",
     "pattern:tutor": r"search your library for|reveal the top \w+ cards.{0,200}?(?:put|choose).{0,160}?(?:into your hand|onto the battlefield)",
     "pattern:counter": r"\bcounter target\b",
+    "pattern:spellcast": r"whenever you cast (?:or copy )?an instant or sorcery",
     "pattern:mill": r"\bmills? (?:\d+|x|a|\w+) cards?\b|puts? the top \w+ cards? of (?:your|their|his or her) library into (?:your|their|his or her) graveyard",
 }
+VARIANTS["pattern:spellcast"] = VARIANTS["Prowess"]  # "whenever you cast an instant or sorcery" is prowess
 for _k, _rx in PATTERN_REGEX.items():
     for _var in VARIANTS[_k]:
         _var["regex"] = _rx
@@ -574,7 +586,7 @@ if __name__ == "__main__":
     SECTION = {"attack": "Actions", "trait": "Traits", "action": "Actions"}
     WHEN_KEYS = {"types", "colors", "guilds", "words"}
     GUILDS = {"Azorius", "Dimir", "Rakdos", "Golgari", "Selesnya", "Orzhov", "Izzet", "Gruul", "Boros", "Simic"}
-    COVERAGE = ["Scry", "Shroud", "Goad", "Flying", "First strike", "Double strike", "Deathtouch", "Lifelink", "Trample", "Vigilance", "Haste",
+    COVERAGE = ["Landwalk", "Scry", "Shroud", "Goad", "Flying", "First strike", "Double strike", "Deathtouch", "Lifelink", "Trample", "Vigilance", "Haste",
                 "Reach", "Menace", "Hexproof", "Indestructible", "Defender", "Flash", "Ward", "Prowess",
                 "Convoke", "Bloodrush", "Scavenge", "Unleash", "Detain", "Overload", "Cipher", "Extort", "Evolve",
                 "Battalion", "Populate", "Radiance", "Haunt", "Replicate", "Forecast", "Graft", "Dredge", "Transmute",

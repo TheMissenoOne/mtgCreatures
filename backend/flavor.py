@@ -254,6 +254,11 @@ def validate(src, out, extra_terms=None):
     if extra_terms is None:
         extra_terms = _title_terms(corpus()["titles"])
     reasons = []
+    rep = re.search(r"\b(\w+) \1\b", out, re.I)
+    if rep and not re.search(r"\b%s %s\b" % (rep.group(1), rep.group(1)), src, re.I):
+        reasons.append("repeated word: %r" % rep.group(0))
+    if re.search(r"\bA (?:One|Two|Three)\b", out):
+        reasons.append("garbled article")
 
     n = len(PLACEHOLDER_RE.findall(src))
     if PLACEHOLDER_RE.findall(out) != [str(i) for i in range(n)]:
@@ -338,6 +343,10 @@ def _flavor_p(m):
         if not entry or entry.get("src") != template:
             return m.group(0)
         text = rehydrate(entry["out"], values)
+        if text is not None:  # a word doubled by rehydration ('10-foot radius radius'): keep the source
+            rep = re.search(r"\b(\w+) \1\b", re.sub(r"<[^>]+>", " ", text), re.I)
+            if rep and not re.search(r"\b%s %s\b" % (rep.group(1), rep.group(1)), m.group(2), re.I):
+                text = None
         return m.group(0) if text is None else m.group(1) + text + m.group(3)
     except Exception:
         return m.group(0)

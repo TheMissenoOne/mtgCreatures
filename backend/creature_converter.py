@@ -18,7 +18,7 @@ import compose
 import pricing
 import primitives
 from creature_matcher import resolve_aliases
-from type_map import BODIES, ROLES
+from type_map import BASE_BY_COLOR, BODIES, RACE_DEFAULT, ROLES
 from mechanic_variants import PATTERN_REGEX, VARIANTS
 from embeddings import base_text, card_text, embed
 from stats_calculator import (
@@ -349,16 +349,25 @@ class CardConverter:
         dragon = self._dragon_base(card)
         if dragon:
             known.append(dragon)
+        colours = [c for c in "RUGWB" if c in (card.get("colors") or [])]
         for t in words:
             if t in BODIES or t in ROLES:  # curated map: never guessed by retrieval
                 known += [m["base"] for m in (BODIES.get(t), ROLES.get(t))
                           if m and m.get("base") in self.base_creatures]
+                by_colour = BASE_BY_COLOR.get(t, {})
+                pick = next((by_colour[c] for c in colours if c in by_colour), None) if by_colour else None
+                if pick in self.base_creatures:
+                    known.append(pick)
                 continue
             base = t if t in self.base_creatures else self.aliases.get(t.lower())
             if base:
                 known.append(base)
             else:
                 unknown.append(t)
+        if not any(t in ROLES for t in words):  # a classless humanoid race borrows a plain SRD humanoid
+            race = next((RACE_DEFAULT[t] for t in words if t in RACE_DEFAULT), None)
+            if race in self.base_creatures:
+                known.append(race)
         known = list(dict.fromkeys(known))
         name_types = [p for p in dict.fromkeys(card.get("name", "").split())
                       if p in self.base_creatures and p not in known]
@@ -505,6 +514,7 @@ class CardConverter:
             creature[field] = trim_spells(creature[field], cr_key)
 
         self._price_check(creature, cr_key)
+        self._fix_multiattack(creature)
 
         # Provenance, one entry per block in display order (flavor renames titles, never reorders).
         origin, hint = creature.pop("_origin", {}), creature.pop("_hint", {})
@@ -578,14 +588,19 @@ class CardConverter:
         self._retrieve([card])
         hits = [h for h in self._hits.get(self._key(card), []) if h[0] not in known + name_types]
         strong = [h for h in hits if h[1] >= RETRIEVAL_THRESHOLD]
-        semantic = strong[:2] if unknown else []
+        semantic = strong[:1] if unknown else []  # one base: a second near match added foreign anatomy (oyster tentacles)
         line = card.get("type_line", "")
         mapped = any(t in BODIES or t in ROLES for t in (line.split(" — ")[1].split() if " — " in line else []))
         if not (known or name_types or mapped) and not semantic:
             # A class word in the flavor or name ("a proud warrior") names the role; else nearest base.
             words = set(re.findall(r"[a-z]+", ("%s %s" % (card.get("name", ""), card.get("flavor_text") or "")).lower()))
             role = next((r for t, r in ROLES.items() if t.lower() in words and r.get("base") in self.base_creatures), None)
-            semantic = [(role["base"], 1.0)] if role else hits[:1]
+            # ...and a body word ("a winged dragon") names the body; dragons borrow their colour's SRD dragon.
+            # No close match and no such word means no borrowed body (the nearest base gave a mongoose tentacles).
+            body = next((t for t in BODIES if t.lower() in words), None)
+            body_base = (self._dragon_base(dict(card, type_line="Creature — Dragon")) if body in ("Dragon", "Drake")
+                         else (BODIES[body].get("base") if body else None))
+            semantic = ([(role["base"], 1.0)] if role else []) + ([(body_base, 1.0)] if body_base in self.base_creatures else [])
         if unknown and not strong:
             self.unmatched_types.update(unknown)
         if semantic:
@@ -942,6 +957,30 @@ class CardConverter:
         creature.setdefault("_origin", {})[title.lower() + "."] = (
             creature.get("_origin", {}).get(title.lower() + ".") or creature.get("_hint", {}).get(title.lower() + ".", "attack")
         ) + " + " + origin
+
+    _COUNT_WORDS = ("two", "three", "four", "five", "six")
+
+    def _fix_multiattack(self, creature: Dict[str, Any]) -> None:
+        """A Multiattack must only name attacks the creature still has; otherwise it says 'makes N attacks'."""
+        actions = creature["Actions"]
+        m = next((b for b in _FULL_BLOCK_RE.finditer(actions) if _BLOCK_RE.match(b.group(0)).group(1).lower().startswith("multiattack")), None)
+        if not m:
+            return
+        titles = [re.sub(r"\s*\(.*?\)", "", t).rstrip(".").lower() for t in _BLOCK_RE.findall(actions)]
+        attacks = [t for t, b in zip(titles, _FULL_BLOCK_RE.findall(actions)) if "Hit:" in b]
+        body = re.sub(r"<[^>]+>", " ", m.group(0).split("</h4>", 1)[1])
+        named = re.findall(r"(?:with its|makes \w+) (\w+?)s? attacks?", body) + re.findall(r"with its (\w+?)s?\b", body)
+        missing = [w for w in named if w not in ("melee", "ranged", "weapon", "natural", "spell")
+                   and not any(w in t for t in attacks)]
+        if not missing and attacks:
+            return
+        if not attacks:
+            creature["Actions"] = actions.replace(m.group(0), "", 1)
+            return
+        n = max([self._COUNT_WORDS.index(w) + 2 for w in re.findall(r"\b(two|three|four|five|six)\b", body)] or [2])
+        fixed = "<property-block><h4>Multiattack.</h4><p>This creature makes %s attacks.</p></property-block>" % \
+            self._COUNT_WORDS[min(n, 6) - 2]
+        creature["Actions"] = actions.replace(m.group(0), fixed, 1)
 
     _price_model = None
 

@@ -152,8 +152,21 @@ def valid_blocks(oid, entry, blocks, h=None):
     whole = h is not None and entry.get("h") == h
     cached = entry.get("blocks", {})
 
+    def same_block(got, b):
+        """Generic attack lines share a template ('Mace' and 'Unarmed Strike' alike), so the template alone
+        cannot tell blocks apart: the cached title must belong to this block (source title, or a shared word)."""
+        if "title" not in got or not re.search(r"\b(?:reach|range)\b[^.]*\btarget\b", b["template"]):
+            return True  # prose traits have distinctive templates; only attack lines ("reach ... target") collide
+        if got.get("t0"):
+            return got["t0"] == b["title"]
+        words = lambda t: set(re.findall(r"[a-z]+", re.sub(r"\(.*?\)", "", (t or "").lower()))) - {"of", "the", "and", "a"}
+        return bool(words(got["title"]) & words(b["title"]))
+
     def fits(cid, got, b):
         key = block_key({"id": cid, "template": b["template"]})
+        # Hashes and block_keys.json are built from templates, not titles: on attack lines they prove nothing.
+        if not same_block(got, b):
+            return False
         if "k" in got:
             return got["k"] == key
         if "src" in got:
@@ -226,6 +239,7 @@ def accept(blocks, data, extra_terms=None):
             else:
                 got.update(src=b["template"], out=text)
         if got:
+            got["t0"] = b["title"]  # the source title: a cached title is reused only on the block it was written for
             entry["blocks"][b["id"]] = got
     for b in blocks:  # every block the model saw is now answered, whether or not anything of it was kept
         entry["blocks"].setdefault(b["id"], {})["k"] = block_key(b)
@@ -243,6 +257,12 @@ def accept(blocks, data, extra_terms=None):
 
 
 _cards = None
+
+
+def _stutter(new: str, src: str) -> bool:
+    """A word doubled by rehydration ('radius radius', 'feet feet') that the source does not have."""
+    m = re.search(r"\b(\w+) \1\b", re.sub(r"<[^>]+>", " ", new), re.I)
+    return bool(m) and not re.search(r"\b%s %s\b" % (m.group(1), m.group(1)), src, re.I)
 
 
 def _rewrite_field(html, prefix, blocks):
@@ -264,9 +284,27 @@ def _rewrite_field(html, prefix, blocks):
             new = flavor.rehydrate(got["out"], flavor.tokenize(m.group("p"))[1])
             if new is None or flavor.tokenize(m.group("p"))[0] != got["src"]:
                 continue
+            if _stutter(new, m.group("p")):  # "10-foot radius" + "radius": keep the procedural sentence
+                continue
         out += [html[pos:m.start(span)], new]
         pos = m.end(span)
     return "".join(out) + html[pos:]
+
+
+def _follow_renames(actions: str, old_titles) -> str:
+    """Renamed attacks ('Bite' -> 'Venom Fang') are renamed inside the Multiattack text too ('two bite attacks')."""
+    new_titles = re.findall(r"<h4>(.*?)</h4>", actions)
+    bare = lambda t: re.sub(r"\s*\(.*?\)", "", t).rstrip(".").lower()
+    pairs = [(bare(o), bare(n)) for o, n in zip(old_titles, new_titles) if bare(o) != bare(n) and not bare(o).startswith("multiattack")]
+    if not pairs:
+        return actions
+
+    def fix(m):
+        block = m.group(0)
+        for old, new in pairs:
+            block = re.sub(r"\b%s(s?)\b" % re.escape(old), lambda w: new + w.group(1), block)
+        return block
+    return re.sub(r"<property-block><h4>Multiattack.*?</property-block>", fix, actions, flags=re.S)
 
 
 def apply_card(rec):
@@ -282,9 +320,11 @@ def apply_card(rec):
         blocks = blocks_of(rec)
         good = valid_blocks(rec["oracle_id"], entry, blocks,
                             fingerprint(rec, blocks, lore_for(rec, pages, lore), plane_for(rec, planes, lore)))
+        old_titles = re.findall(r"<h4>(.*?)</h4>", rec.get("Actions") or "")
         for prefix, field in (("T", "Traits"), ("A", "Actions")):
             if isinstance(rec.get(field), str):
                 rec[field] = _rewrite_field(rec[field], prefix, good)
+        rec["Actions"] = _follow_renames(rec.get("Actions") or "", old_titles)
         # Tactics describe the whole block; stale once any block changed under them.
         tactics = entry.get("tactics") if len(good) == len(blocks) else None
         if tactics:
@@ -720,7 +760,7 @@ def self_test():
         assert is_done("oid", entry, blocks, "x") and not is_done("oid", entry, blocks_of(moved), "x"), "is_done"
         assert not is_done("oid", {k: v for k, v in entry.items() if k != "tactics"}, blocks, "x"), "no tactics must be todo"
         # legacy entries (no k): src guards prose blocks, title-only blocks need the whole-card hash or a block_keys.json entry
-        legacy = {"blocks": {"T0": {"title": "Hound Nose", "src": blocks[0]["template"], "out": good}, "A0": {"title": "Rending Fangs"}},
+        legacy = {"blocks": {"T0": {"title": "Hound Nose", "src": blocks[0]["template"], "out": good}, "A0": {"title": "Rending Bite"}},
                   "tactics": "t", "h": "stale"}
         assert set(valid_blocks("oid", legacy, blocks, "now")) == {"T0"}, "legacy title-only block kept without proof"
         assert set(valid_blocks("oid", {**legacy, "h": "now"}, blocks, "now")) == {"T0", "A0"}

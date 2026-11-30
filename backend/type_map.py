@@ -83,7 +83,7 @@ BODIES = {
     "Phyrexian": B(None, "construct", None, [CLAW], "poison", overlay=True, trait=("Compleated", "This creature is immune to disease and the poisoned condition.")),
     # --- fiends ---------------------------------------------------------
     "Demon": B(None, "fiend", "Large", [CLAW, ("Horns", "piercing")], "fire", "darkvision 120 ft.", "30 ft., fly 60 ft.", ("Magic Resistance", "This creature has advantage on saving throws against spells and other magical effects."), scales=True, by_color={"B": "necrotic", "R": "fire"}),
-    "Devil": B(None, "fiend", "Small", [CLAW], "fire", "darkvision 60 ft.", trait=("Spiteful Death", "When this creature dies, it deals 1d6 fire damage to one creature of its choice within 30 feet.")),
+    "Devil": B("Imp", "fiend", "Small", [CLAW], "fire", "darkvision 60 ft.", trait=("Spiteful Death", "When this creature dies, it deals 1d6 fire damage to one creature of its choice within 30 feet.")),
     "Imp": B("Imp", "fiend", "Tiny", [("Sting", "piercing")], "poison"),
     "Nightmare": B("Nightmare", "fiend", "Large", [("Hooves", "bludgeoning")], "fire"),
     "Hellion": B(None, "monstrosity", "Large", [("Mandibles", "piercing")], "fire", "tremorsense 60 ft.", "40 ft., burrow 20 ft.", ("Molten Body", "A creature that touches this creature or hits it with a melee attack takes 1d6 fire damage.")),
@@ -92,12 +92,12 @@ BODIES = {
     # --- undead / spirits ----------------------------------------------
     "Zombie": B("Zombie", "undead", "Medium", [SLAM], "necrotic"),
     "Skeleton": B("Skeleton", "undead", "Medium", [CLAW], "necrotic"),
-    "Spirit": B(None, "undead", None, [("Ghostly Touch", "cold")], "cold", scales=True, by_color={"W": "radiant", "B": "necrotic"}),
+    "Spirit": B("Specter", "undead", None, [("Ghostly Touch", "cold")], "cold", scales=True, by_color={"W": "radiant", "B": "necrotic"}),
     "Specter": B("Specter", "undead", "Medium", [("Life Drain", "necrotic")], "necrotic"),
     "Shade": B("Shadow", "undead", "Medium", [("Shadow Touch", "necrotic")], "necrotic"),
     "Horror": B(None, "aberration", None, [BITE, CLAW], "psychic", scales=True),
     # --- aberrations / eldritch ----------------------------------------
-    "Eldrazi": B(None, "aberration", None, [("Tendril", "bludgeoning")], "force", "blindsight 60 ft.", scales=True, trait=("Alien Mind", "This creature is immune to the charmed and frightened conditions."), by_color={"C": "force", "U": "psychic"}),
+    "Eldrazi": B("Gibbering Mouther", "aberration", None, [("Tendril", "bludgeoning")], "force", "blindsight 60 ft.", scales=True, trait=("Alien Mind", "This creature is immune to the charmed and frightened conditions."), by_color={"C": "force", "U": "psychic"}),
     "Eye": B(None, "aberration", "Small", [("Gaze", "psychic")], "psychic", "darkvision 120 ft.", "0 ft., fly 30 ft. (hover)"),
     "Illusion": B(None, "illusion", "Medium", [("Phantasmal Strike", "psychic")], "psychic", trait=("Figment", "When this creature is targeted by a spell or hit by an attack, it can be dispelled as if it were a 3rd-level illusion.")),
     "Weird": B(None, "elemental", "Medium", [SLAM], "lightning", by_color={"R": "fire", "U": "cold", "B": "acid", "G": "thunder", "W": "radiant"}),
@@ -119,10 +119,10 @@ BODIES = {
     "Griffin": B("Griffon", "monstrosity", "Large", [("Beak", "piercing"), CLAW]),
     "Wall": B(None, "construct", "Large", [SLAM], "bludgeoning"),
     # --- constructs ------------------------------------------------------
-    "Construct": B(None, "construct", None, [SLAM], "bludgeoning", scales=True, trait=("Constructed Nature", "This creature doesn't require air, food, drink, or sleep.")),
+    "Construct": B("Animated Armor", "construct", None, [SLAM], "bludgeoning", scales=True, trait=("Constructed Nature", "This creature doesn't require air, food, drink, or sleep.")),
     "Golem": B("Stone Golem", "construct", None, [SLAM], "bludgeoning", scales=True),
     "Thopter": B(None, "construct", "Tiny", [("Blade Wing", "slashing")], speed="0 ft., fly 60 ft.", trait=("Flyby", "This creature doesn't provoke opportunity attacks when it flies out of an enemy's reach.")),
-    "Myr": B(None, "construct", "Small", [SLAM], senses="darkvision 60 ft.", trait=("Constructed Nature", "This creature doesn't require air, food, drink, or sleep.")),
+    "Myr": B("Animated Armor", "construct", "Small", [SLAM], senses="darkvision 60 ft.", trait=("Constructed Nature", "This creature doesn't require air, food, drink, or sleep.")),
     # --- plants / fungi --------------------------------------------------
     "Plant": B("Awakened Shrub", "plant", None, [("Vine", "bludgeoning")], "poison", scales=True),
     "Fungus": B("Violet Fungus", "plant", None, [("Spore Touch", "poison")], "poison", scales=True),
@@ -214,6 +214,64 @@ ROLES = {
     "Druid": R("Druid", "WIS", ("Quarterstaff", "bludgeoning"), "druid", ["shillelagh", "produce flame", "druidcraft"], {1: ["entangle", "cure wounds", "faerie fire"], 2: ["barkskin", "moonbeam", "flame blade"], 3: ["call lightning", "conjure animals", "plant growth"], 4: ["giant insect", "polymorph"], 5: ["insect plague", "tree stride"]}),
     "Shaman": R("Druid", "WIS", ("Spear", "piercing"), "druid", ["produce flame", "guidance", "shillelagh"], {1: ["thunderwave", "fog cloud", "cure wounds"], 2: ["flaming sphere", "gust of wind", "heat metal"], 3: ["call lightning", "sleet storm", "wind wall"], 4: ["conjure minor elementals", "ice storm", "wall of fire"], 5: ["conjure elemental", "commune with nature"]}),
 }
+
+
+# Bodies whose SRD base depends on colour (first match in card colour order R, U, G, W, B).
+BASE_BY_COLOR = {
+    "Elemental": {"R": "Fire Elemental", "U": "Water Elemental", "G": "Earth Elemental", "W": "Air Elemental", "B": "Earth Elemental"},
+}
+# Humanoid races with no class subtype borrow a plain SRD humanoid instead of fighting with bare fists.
+RACE_DEFAULT = {"Human": "Guard", "Dwarf": "Guard", "Elf": "Scout", "Kor": "Scout", "Kithkin": "Guard"}
+
+
+# Frequent MTG types that used to fall back to vector retrieval (which gave a fox a hippogriff's beak).
+CLAW, TAIL, GORE, SLAM = ("Claw", "slashing"), ("Tail", "bludgeoning"), ("Gore", "piercing"), ("Slam", "bludgeoning")
+BODIES.update({
+    "Sliver": B(None, "monstrosity", "Medium", [("Barbed Tail", "piercing"), CLAW]),
+    "Drone": B("Gibbering Mouther", "aberration", scales=True),
+    "Processor": B("Gibbering Mouther", "aberration", scales=True),
+    "Kavu": B("Giant Lizard", "monstrosity", scales=True),
+    "Fox": B("Jackal", "beast", "Small"),
+    "Scarecrow": B("Animated Armor", "construct", "Medium"),
+    "Robot": B("Animated Armor", "construct", scales=True),
+    "Assembly-Worker": B("Animated Armor", "construct", "Medium"),
+    "Juggernaut": B("Stone Golem", "construct", "Large"),
+    "Toy": B("Flying Sword", "construct", "Small"),
+    "Rabbit": B("Weasel", "beast", "Tiny"),
+    "Mouse": B("Rat", "beast", "Tiny"),
+    "Otter": B("Weasel", "beast", "Small"),
+    "Raccoon": B("Badger", "beast", "Small"),
+    "Wolverine": B("Giant Badger", "beast", "Medium"),
+    "Monkey": B("Baboon", "beast", "Small"),
+    "Ox": B("Draft Horse", "beast", "Large"),
+    "Mount": B("Riding Horse", "beast", "Large"),
+    "Whale": B("Killer Whale", "beast", scales=True),
+    "Yeti": B("Polar Bear", "monstrosity", "Large"),
+    "Siren": B("Harpy", "monstrosity", "Medium"),
+    "Efreet": B("Efreeti", "elemental", "Large", damage="fire"),
+    "Nymph": B("Dryad", "fey", "Medium"),
+    "Ouphe": B("Sprite", "fey", "Small"),
+    "Kirin": B("Pegasus", "celestial", "Large"),
+    "Hag": B("Green Hag", "fey", "Medium"),
+    "Gremlin": B("Kobold", "fey", "Small"),
+    "Nightstalker": B("Shadow", "undead", "Medium", damage="necrotic"),
+    "Lhurgoyf": B(None, "monstrosity", scales=True, natural=[GORE, TAIL]),
+    "Atog": B(None, "monstrosity", "Medium", [BITE]),
+    "Hippo": B(None, "beast", "Large", [BITE]),
+    "Volver": B(None, "monstrosity", scales=True, natural=[BITE]),
+    "Mongoose": B("Weasel", "beast", "Small"),
+    "Incarnation": B(None, "elemental", scales=True, natural=[SLAM]),
+    "Moonfolk": H(None),
+    "Tiefling": H(None, damage="fire"),
+    "Halfling": H(None, size="Small"),
+})
+ROLES.update({
+    "Ally": R("Veteran", "STR", ("Longsword", "slashing")),
+    "Rebel": R("Bandit", "DEX", ("Scimitar", "slashing")),
+    "Nomad": R("Scout", "DEX", ("Shortsword", "piercing")),
+    "Survivor": R("Commoner", "STR", ("Club", "bludgeoning")),
+    "Spellshaper": R("Acolyte", "INT", ("Dagger", "piercing"), "wizard", ["fire bolt", "light"], WIZARD_SPELLS),
+})
 
 
 if __name__ == "__main__":
