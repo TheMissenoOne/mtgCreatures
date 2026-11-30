@@ -174,6 +174,12 @@ def check_records(cards, out, aggregate=True):
 
 
 def check_static():
+    from creature_converter import _merge_languages
+    # Named languages first, "plus any N languages" after (a goblin druid with draconic affinity).
+    assert _merge_languages(["Common, Goblin", "Druidic plus any two languages", "Draconic"]) == \
+        "Common, Draconic, Druidic, Goblin plus any two languages"
+    assert _merge_languages(["any four languages", "Common"]) == "Common plus any four languages"
+    assert _merge_languages(["\u2014"]) == "\u2014"
     for key in ("0", "1/8", "1/4", "1/2"):
         assert key in CHALLENGE_RATINGS
     xp = [int(re.search(r"\((\d+) XP\)", CHALLENGE_RATINGS[k]["Challenge"]).group(1)) for k in ("0", "1/8", "1/4", "1/2")]

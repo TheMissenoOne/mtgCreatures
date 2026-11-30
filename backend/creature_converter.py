@@ -231,16 +231,38 @@ def _merge_senses(values: Iterable[str], wis_mod: int) -> str:
 
 
 def _merge_languages(values: Iterable[str]) -> str:
-    """Union of language lists, first spelling wins, comma-separated."""
-    seen: Dict[str, str] = {}
-    # ponytail: splits on every comma, so "understands A, B but can't speak"
-    # is kept as fragments in original order; parse clauses if that ever reads badly.
+    """Union of language lists: named languages first, then "plus any two languages", then the rest.
+
+    "Common, Goblin" + "Druidic plus any two languages" + "Draconic"
+    -> "Common, Draconic, Druidic, Goblin plus any two languages".
+    """
+    named: Dict[str, str] = {}
+    plus: Dict[str, str] = {}
+    other: Dict[str, str] = {}
     for value in values:
-        for part in re.split(r"[,;]", value):
-            part = " ".join(part.split())
-            if part.strip("-\u2013\u2014") and part.lower() not in seen:
-                seen[part.lower()] = part
-    return ", ".join(seen.values()) or "\u2014"
+        for part in re.split(r"[,;]", value or ""):
+            part = " ".join(part.split()).strip("-\u2013\u2014 ")
+            if not part:
+                continue
+            m = re.match(r"(.*?)\s*\bplus\b\s+(.*)", part)
+            if m:
+                part, extra = m.group(1), m.group(2)
+                plus.setdefault(extra.lower(), extra)
+                if not part:
+                    continue
+            if re.match(r"(?:any|one|two|three|understands|telepathy|can't|but|all|the languages)\b", part, re.I):
+                if part.lower().startswith("any"):
+                    plus.setdefault(part.lower(), part)
+                else:
+                    other.setdefault(part.lower(), part)
+            else:
+                named.setdefault(part.lower(), part)
+    langs = sorted(named.values(), key=lambda n: (n != "Common", n))
+    out = ", ".join(langs)
+    if plus:
+        out = (out + " plus " if out else "") + " and ".join(plus.values())
+    out = ", ".join(x for x in [out] + list(other.values()) if x)
+    return out or "\u2014"
 
 
 class MonsterProcessor:
