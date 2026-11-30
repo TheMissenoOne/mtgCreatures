@@ -2,6 +2,8 @@
 
     python tests/golden.py          # converts only these cards from the staged build (data/build/creatures.jsonl)
 
+The ordinary fixture build does not contain every official benchmark character. Cases in FULL_BUILD_CASES
+are therefore exercised after `python backend/main.py --all --force` and reported as skipped on the small fixture.
 Each case lists what the stat block must and must not contain. Add a case for every reviewed miss.
 """
 import re
@@ -13,6 +15,8 @@ import main  # noqa: E402
 from creature_converter import CardConverter, MonsterProcessor  # noqa: E402
 
 # name: (meta must match, text must contain, text must not contain[, exact CR])
+FULL_BUILD_CASES = {"Aurelia, the Warleader", "Rakdos, Lord of Riots"}
+
 CASES = {
     "Ulamog, the Ceaseless Hunger": (r"^Gargantuan aberration", [], [r"Scimitar", r"Shortbow", r"Nimble Escape"]),
     "Gonti, Night Minister": (r"humanoid \(aetherborn\)", [], [r"Gore", r"Hooves", r"Petrifying", r"Death Hunger"]),
@@ -26,6 +30,12 @@ CASES = {
     # Ravnica: shape and identity checks
     "Skarrgan Hellkite": (r"^(Large|Huge) dragon", [r"(?i)fire"], []),
     "Isperia, Supreme Judge": (r"^Large monstrosity", [], [r"Corrosive"]),
+    # Official Aurelia (Guildmasters' Guide to Ravnica p. 230): celestial commander, CR 23.
+    # Keep the generated prose SRD/OGL-derived; this regression only locks tier and command identity.
+    "Aurelia, the Warleader": (r"celestial", [r"Leadership", r"Legendary Resistance"], [r"Corrosive"], "23"),
+    # Official Rakdos (Guildmasters' Guide to Ravnica p. 247): Huge demon, CR 24.
+    # Lord of Riots is the closest MTG mechanical expression of the same character: a gated, oversized mythic.
+    "Rakdos, Lord of Riots": (r"fiend", [r"Legendary Resistance"], [], "24"),
     "Rakdos Cackler": (r"fiend", [], []),
     "Nightveil Sprite": (r"^(Tiny|Small) fey", [], []),
     "Blistercoil Weird": (r"elemental", [], [r"Unarmed Strike"]),
@@ -43,8 +53,14 @@ def run():
     cards = [c for c in main.read_staged() if c["name"] in want]
     conv = CardConverter(MonsterProcessor().process_monsters(main.load_base_creatures()))
     out = {r["name"]: r for r in conv.convert_cards(cards).values()}
+    staged_names = {c["name"] for c in cards}
     fails = 0
+    skipped = 0
     for name, (meta, must, must_not, *cr) in CASES.items():
+        if name in FULL_BUILD_CASES and name not in staged_names:
+            skipped += 1
+            print("%-4s %s %s" % ("SKIP", name, "requires staged --all build"))
+            continue
         r = out.get(name)
         problems = []
         if not r:
@@ -59,7 +75,9 @@ def run():
                 problems.append("CR %s, expected %s" % (r["Challenge"].split()[0], cr[0]))
         fails += bool(problems)
         print("%-4s %s %s" % ("ok" if not problems else "FAIL", name, "; ".join(problems)))
-    print("%d/%d golden cases pass" % (len(CASES) - fails, len(CASES)))
+    exercised = len(CASES) - skipped
+    print("%d/%d exercised golden cases pass%s" % (
+        exercised - fails, exercised, " (%d full-build cases skipped)" % skipped if skipped else ""))
     return fails
 
 

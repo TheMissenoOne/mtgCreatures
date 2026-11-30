@@ -638,10 +638,12 @@ class CardConverter:
     # CR calculation
     # ------------------------------------------------------------------
 
-    # Iconic legends: a legendary rare/mythic costing 5+ whose character has many cards (Niv-Mizzet 8,
-    # Omnath 6, Emrakul 4) scales its score by 1 + ICONIC * (cards - 1). Tuned so Niv-Mizzet, Parun lands
-    # on the official Guildmasters' Guide to Ravnica Niv-Mizzet, CR 26; one-card legends are unchanged.
+    # Iconic legends: repeated legendary rare/mythic characters scale above the ordinary card curve.
+    # The linear repeated-card signal remains tuned to official Niv-Mizzet (CR 26). Repeated mythics
+    # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
+    # a few printings is not treated as dramatically less important than one with many variants.
     ICONIC = 0.223
+    ICONIC_MYTHIC_FLOOR = 2.38
     _characters = None
 
     @staticmethod
@@ -673,9 +675,20 @@ class CardConverter:
             float(card.get("toughness", 0)), card.get("rarity", "common"),
             card.get("mana_cost") or "", len(card.get("colors") or []), int(card.get("edhrec_rank") or 0),
         )
-        if ("Legendary" in card.get("type_line", "") and card.get("rarity") in ("rare", "mythic")
-                and float(card.get("cmc") or 0) >= 5):
-            score *= 1 + self.ICONIC * (self.character_cards(card) - 1)
+        legendary = "Legendary" in card.get("type_line", "")
+        rarity = card.get("rarity")
+        cmc = float(card.get("cmc") or 0)
+        cards = self.character_cards(card) if legendary else 1
+        if legendary and rarity in ("rare", "mythic") and (cmc >= 5 or cards >= 2):
+            factor = 1 + self.ICONIC * (cards - 1)
+            if rarity == "mythic" and cards >= 2:
+                factor = max(factor, self.ICONIC_MYTHIC_FLOOR)
+                # Cheap mythics with an explicit cast gate are intentionally under-costed in MTG.
+                # Treat the gate as hidden cost before comparing them to unrestricted legends.
+                oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card]).lower()
+                if cmc < 5 and re.search(r"can(?:not|'t) cast .* unless", oracle):
+                    factor = max(factor, 3.0)
+            score *= factor
         return score
 
     # ------------------------------------------------------------------

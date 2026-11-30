@@ -457,6 +457,12 @@ VARIANTS = {
         A("deva", "Deva", "Healing Touch.", 2, types=["Angel", "Archon"]),
         A("gain_life", "Unicorn", "Healing Touch.", 2),
     ],
+    "pattern:extra_combat": [
+        A("warleader", "Knight", "Leadership.", 2, types=["Angel", "Knight", "Soldier"],
+          words=["warleader", "commander", "captain", "legion"]),
+        T("martial", "Hobgoblin", "Martial Advantage.", 2, types=["Warrior", "Berserker", "Samurai"]),
+        A("rally", "Knight", "Leadership.", 2),
+    ],
     "pattern:mill": [
         A("phantasms", "Cloaker", "Phantasms.", 2, guilds=["Dimir"], types=["Illusion", "Shade"]),
         A("confusion_gaze", "Library Automaton", "Gaze of Confusion.", 2, types=["Construct", "Golem", "Wizard"]),
@@ -481,6 +487,7 @@ PATTERN_REGEX = {
     "pattern:shrink": r"gets? -\d+/-\d+|gets? -x/-x|-1/-1 counters? on",
     "pattern:damage_any": r"deals? (?:\d+|x) damage to any target",
     "pattern:gain_life": r"\byou gain (?:\d+|x|that much) life\b",
+    "pattern:extra_combat": r"\badditional combat phase\b|\buntap all creatures you control\b",
     "pattern:mill": r"\bmills? (?:\d+|x|a|\w+) cards?\b|puts? the top \w+ cards? of (?:your|their|his or her) library into (?:your|their|his or her) graveyard",
 }
 for _k, _rx in PATTERN_REGEX.items():
