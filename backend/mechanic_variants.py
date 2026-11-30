@@ -179,7 +179,10 @@ VARIANTS = {
     # Goad: taunting or maddening a creature into attacking someone else.
     "Goad": [
         S("mockery", [("Vicious Mockery", 0), ("Command", 1)], 1, types=["Bard", "Rogue", "Goblin", "Devil"]),
-        S("madness", [("Command", 1), ("Confusion", 4)], 2),
+        S("madness", [("Command", 1), ("Confusion", 4)], 2, types=["Wizard", "Warlock", "Horror", "Sphinx"], words=["mind", "dream"]),
+        # Goad is forcing creatures to fight someone else: the project's own write-up (monsters_original.json)
+        # of the forced-attack aura the official Master of Cruelties stat block gives that card.
+        T("strife", "Warmonger Fiend", "Aura of Strife.", 2),
     ],
     # Landwalk: slipping through terrain the defender holds (the land word in the card picks the terrain).
     "Landwalk": [
@@ -766,9 +769,11 @@ if __name__ == "__main__":
     def load(path, keep=lambda r: True):
         return MonsterProcessor().process_monsters([r for r in json.load(open(path, encoding="utf-8")) if keep(r)])
 
-    # the only licensed donor pools: SRD 5.1 and Tome of Beasts
+    # the only licensed donor pools: SRD 5.1 (+ the creatures SRD 5.2 adds) and Tome of Beasts
     base = load("data/source/monsters_srd.json")
+    base.update(load("data/source/monsters_srd52.json"))
     ogl = load("data/source/monsters_ogl.json", lambda r: str(r.get("source", "")).startswith("Tome of Beasts"))
+    ogl.update(load("data/source/monsters_original.json"))  # the project's own write-ups
 
     def donor_record(name):  # SRD wins on a name clash
         return base.get(name) or ogl.get(name)

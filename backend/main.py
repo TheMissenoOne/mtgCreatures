@@ -263,8 +263,10 @@ def run_wiki() -> int:
 # ---------------------------------------------------------------- convert + output
 
 def load_base_creatures() -> list:
-    """SRD 5.1 monsters only (CC-BY-4.0). monsters.json held non-SRD records and is no longer read."""
-    return load_json(SOURCE / "monsters_srd.json")
+    """SRD 5.1 monsters plus the creatures SRD 5.2 adds (both CC-BY-4.0; backend/import_srd52.py).
+    monsters.json held non-SRD records and is no longer read."""
+    extra = SOURCE / "monsters_srd52.json"
+    return load_json(SOURCE / "monsters_srd.json") + (load_json(extra) if extra.exists() else [])
 
 
 def _int(value, default=0) -> int:

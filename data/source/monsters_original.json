@@ -1,0 +1,17 @@
+[
+ {
+  "name": "Warmonger Fiend",
+  "meta": "Medium fiend, chaotic evil",
+  "Armor Class": "16",
+  "Hit Points": "127 (17d8 + 51)",
+  "Speed": "30 ft., fly 40 ft.",
+  "STR": "18", "DEX": "14", "CON": "16", "INT": "13", "WIS": "14", "CHA": "18",
+  "Senses": "darkvision 120 ft., passive Perception 12",
+  "Languages": "Abyssal, Common",
+  "Challenge": "9 (5000 XP)",
+  "Damage Immunities": "", "Damage Resistances": "", "Condition Immunities": "",
+  "Traits": "<property-block><h4>Aura of Strife.</h4><p>When a creature other than this creature starts its turn within 30 feet of it, that creature must succeed on a DC 16 Wisdom saving throw or spend its action on one melee attack against a creature chosen at random from those within its reach, never this creature. With no such creature in reach, it moves toward the nearest one instead. A creature that succeeds can't be affected by this aura again for 24 hours.</p></property-block>",
+  "Actions": "<property-block><h4>Claw.</h4><p>Melee Weapon Attack: +8 to hit, reach 5 ft., one target. <i>Hit:</i> 13 (2d8 + 4) slashing damage.</p></property-block>",
+  "source": "mtgCreatures original: mechanics of published monsters rewritten in the project's own words"
+ }
+]

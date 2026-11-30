@@ -29,7 +29,7 @@ INT_KEYS = ("Armor Class", "Hit Points", "DC", "bonus") + ABILITIES
 STR_KEYS = ("meta", "Challenge", "Speed", "Senses", "Languages", "Skills", "Damage Immunities",
             "Damage Resistances", "Condition Immunities", "Traits", "Actions")
 SAVES = "Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma"
-NON_SRD = {"Allosaurus", "Ankylosaurus", "Pteranodon", "Banshee", "Flameskull", "Nothic",
+NON_SRD = {"Banshee", "Flameskull", "Nothic",
            "Spectator", "Twig Blight", "Yeti", "Cyclops"}
 
 # The contract regex, plus a stricter one that cannot span block boundaries.

@@ -111,6 +111,10 @@ _INLINE_TAG_RE = re.compile(r"<(/?)(i|em|strong|b|br)\s*/?>")
 # Base prose that names a different creature than the entry it lives in.
 _SELF_ALIASES = {
     "Efreeti": ["djinni"],  # the SRD Efreeti's Elemental Demise says "the djinni"
+    # SRD 5.2 names a creature by its first word ("the goblin" in Goblin Boss)
+    "Goblin Boss": ["goblin"], "Guard Captain": ["guard"], "Hobgoblin Captain": ["hobgoblin"],
+    "Bugbear Stalker": ["bugbear"], "Pirate Captain": ["pirate"], "Tough Boss": ["tough"], "Warrior Veteran": ["warrior"],
+    "Sphinx of Lore": ["sphinx"], "Sphinx of Valor": ["sphinx"], "Sphinx of Wonder": ["sphinx"], "Troll Limb": ["troll", "limb"],
     "Advisor": ["priest"],
     "Androsphinx": ["sphinx"],
     "Angel": ["deva"],
@@ -1175,6 +1179,9 @@ class CardConverter:
             raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
             # ponytail: Tome of Horrors stays out until its exact Section 15 notice is in site/OGL.txt.
             raw = [r for r in raw if r.get("source", "").startswith(PUBLISHED_OGL)]
+            # The project's own write-ups of published mechanics (Aura of Strife for Goad): donors only, too.
+            own = path.parent / "monsters_original.json"
+            raw += json.loads(own.read_text(encoding="utf-8")) if own.exists() else []
             cls._ogl = MonsterProcessor().process_monsters(raw) if raw else {}
         return cls._ogl
 

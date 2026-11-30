@@ -80,7 +80,7 @@ BODIES = {
     "God": H(None, size="Huge", kind="celestial", scales=True, damage="radiant", senses="truesight 120 ft.", trait=("Divine Being", "This creature can't be charmed or frightened and has advantage on saving throws against spells.")),
     "Nephilim": B(None, "celestial", "Huge", [SLAM], "psychic"),
     "Lammasu": B(None, "celestial", "Large", [CLAW], "radiant"),
-    "Sphinx": B("Gynosphinx", "monstrosity", "Large", [CLAW], "psychic"),
+    "Sphinx": B("Sphinx of Lore", "monstrosity", "Large", [CLAW], "psychic"),  # SRD 5.2; colour picks below
     "Pegasus": B("Pegasus", "celestial", "Large", [("Hooves", "bludgeoning")]),
     "Unicorn": B("Unicorn", "celestial", "Large", [("Horn", "piercing"), ("Hooves", "bludgeoning")], "radiant"),
     "Phoenix": B(None, "elemental", "Large", [("Talons", "slashing")], "fire"),
@@ -146,7 +146,7 @@ BODIES = {
     "Crocodile": B("Crocodile", "beast", None, [BITE], scales=True),
     "Snake": B("Giant Poisonous Snake", "beast", None, [BITE], "poison", folk=True),
     "Frog": B("Giant Frog", "beast", None, [BITE], folk=True),
-    "Turtle": B(None, "beast", None, [BITE], scales=True),
+    "Turtle": B("Archelon", "beast", None, [BITE], scales=True),  # SRD 5.2
     "Fish": B("Quipper", "beast", None, [BITE], scales=True),
     "Shark": B("Hunter Shark", "beast", None, [BITE], scales=True),
     "Octopus": B("Giant Octopus", "beast", None, [("Tentacles", "bludgeoning")], scales=True, folk=True),
@@ -193,7 +193,7 @@ ROLES = {
     "Barbarian": R("Berserker", "STR", ("Greataxe", "slashing"), trait=("Rage", "As a bonus action, this creature gains resistance to bludgeoning, piercing, and slashing damage and +2 melee damage for 1 minute.")),
     "Samurai": R("Veteran", "STR", ("Longsword", "slashing"), trait=("Lone Duelist", "This creature has advantage on its first attack roll each turn if no ally is within 5 feet of it.")),
     "Mercenary": R("Thug", "STR", ("Longsword", "slashing")),
-    "Pirate": R("Bandit Captain", "DEX", ("Scimitar", "slashing"), trait=("Boarding Action", "This creature has advantage on Strength (Athletics) checks to climb and on attack rolls the turn it leaps onto a vehicle or mount.")),
+    "Pirate": R("Pirate", "DEX", ("Scimitar", "slashing"), trait=("Boarding Action", "This creature has advantage on Strength (Athletics) checks to climb and on attack rolls the turn it leaps onto a vehicle or mount.")),
     "Rogue": R("Spy", "DEX", ("Shortsword", "piercing"), trait=("Sneak Attack", "Once per turn, this creature deals an extra 2d6 damage when it hits with advantage or when an ally is within 5 feet of the target.")),
     "Assassin": R("Assassin", "DEX", ("Shortsword", "piercing"), trait=("Assassinate", "During its first turn, this creature has advantage on attack rolls against any creature that hasn't taken a turn, and any hit it scores against a surprised creature is a critical hit.")),
     "Ninja": R("Spy", "DEX", ("Shortsword", "slashing"), trait=("Unseen Strike", "This creature can take the Hide action as a bonus action, and deals an extra 2d6 damage when it hits a creature that can't see it.")),
@@ -223,6 +223,9 @@ ROLES = {
 
 # Bodies whose SRD base depends on colour (first match in card colour order R, U, G, W, B).
 BASE_BY_COLOR = {
+    # SRD 5.2 additions: Ixalan's dinosaurs and the three sphinxes by colour.
+    "Dinosaur": {"R": "Allosaurus", "W": "Ankylosaurus", "U": "Pteranodon"},
+    "Sphinx": {"W": "Sphinx of Valor", "B": "Sphinx of Wonder"},
     "Avatar": {"W": "Deva", "U": "Djinni", "B": "Nalfeshnee", "R": "Efreeti", "G": "Treant"},
     "Elemental": {"R": "Fire Elemental", "U": "Water Elemental", "G": "Earth Elemental", "W": "Air Elemental", "B": "Earth Elemental"},
 }
@@ -263,7 +266,7 @@ BODIES.update({
     "Nightstalker": B("Shadow", "undead", "Medium", damage="necrotic"),
     "Lhurgoyf": B(None, "monstrosity", scales=True, natural=[GORE, TAIL]),
     "Atog": B(None, "monstrosity", "Medium", [BITE]),
-    "Hippo": B(None, "beast", "Large", [BITE]),
+    "Hippo": B("Hippopotamus", "beast", "Large", [BITE]),  # SRD 5.2
     "Volver": B(None, "monstrosity", scales=True, natural=[BITE]),
     "Mongoose": B("Weasel", "beast", "Small"),
     "Possum": B("Weasel", "beast", "Small"),
