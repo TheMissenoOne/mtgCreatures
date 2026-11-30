@@ -1393,6 +1393,17 @@ class CardConverter:
                 inherited["Actions"] = compose.block(attack, (
                     "<i>Melee Weapon Attack:</i> +%d to hit, reach %d ft., one target. <i>Hit:</i> %s %s damage%s."
                     % (row["attack"], reach, dice_expression(DAMAGE_PER_ROUND[cr_key] / 2, 8), physical, extra))) + inherited["Actions"]
+        # The type map's own traits (Fey Ancestry for an Elf, Divine Being for a God, Formation Fighter for a
+        # Soldier): optional, so the price check drops them before the card's own meanings.
+        for t in words:
+            entry = BODIES.get(t) or ROLES.get(t) or {}
+            if entry.get("trait"):
+                title, text = entry["trait"]
+                before = creature["Traits"]
+                self._append_blocks(creature, "Traits", compose.block(title, text),
+                                    "type map: %s %s" % (t, "role" if t in ROLES else "body"))
+                if creature["Traits"] != before:
+                    creature.setdefault("_prio", {})[title.lower().rstrip(".") + "."] = 1.5
         for role in roles:
             if role.get("base") in self.base_creatures:
                 continue

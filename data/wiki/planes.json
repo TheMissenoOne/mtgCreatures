@@ -622,10 +622,7 @@
   "name": "Dominaria",
   "page": "Dominaria (plane)"
  },
- "sds": {
-  "name": "|code_expansion_explain =",
-  "page": "|code_expansion_explain ="
- },
+ "sds": null,
  "shm": {
   "name": "Shadowmoor",
   "page": "Shadowmoor (plane)"
@@ -696,10 +693,7 @@
   "name": "Dominaria",
   "page": "Dominaria (plane)"
  },
- "trc": {
-  "name": "|mechanics =",
-  "page": "|mechanics ="
- },
+ "trc": null,
  "trk": null,
  "tsb": {
   "name": "Dominaria",

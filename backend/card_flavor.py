@@ -628,7 +628,7 @@ def cmd_lore(args):
 
 # ---------------------------------------------------------------- planes
 
-_PLANE_RE = re.compile(r"^\s*\|\s*(?:plane|world|setting)\s*=\s*(.*)$", re.M | re.I)
+_PLANE_RE = re.compile(r"^\s*\|\s*(?:plane|world|setting)\s*=[ \t]*(.*)$", re.M | re.I)  # an empty field must not take the next line
 _LINK_RE = re.compile(r"\[\[([^\]|#]+)[^\]|]*(?:\|([^\]]*))?\]\]")
 
 
