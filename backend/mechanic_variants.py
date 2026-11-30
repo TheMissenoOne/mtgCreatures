@@ -520,7 +520,8 @@ if __name__ == "__main__":
 
     def block(name, title, section):
         html = (donor_record(name) or {}).get(section) or ""
-        m = re.search(r"<h4>" + re.escape(title) + r"</h4>(.*?)</property-block>", html, re.S)
+        # A usage tag ("(3/Day)", "(Recharge 5–6)") may follow the title, as the engine allows.
+        m = re.search(r"<h4>" + re.escape(title.rstrip(".")) + r"(?:\s*\([^)]*\))?\.</h4>(.*?)</property-block>", html, re.S)
         return m and m.group(1)
 
     REQUIRED = {"attack": "donor", "trait": "donor", "action": "donor", "spell": "spells", "stat": "stats"}

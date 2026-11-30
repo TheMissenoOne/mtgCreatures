@@ -856,9 +856,11 @@ class CardConverter:
         base = self.base_creatures.get(name) or self.ogl_donors().get(name)
         if not base:
             return None
+        bare = lambda t: re.sub(r"\s*\((?:Recharge|\d+/Day|Recharges)[^)]*\)", "", t).rstrip(".")
         for field in ("Traits", "Actions", "Reactions"):
             for b in _FULL_BLOCK_RE.finditer(base.get(field) or ""):
-                if _BLOCK_RE.match(b.group(0)).group(1) == title:
+                # Usage tags ("(3/Day)", "(Recharge 5–6)") are not part of a donor's identity.
+                if bare(_BLOCK_RE.match(b.group(0)).group(1)) == bare(title):
                     base_cr = get_cr_from_challenge(base["Challenge"])
                     factor = DAMAGE_PER_ROUND[cr_key] / DAMAGE_PER_ROUND[base_cr]
                     f = primitives.decompose_block(b.group(0), name)
