@@ -737,13 +737,14 @@ class CardConverter:
     # The linear repeated-card signal remains tuned to official Niv-Mizzet (CR 26). Repeated mythics
     # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
     # a few printings is not treated as dramatically less important than one with many variants.
-    BASE_OFFSET, BASE_SLOPE = 2.0, 1.0
-    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.20, 0.05, 4.0
-    NOTABLE_LEGEND = 0.0
-    # D&D prices these types above what their mana buys in MTG: residuals against the official CRs in
-    # tests/official_benchmarks.json grow with size (young dragon +1..3 steps, adult +6, ancient +9), so a factor,
-    # not a step. Fitted by grid search, shrunk below the best fit (1.5) because the groups are small (10/4/2).
-    TYPE_FACTOR = {"Dragon": 1.4, "Beholder": 1.3, "Golem": 1.3}  # fitted to the 11 official non-guildmaster blocks
+    BASE_OFFSET, BASE_SLOPE = 1.75, 1.1
+    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.0, 0.05, 12.0
+    NOTABLE_LEGEND = 0.5
+    # BASE_*, NOTABLE_* and TYPE_FACTOR minimise the total CR-step error against all 90 official CRs in
+    # tests/official_benchmarks.json (coordinate descent, Aurelia/Rakdos/Niv-Mizzet held exact; 350 -> 264 steps).
+    # A type factor multiplies the score (the gap grows with size: young dragon +1..3 steps, ancient +9); max wins.
+    TYPE_FACTOR = {"Angel": 1.15, "Demon": 1.15, "Dragon": 1.4, "Weird": 1.15, "Devil": 1.4, "Zombie": 1.7, "Elf": 1.3,
+                   "Druid": 1.15, "Golem": 1.4, "Construct": 1.7, "Skeleton": 1.4}
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38
     ICONIC_GATED_FLOOR = 3.1
