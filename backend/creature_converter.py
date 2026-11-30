@@ -638,10 +638,12 @@ class CardConverter:
     # CR calculation
     # ------------------------------------------------------------------
 
-    # Iconic legends: a legendary rare/mythic costing 5+ whose character has many cards (Niv-Mizzet 8,
-    # Omnath 6, Emrakul 4) scales its score by 1 + ICONIC * (cards - 1). Tuned so Niv-Mizzet, Parun lands
-    # on the official Guildmasters' Guide to Ravnica Niv-Mizzet, CR 26; one-card legends are unchanged.
+    # Iconic legends: repeated legendary rare/mythic characters scale above the ordinary card curve.
+    # The linear repeated-card signal remains tuned to official Niv-Mizzet (CR 26). Repeated mythics
+    # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
+    # a few printings is not treated as dramatically less important than one with many variants.
     ICONIC = 0.223
+    ICONIC_MYTHIC_FLOOR = 2.45
     _characters = None
 
     @staticmethod
@@ -675,7 +677,11 @@ class CardConverter:
         )
         if ("Legendary" in card.get("type_line", "") and card.get("rarity") in ("rare", "mythic")
                 and float(card.get("cmc") or 0) >= 5):
-            score *= 1 + self.ICONIC * (self.character_cards(card) - 1)
+            cards = self.character_cards(card)
+            factor = 1 + self.ICONIC * (cards - 1)
+            if card.get("rarity") == "mythic" and cards >= 2:
+                factor = max(factor, self.ICONIC_MYTHIC_FLOOR)
+            score *= factor
         return score
 
     # ------------------------------------------------------------------
