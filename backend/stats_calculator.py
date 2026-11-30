@@ -501,3 +501,52 @@ def trim_spells(html: str, cr_key: str) -> str:
 
 def _ordinal(n: int) -> str:
     return "%d%s" % (n, "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+
+
+_LIST_LABEL = r"(?:Cantrips \(at will\)|\d(?:st|nd|rd|th) level \(\d+ slots?\)|\d/day(?: each)?|At will)"
+_SC_BLOCK = r"<property-block><h4>%s\.?</h4><p>(.*?)</p></property-block>"
+
+
+def tidy_spellcasting(traits: str) -> str:
+    """One spellcasting block per creature, one spell list per line, spell names in italics.
+
+    SRD lists arrive as "\\n- 1st level (4 slots): ..." (or flattened to " - ") and HTML collapses them.
+    An Innate Spellcasting block next to a Spellcasting block is folded into it as an extra
+    "1/day each:" line (spells it already prepares are dropped), so the creature has a single block.
+    """
+    def lines(p: str) -> str:
+        p = re.sub(r"\s*(?:\n\s*)*(?:^|\s|:)-\s+(?=%s)" % _LIST_LABEL, lambda m: (":" if m.group(0).lstrip().startswith(":") else "") + "<br>", p)
+        p = re.sub(r"(?:<br>\s*)+", "<br>", re.sub(r"\n+", "<br>", p))
+        return re.sub(r"(?<=<br>)(%s):\s*([^<\s][^<]*)" % _LIST_LABEL, lambda m: "%s: <i>%s</i>" % (m.group(1), m.group(2).strip()), p)
+
+    # Flavor may rename the block ("Scholar Craft."), so blocks are found by their text, not their title.
+    traits = re.sub(_SC_BLOCK % r"([^<]*?)", lambda m: m.group(0).replace(m.group(2), lines(m.group(2)))
+                    if re.search(_LIST_LABEL, m.group(2)) else m.group(0), traits, flags=re.S)
+    full = re.findall(r"<property-block>.*?</property-block>", traits, re.S)
+    main = next((b for b in full if re.search(r"level spellcaster", b)), None)
+    innate = next((b for b in full if b != main and re.search(r"innate|innately", b, re.I)
+                   and re.search(r"/day|At will", b, re.I)), None)
+    if not (main and innate):
+        return traits
+    main_p, innate_p = re.search(r"<p>(.*)</p>", main, re.S).group(1), re.search(r"<p>(.*)</p>", innate, re.S).group(1)
+    known = {_spell_name(s) for s in re.findall(r"<i>(.*?)</i>", main_p) for s in s.split(",")}
+    extra = []
+    for label, names in re.findall(r"(\d/day(?: each)?|At will):\s*(?:<i>)?([^<]*)", innate_p, re.I):
+        keep = [n.strip().lower() for n in names.split(",") if n.strip() and _spell_name(n) not in known]
+        if keep:
+            extra.append("%s: <i>%s</i>" % ("1/day each" if label[0].isdigit() and len(keep) > 1 and "each" not in label
+                                          else label, ", ".join(keep)))
+    new_main = main.replace(main_p, main_p + "".join("<br>" + e for e in extra))
+    return traits.replace(innate, "").replace(main, new_main)
+
+
+if __name__ == "__main__":
+    srd = ("<property-block><h4>Innate Spellcasting.</h4><p>Innately:<br>1/day each: <i>Shield, Fire Bolt, Sleep</i></p></property-block>"
+           "<property-block><h4>Scholar Craft.</h4><p>A 5th-level spellcaster. It has the following wizard spells prepared: - Cantrips (at will): fire bolt, light"
+           " - 1st level (4 slots): shield, magic missile</p></property-block>")
+    out = tidy_spellcasting(srd)
+    assert "Innate" not in out, out
+    assert "prepared:<br>Cantrips (at will): <i>fire bolt, light</i><br>1st level (4 slots): <i>shield, magic missile</i><br>1/day each: <i>sleep</i>" in out, out
+    nl = "<property-block><h4>Spellcasting.</h4><p>Spells:\n\n- Cantrips (at will): light\n- 1st level (3 slots): bless</p></property-block>"
+    assert "Spells:<br>Cantrips (at will): <i>light</i><br>1st level (3 slots): <i>bless</i>" in tidy_spellcasting(nl), tidy_spellcasting(nl)
+    print("tidy_spellcasting ok")

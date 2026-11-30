@@ -26,6 +26,8 @@ from file_utils import load_json, write_json
 from abilities import ABILITY_THRESHOLD, MECH_THRESHOLD
 from creature_converter import MonsterProcessor, CardConverter, RETRIEVAL_THRESHOLD
 
+from stats_calculator import tidy_spellcasting
+
 try:
     from flavor import apply as flavor_apply
 except ImportError:  # flavor.py is optional; build works without it
@@ -384,6 +386,7 @@ def build(src: Path, force: bool, report_types: bool, report_matches: int = 0) -
         preflavor[rec["oracle_id"]] = {k: rec.get(k) or "" for k in ("Traits", "Actions")}
         if card_apply:
             rec = card_apply(rec)
+        rec["Traits"] = tidy_spellcasting(rec.get("Traits") or "")
         records[rec["oracle_id"]] = trim(rec, pages, planes)
     if not records:
         logger.error("No creatures converted. Aborting.")
