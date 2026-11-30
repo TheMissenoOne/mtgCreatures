@@ -644,6 +644,7 @@ class CardConverter:
     # a few printings is not treated as dramatically less important than one with many variants.
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38
+    ICONIC_GATED_FLOOR = 3.1
     _characters = None
 
     @staticmethod
@@ -679,15 +680,16 @@ class CardConverter:
         rarity = card.get("rarity")
         cmc = float(card.get("cmc") or 0)
         cards = self.character_cards(card) if legendary else 1
-        if legendary and rarity in ("rare", "mythic") and (cmc >= 5 or cards >= 2):
+        oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card]).lower()
+        # A cheap card behind an explicit cast gate ("can't cast ... unless") is under-costed on purpose.
+        gated = cmc < 5 and bool(re.search(r"can(?:not|'t) cast .* unless", oracle))
+        if legendary and rarity in ("rare", "mythic") and (cmc >= 5 or gated):
             factor = 1 + self.ICONIC * (cards - 1)
-            if rarity == "mythic" and cards >= 2:
+            if rarity == "mythic" and cards >= 3:
+                # Boss-tier floor for full-power mythic depictions of recurring characters (official Aurelia, CR 23).
                 factor = max(factor, self.ICONIC_MYTHIC_FLOOR)
-                # Cheap mythics with an explicit cast gate are intentionally under-costed in MTG.
-                # Treat the gate as hidden cost before comparing them to unrestricted legends.
-                oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card]).lower()
-                if cmc < 5 and re.search(r"can(?:not|'t) cast .* unless", oracle):
-                    factor = max(factor, 3.0)
+                if gated:  # official Rakdos, CR 24, from the 4-mana gated Lord of Riots
+                    factor = max(factor, self.ICONIC_GATED_FLOOR)
             score *= factor
         return score
 
