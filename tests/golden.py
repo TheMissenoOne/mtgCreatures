@@ -29,6 +29,9 @@ CASES = {
     # Official Aurelia (Guildmasters' Guide to Ravnica p. 230): celestial commander, CR 23.
     # Keep the generated prose SRD/OGL-derived; this regression only locks tier and command identity.
     "Aurelia, the Warleader": (r"celestial", [r"Leadership", r"Legendary Resistance"], [r"Corrosive"], "23"),
+    # Official Rakdos (Guildmasters' Guide to Ravnica p. 247): Huge demon, CR 24.
+    # Lord of Riots is the closest MTG mechanical expression of the same character: a gated, oversized mythic.
+    "Rakdos, Lord of Riots": (r"fiend", [r"Legendary Resistance"], [], "24"),
     "Rakdos Cackler": (r"fiend", [], []),
     "Nightveil Sprite": (r"^(Tiny|Small) fey", [], []),
     "Blistercoil Weird": (r"elemental", [], [r"Unarmed Strike"]),
