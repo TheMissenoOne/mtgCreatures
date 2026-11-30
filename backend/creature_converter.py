@@ -515,6 +515,9 @@ class CardConverter:
                 for t in _BLOCK_RE.findall(creature[f])]
             for f in ("Traits", "Actions")}
         creature.pop("_prio", None)
+        creature.pop("_spare", None)
+        if creature.get("_package"):
+            creature["sources"]["cr_package"] = creature.pop("_package")
         if creature.get("_priced_out"):
             creature["sources"]["priced_out"] = creature.pop("_priced_out")
         creature["sources"]["basis"] = (
@@ -984,6 +987,21 @@ class CardConverter:
             dropped.append("%s (%s)" % (t.rstrip(".").title(), origin.get(t) or hint.get(t) or "engine"))
         if dropped:
             creature["_priced_out"] = dropped
+            return
+        # CR package: a creature that reads more than a step below its CR gets back its own body/role abilities
+        # that were left out for room, best first, while the block stays readable.
+        added = []
+        for field, block in creature.pop("_spare", []):
+            blocks = [b.group(0) for f in ("Traits", "Actions") for b in _FULL_BLOCK_RE.finditer(creature[f])]
+            if pricing.predict(model, pricing.creature_features(creature)) >= target - 1.5 or len(blocks) >= cap:
+                break
+            title = _BLOCK_RE.match(block).group(1)
+            before = creature[field]
+            self._append_blocks(creature, field, block)
+            if creature[field] != before:
+                added.append(title.rstrip("."))
+        if added:
+            creature["_package"] = added
 
     _ogl = None
 
@@ -1230,9 +1248,12 @@ class CardConverter:
             return sum(1 for t in _BLOCK_RE.findall(creature[field]) if t.lower() != "multiattack.")
 
         blocks = [b.group(0) for b in _FULL_BLOCK_RE.finditer(inherited["Traits"])]
+        spare = creature.setdefault("_spare", [])  # left out for room only: the price check may bring them back
         for block in blocks:
             if count("Traits") < limits["Traits"]:
                 self._append_blocks(creature, "Traits", block)
+            else:
+                spare.append(("Traits", block))
 
         actions = [b.group(0) for b in _FULL_BLOCK_RE.finditer(inherited["Actions"])]
         if "humanoid" not in creature.get("meta", ""):
@@ -1253,6 +1274,8 @@ class CardConverter:
         for block in sorted(pool, key=rank):
             if count("Actions") < limits["Actions"]:
                 self._append_blocks(creature, "Actions", block)
+            else:
+                spare.append(("Actions", block))
         attacks = sum(1 for b in _FULL_BLOCK_RE.finditer(creature["Actions"]) if "Hit:" in b.group(0))
         present = {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])}
         if multi and tier and attacks >= 2 and "multiattack." not in present:

@@ -122,6 +122,9 @@ export function provenance(rec) {
   if (Array.isArray(src.priced_out) && src.priced_out.length) {
     box.append(el('p', 'Left out by the price check (the block would have read above its CR): ' + src.priced_out.join('; ') + '.'));
   }
+  if (Array.isArray(src.cr_package) && src.cr_package.length) {
+    box.append(el('p', 'Added back to match its CR (its own body/role abilities, left out earlier for room): ' + src.cr_package.join('; ') + '.'));
+  }
   const llm = src.llm;
   const note = llm
     ? `LLM role: reworded ${llm[0]} of ${llm[1]} paragraphs${llm[2] ? ' and wrote the tactics line' : ''}; numbers, dice, DCs and abilities are frozen and machine-checked.`
