@@ -19,6 +19,7 @@ from abilities import BLOCK_RE as _BLOCK_RE, AbilityIndex
 import affinity
 import color_identity
 import compose
+import spellbook
 import wiki_identity
 import pricing
 import primitives
@@ -612,7 +613,8 @@ class CardConverter:
         self._price_check(creature, cr_key)
         self._fix_multiattack(creature)
         creature["Actions"] = weapon_riders(creature["Actions"], (creature.get("meta") or "Medium").split()[0], card.get("colors"),
-                                            self.colour_identity(card)["damage"])
+                                            self.colour_identity(card)["damage"], creature.get("STR_mod", 0),
+                                            creature.get("DEX_mod", 0))
         # Multiattack fixes and new blocks after fit_attack_damage can push the round past the table again.
         creature["Actions"] = cap_attack_damage(creature["Actions"], cr_key)
 
@@ -1421,24 +1423,35 @@ class CardConverter:
                                     "type map: %s %s" % (t, "role" if t in ROLES else "body"))
                 if creature["Traits"] != before:
                     creature.setdefault("_prio", {})[title.lower().rstrip(".") + "."] = 1.5
+        caster_done = False
         for role in roles:
-            if role.get("base") in self.base_creatures:
-                continue
-            if role.get("weapon"):
+            if role.get("weapon") and role.get("base") not in self.base_creatures:  # a base brings its own weapons
                 w, wt = role["weapon"][0], role["weapon"][1]
                 creature.setdefault("_hint", {})[w.lower() + "."] = "role: weapon"
                 inherited["Actions"] = compose.block(w, (
                     "<i>Melee Weapon Attack:</i> +%d to hit, reach 5 ft., one target. <i>Hit:</i> %s %s damage."
                     % (row["attack"], dice_expression(DAMAGE_PER_ROUND[cr_key] / 2, 6), wt))) + inherited["Actions"]
-            if role.get("caster") and "spellcaster" not in creature["Traits"] + inherited["Traits"]:
+            if role.get("caster") and not caster_done and "level spellcaster" not in creature["Traits"]:
+                # The role prepares its own spells (spellbook.py), replacing a base monster's fixed list:
+                # a Cleric is no copy of the SRD Priest, an Advisor no Noble with a rapier.
+                inherited["Traits"] = "".join(b.group(0) for b in _FULL_BLOCK_RE.finditer(inherited["Traits"])
+                                              if "level spellcaster" not in b.group(0))
+                caster_done = True
                 top = max_spell_level(cr_key)
+                if body.get("kind") != "humanoid":  # a Dragon Wizard is a dragon first: it casts like the SRD Mage
+                    top = min(top, 5)
                 ability = {"INT": "Intelligence", "WIS": "Wisdom", "CHA": "Charisma"}.get(role.get("ability"), "Charisma")
-                lines = ["Cantrips (at will): <i>%s</i>" % ", ".join(role.get("cantrips", []))] if role.get("cantrips") else []
-                for lvl in sorted(role.get("spells", {})):
-                    if int(lvl) <= top:
-                        lines.append("%s level (%d slots): <i>%s</i>" % (
-                            _ordinal(int(lvl)), self._SLOTS[int(lvl)], ", ".join(role["spells"][lvl])))
-                creature.setdefault("_hint", {})["spellcasting."] = "role: %s spell list (SRD), trimmed to CR" % role["caster"]
+                ident = self.colour_identity(card)
+                oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card])
+                book = spellbook.select(role["caster"], role.get("spells", {}), role.get("cantrips", []), oracle,
+                                        card.get("colors") or [], ident["damage"],
+                                        ident["words"] | self._affinity(card)["words"], top, card.get("name", ""))
+                lines = ["Cantrips (at will): <i>%s</i>" % ", ".join(book[0])] if book.get(0) else []
+                lines += ["%s level (%d slots): <i>%s</i>" % (_ordinal(lvl), self._SLOTS[lvl], ", ".join(book[lvl]))
+                          for lvl in sorted(book) if lvl > 0]
+                own = spellbook.card_spells(oracle, card.get("colors") or [], top)
+                creature.setdefault("_hint", {})["spellcasting."] = "role: %s spells (SRD) chosen for this card%s" % (
+                    role["caster"], ": card text -> %s" % ", ".join(own) if own else "")
                 inherited["Traits"] = compose.block("Spellcasting", (
                     "The creature is a %s-level spellcaster. Its spellcasting ability is %s (spell save DC %d, +%d to "
                     "hit with spell attacks). It has the following %s spells prepared:<br>%s"

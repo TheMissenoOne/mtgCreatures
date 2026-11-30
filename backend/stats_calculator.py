@@ -602,11 +602,17 @@ WEAPON_DICE = {
 }
 RIDER_BY_COLOR = {"W": "radiant", "U": "cold", "B": "poison", "R": "fire", "G": "poison"}
 _SIZE_DICE = {"Large": 2, "Huge": 3, "Gargantuan": 4}  # SRD giants and ogres roll weapon dice per size step
-_WEAPON_HIT_RE = re.compile(r"(<i>Hit:</i>|Hit:)\s*\d+ \((\d+)d(\d+)(?: ([+-]) (\d+))?\) (\w+) damage(?! plus)")
+_WEAPON_HIT_RE = re.compile(r"(<i>Hit:</i>|Hit:)\s*\d+ \((\d+)d(\d+)(?: ([+-]) (\d+))?\) (\w+) damage")
 
 
-def weapon_riders(actions: str, size: str = "Medium", colors: List[str] = (), damage: str = None) -> str:
-    """A dagger that hits for 4d4 + 1 becomes 1d4 + 1 piercing plus 3d4 poison (DMG 'extra damage' style).
+FINESSE = {"dagger", "rapier", "scimitar", "shortsword", "whip"}
+RANGED = {"dart", "sling", "shortbow", "hand crossbow", "light crossbow", "longbow", "heavy crossbow"}
+
+
+def weapon_riders(actions: str, size: str = "Medium", colors: List[str] = (), damage: str = None,
+                  str_mod: int = None, dex_mod: int = None) -> str:
+    """A named weapon hits for its own die plus the wielder's modifier (DEX for ranged, the better of STR/DEX for
+    finesse); a dagger that hit for 4d4 + 1 becomes 1d4 + mod piercing plus 3d4 poison (DMG 'extra damage' style).
     *damage* is the colour identity's type on the creature's plane (color_identity.py); physical ones fall back."""
     rider_type = damage if damage and damage not in ("piercing", "slashing", "bludgeoning") else \
         next((RIDER_BY_COLOR[c] for c in "BGRUW" if c in (colors or [])), "poison")
@@ -617,19 +623,21 @@ def weapon_riders(actions: str, size: str = "Medium", colors: List[str] = (), da
         weapon = next((w for w in sorted(WEAPON_DICE, key=len, reverse=True)
                        if title and re.search(r"\b%ss?\b" % w, title.group(1).lower())), None)
         m = _WEAPON_HIT_RE.search(b)
-        if not weapon or not m or "plus" in b[m.end():m.end() + 40]:
+        if not weapon or not m:
             return b
+        ridden = b[m.end():m.end() + 6].startswith(" plus")  # a rider is already there: only add the modifier
         n, sides, bonus = int(m.group(2)), int(m.group(3)), int(m.group(5) or 0) * (-1 if m.group(4) == "-" else 1)
+        total = n * (sides + 1) / 2 + bonus
+        if str_mod is not None:
+            bonus = dex_mod if weapon in RANGED else max(str_mod, dex_mod) if weapon in FINESSE else str_mod
         wn, ws = WEAPON_DICE[weapon]
         wn *= mult
-        extra = n * (sides + 1) / 2 - wn * (ws + 1) / 2
-        if extra < (ws + 1) / 2:  # within one die of the normal weapon: leave it
-            return b
-        k = max(1, round(extra / ((ws + 1) / 2)))
+        extra = total - wn * (ws + 1) / 2 - bonus
+        k = max(1, round(extra / ((ws + 1) / 2))) if extra >= (ws + 1) / 2 and not ridden else 0  # within one die: none
         tail = " + %d" % bonus if bonus > 0 else " - %d" % -bonus if bonus < 0 else ""
-        hit = "%s %d (%dd%d%s) %s damage plus %d (%dd%d) %s damage" % (
-            m.group(1), max(1, math.floor(wn * (ws + 1) / 2 + bonus)), wn, ws, tail, m.group(6),
-            math.floor(k * (ws + 1) / 2), k, ws, rider_type)
+        hit = "%s %d (%dd%d%s) %s damage" % (m.group(1), max(1, math.floor(wn * (ws + 1) / 2 + bonus)), wn, ws, tail, m.group(6))
+        if k:
+            hit += " plus %d (%dd%d) %s damage" % (math.floor(k * (ws + 1) / 2), k, ws, rider_type)
         return b[:m.start()] + hit + b[m.end():]
 
     return _BLOCK_RE.sub(lambda m: _block(m.group(0)) if "Hit:" in m.group(0) else m.group(0), actions)
