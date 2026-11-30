@@ -550,3 +550,56 @@ if __name__ == "__main__":
     nl = "<property-block><h4>Spellcasting.</h4><p>Spells:\n\n- Cantrips (at will): light\n- 1st level (3 slots): bless</p></property-block>"
     assert "Spells:<br>Cantrips (at will): <i>light</i><br>1st level (3 slots): <i>bless</i>" in tidy_spellcasting(nl), tidy_spellcasting(nl)
     print("tidy_spellcasting ok")
+
+
+# PHB weapon dice (count, sides). A named weapon hits for its own die; the rest becomes a rider.
+WEAPON_DICE = {
+    "dagger": (1, 4), "club": (1, 4), "sickle": (1, 4), "light hammer": (1, 4), "whip": (1, 4), "dart": (1, 4),
+    "sling": (1, 4), "shortsword": (1, 6), "scimitar": (1, 6), "mace": (1, 6), "handaxe": (1, 6), "javelin": (1, 6),
+    "spear": (1, 6), "quarterstaff": (1, 6), "trident": (1, 6), "shortbow": (1, 6), "hand crossbow": (1, 6),
+    "rapier": (1, 8), "longsword": (1, 8), "battleaxe": (1, 8), "warhammer": (1, 8), "morningstar": (1, 8),
+    "flail": (1, 8), "war pick": (1, 8), "light crossbow": (1, 8), "longbow": (1, 8), "heavy crossbow": (1, 10),
+    "glaive": (1, 10), "halberd": (1, 10), "pike": (1, 10), "greataxe": (1, 12), "lance": (1, 12),
+    "greatsword": (2, 6), "maul": (2, 6),
+}
+RIDER_BY_COLOR = {"W": "radiant", "U": "cold", "B": "poison", "R": "fire", "G": "poison"}
+_SIZE_DICE = {"Large": 2, "Huge": 3, "Gargantuan": 4}  # SRD giants and ogres roll weapon dice per size step
+_WEAPON_HIT_RE = re.compile(r"(<i>Hit:</i>|Hit:)\s*\d+ \((\d+)d(\d+)(?: ([+-]) (\d+))?\) (\w+) damage(?! plus)")
+
+
+def weapon_riders(actions: str, size: str = "Medium", colors: List[str] = ()) -> str:
+    """A dagger that hits for 4d4 + 1 becomes 1d4 + 1 piercing plus 3d4 poison (DMG 'extra damage' style)."""
+    rider_type = next((RIDER_BY_COLOR[c] for c in "BGRUW" if c in (colors or [])), "poison")
+    mult = _SIZE_DICE.get(size, 1)
+
+    def _block(b: str) -> str:
+        title = re.search(r"<h4>(.*?)\.?</h4>", b)
+        weapon = next((w for w in sorted(WEAPON_DICE, key=len, reverse=True)
+                       if title and re.search(r"\b%ss?\b" % w, title.group(1).lower())), None)
+        m = _WEAPON_HIT_RE.search(b)
+        if not weapon or not m or "plus" in b[m.end():m.end() + 40]:
+            return b
+        n, sides, bonus = int(m.group(2)), int(m.group(3)), int(m.group(5) or 0) * (-1 if m.group(4) == "-" else 1)
+        wn, ws = WEAPON_DICE[weapon]
+        wn *= mult
+        extra = n * (sides + 1) / 2 - wn * (ws + 1) / 2
+        if extra < (ws + 1) / 2:  # within one die of the normal weapon: leave it
+            return b
+        k = max(1, round(extra / ((ws + 1) / 2)))
+        tail = " + %d" % bonus if bonus > 0 else " - %d" % -bonus if bonus < 0 else ""
+        hit = "%s %d (%dd%d%s) %s damage plus %d (%dd%d) %s damage" % (
+            m.group(1), max(1, math.floor(wn * (ws + 1) / 2 + bonus)), wn, ws, tail, m.group(6),
+            math.floor(k * (ws + 1) / 2), k, ws, rider_type)
+        return b[:m.start()] + hit + b[m.end():]
+
+    return _BLOCK_RE.sub(lambda m: _block(m.group(0)) if "Hit:" in m.group(0) else m.group(0), actions)
+
+
+if __name__ == "__main__":
+    d = ("<property-block><h4>Dagger.</h4><p><i>Melee or Ranged Weapon Attack:</i> +4 to hit, reach 5 ft. or range 20/60 ft., "
+         "one target. <i>Hit:</i> 11 (4d4 + 1) piercing damage.</p></property-block>")
+    out = weapon_riders(d, "Medium", ["U"])
+    assert "<i>Hit:</i> 3 (1d4 + 1) piercing damage plus 7 (3d4) cold damage." in out, out
+    assert weapon_riders(d.replace("4d4", "1d4"), "Medium", []) == d.replace("4d4", "1d4")
+    assert "4 (2d4) poison" not in weapon_riders(d, "Large", []) and "(2d4 + 1) piercing damage plus 5 (2d4) poison" in weapon_riders(d, "Large", [])
+    print("weapon_riders ok")

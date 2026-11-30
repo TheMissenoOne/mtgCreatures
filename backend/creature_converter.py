@@ -35,6 +35,7 @@ from stats_calculator import (
     scale_rolls,
     snap_cr,
     trim_spells,
+    weapon_riders,
     max_spell_level,
     _ordinal,
     CR_KEYS,
@@ -515,6 +516,7 @@ class CardConverter:
 
         self._price_check(creature, cr_key)
         self._fix_multiattack(creature)
+        creature["Actions"] = weapon_riders(creature["Actions"], (creature.get("meta") or "Medium").split()[0], card.get("colors"))
 
         # Provenance, one entry per block in display order (flavor renames titles, never reorders).
         origin, hint = creature.pop("_origin", {}), creature.pop("_hint", {})
