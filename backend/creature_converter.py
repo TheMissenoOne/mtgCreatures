@@ -764,7 +764,8 @@ class CardConverter:
     # score (the gap grows with size: young dragon +1..3 steps, ancient +9); the largest factor wins.
     TYPE_FACTOR = {"Angel": 1.15, "Demon": 1.15, "Dragon": 1.4, "Weird": 1.3, "Devil": 1.5, "Elf": 1.5, "Druid": 1.3,
                    "Rogue": 1.3, "Knight": 1.3, "Vampire": 1.7, "Golem": 1.7, "Construct": 1.7, "Frog": 1.15,
-                   "Insect": 0.4, "Skeleton": 1.5, "Basilisk": 1.4, "Assassin": 2.5}
+                   "Insect": 0.4, "Skeleton": 1.5, "Basilisk": 1.4, "Assassin": 2.5,
+                   "Avatar": 1.2}  # no avatar benchmark: set by hand, an avatar is a greater power's projection
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38
     ICONIC_GATED_FLOOR = 3.1
@@ -1342,6 +1343,8 @@ class CardConverter:
         if not bodies:
             return
         # A non-humanoid body (Eldrazi, Elephant) defines the shape over a humanoid one.
+        outranked = {t for _, b in bodies for t in b.get("outranks", ())}  # Spirit Avatar: the avatar's shape
+        bodies.sort(key=lambda tb: tb[0] in outranked)
         name, body = next(((t, b) for t, b in bodies if b.get("kind") != "humanoid"), bodies[0])
         if body.get("folk") and roles:
             body = dict(body, humanoid=True, kind="humanoid", scales=False)
@@ -1360,7 +1363,9 @@ class CardConverter:
             size = self.base_creatures[dragon]["meta"].split()[0]
         alignment = creature.get("meta", "").split(", ", 1)[1] if ", " in creature.get("meta", "") else (
             "any alignment" if body.get("humanoid") else "unaligned")
-        kind = body.get("kind", "monstrosity") + (" (%s)" % name.lower() if body.get("kind") == "humanoid" else "")
+        colour_kind = next((body.get("kind_by_color", {})[c] for c, _ in self._DRAGON_COLOURS
+                            if c in (card.get("colors") or []) and c in body.get("kind_by_color", {})), None)
+        kind = colour_kind or (body.get("kind", "monstrosity") + (" (%s)" % name.lower() if body.get("kind") == "humanoid" else ""))
         creature["meta"] = "%s %s, %s" % (size, kind, alignment)
         if cp:  # size, type and alignment as published
             creature["meta"] = self.base_creatures[cp]["meta"]

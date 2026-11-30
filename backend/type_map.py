@@ -71,7 +71,12 @@ BODIES = {
     # --- divine / celestial --------------------------------------------
     "Angel": H("Deva", kind="celestial", scales=True, damage="radiant"),
     "Archon": H(None, size="Large", kind="celestial", damage="radiant", senses="truesight 60 ft.", speed="30 ft., fly 60 ft.", trait=("Aura of Law", "Hostile creatures within 10 feet of this creature can't take reactions.")),
-    "Avatar": H(None, kind="celestial", scales=True, damage="radiant"),
+    # An aspect or projection of a larger power (MTG Wiki): its colour says which power, so the SRD base
+    # (BASE_BY_COLOR), creature type and damage follow the colour. It outranks Spirit (Shadowmoor's spirit
+    # avatars are no undead); a Dragon or Dinosaur Avatar keeps that shape.
+    "Avatar": B(None, "celestial", None, [SLAM], "radiant", "truesight 60 ft.", scales=True, outranks=["Spirit"],
+                by_color={"W": "radiant", "U": "lightning", "B": "necrotic", "R": "fire", "G": "thunder"},
+                kind_by_color={"B": "fiend", "R": "elemental", "G": "elemental"}),
     "God": H(None, size="Huge", kind="celestial", scales=True, damage="radiant", senses="truesight 120 ft.", trait=("Divine Being", "This creature can't be charmed or frightened and has advantage on saving throws against spells.")),
     "Nephilim": B(None, "celestial", "Huge", [SLAM], "psychic"),
     "Lammasu": B(None, "celestial", "Large", [CLAW], "radiant"),
@@ -218,6 +223,7 @@ ROLES = {
 
 # Bodies whose SRD base depends on colour (first match in card colour order R, U, G, W, B).
 BASE_BY_COLOR = {
+    "Avatar": {"W": "Deva", "U": "Djinni", "B": "Nalfeshnee", "R": "Efreeti", "G": "Treant"},
     "Elemental": {"R": "Fire Elemental", "U": "Water Elemental", "G": "Earth Elemental", "W": "Air Elemental", "B": "Earth Elemental"},
 }
 # Humanoid races with no class subtype borrow a plain SRD humanoid instead of fighting with bare fists.
