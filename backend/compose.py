@@ -6,6 +6,7 @@ variant of each list has an empty `when` and wins when nothing fits.
 """
 
 import re
+import zlib
 from typing import Any, Dict, Iterable, List, Optional
 
 from stats_calculator import dice_expression
@@ -30,6 +31,7 @@ def context(card: Dict[str, Any], theme: Iterable[str] = ()) -> Dict[str, Any]:
     text = " ".join([card.get("name", ""), card.get("flavor_text") or ""]
                     + [f.get("oracle_text") or "" for f in faces]).lower()
     return {"types": types, "colors": colors, "guild": GUILDS.get(frozenset(colors)),
+            "seed": zlib.crc32(card.get("name", "").encode()),
             "words": set(re.findall(r"[a-z]+", text)), "theme": set(theme)}
 
 
@@ -46,13 +48,18 @@ def score(when: Dict[str, List[str]], ctx: Dict[str, Any]) -> int:
 
 
 def pick(variants: List[Dict[str, Any]], ctx: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Best-fitting variant; the earliest wins a tie, the default (empty when) wins at zero."""
+    """Best-fitting variant; the default (empty when) wins at zero. Equal fits are split by the card name
+    (deterministic), so two cards with the same context don't always borrow the same block."""
     if not variants:
         return None
-    best = max(range(len(variants)), key=lambda i: (score(variants[i].get("when", {}), ctx), -i))
-    if score(variants[best].get("when", {}), ctx) == 0:
+    scores = [score(v.get("when", {}), ctx) for v in variants]
+    top = max(scores)
+    if top == 0:
         return next((v for v in variants if not v.get("when")), variants[-1])
-    return variants[best]
+    tied = [v for v, s in zip(variants, scores) if s == top]
+    if all(set(v.get("when", {})) == {"colors"} for v in tied):
+        return tied[0]  # colour-only meanings keep their listed priority (blue research before black pact)
+    return tied[ctx.get("seed", 0) % len(tied)]
 
 
 def fill(text: str, row: Dict[str, Any], dc: int) -> str:

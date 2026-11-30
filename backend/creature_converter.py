@@ -419,7 +419,7 @@ class CardConverter:
         dragon = self._dragon_base(card)
         if dragon:
             known.append(dragon)
-        colours = [c for c in "RUGWB" if c in (card.get("colors") or [])]
+        colours = [c for c in "RUGWB" if c in (card.get("colors") or [])] or ["C"]  # C: colourless
         for t in words:
             if t in BODIES or t in ROLES:  # curated map: never guessed by retrieval
                 known += [m["base"] for m in (BODIES.get(t), ROLES.get(t))
@@ -562,6 +562,14 @@ class CardConverter:
             # The wiki says necromancer/lich: it raises its own dead, sized like a token summon.
             self._add_summons(creature, dict(card, card_faces=None, oracle_text="Create two 2/2 black Zombie creature tokens."), cr_key,
                               "MTG Wiki intro: a necromancer raises the dead (SRD Zombie)")
+        wiki = wiki_identity.trait(clause)
+        got = self._donor(list(wiki[1]), row, cr_key) if wiki else None
+        if got:  # "Krenko ... a goblin crime lord", "an elf assassin": the intro's calling earns its block
+            before = {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])}
+            self._append_blocks(creature, "Actions" if got[0] != "Traits" else "Traits", got[1],
+                                "MTG Wiki intro: a %s (%s's %s)" % (wiki[0], wiki[1][0], wiki[1][1].rstrip(".")))
+            for t in {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])} - before:
+                creature.setdefault("_prio", {})[t] = 1.5
         if "Legendary" in card.get("type_line", "") and CR_KEYS.index(cr_key) >= CR_KEYS.index("15"):
             # Published legends at this level resist with Legendary Resistance (borrowed from the SRD dragon).
             got = self._donor(["Adult Red Dragon", "Legendary Resistance (3/Day)."], row, cr_key)
@@ -931,9 +939,9 @@ class CardConverter:
         if not a["things"]:
             return
         bonus = int(creature.get("bonus") or 2)
-        creature["Skills"] = ", ".join("%s %+d" % (s, creature.get("%s_mod" % affinity.SKILL_ABILITY[s], 0) + bonus)
-                                       for s in a["skills"][:3])
-        if a["languages"]:
+        totals = [(s, creature.get("%s_mod" % affinity.SKILL_ABILITY[s], 0) + bonus) for s in a["skills"][:3]]
+        creature["Skills"] = ", ".join("%s %+d" % st for st in totals if st[1] > 0)  # a +0 proficiency says nothing
+        if a["languages"] and "can't speak" not in creature.get("Languages", ""):
             creature["Languages"] = _merge_languages([creature.get("Languages", "").replace("\u2014", "")] + a["languages"])
         creature["_affinity"] = ", ".join(a["things"])
 
@@ -1376,6 +1384,8 @@ class CardConverter:
             size = self.base_creatures[dragon]["meta"].split()[0]
         alignment = creature.get("meta", "").split(", ", 1)[1] if ", " in creature.get("meta", "") else (
             "any alignment" if body.get("humanoid") else "unaligned")
+        alignment = next((body["alignment_by_color"][c] for c, _ in self._DRAGON_COLOURS
+                          if c in (card.get("colors") or []) and c in body.get("alignment_by_color", {})), alignment)
         colour_kind = next((body.get("kind_by_color", {})[c] for c, _ in self._DRAGON_COLOURS
                             if c in (card.get("colors") or []) and c in body.get("kind_by_color", {})), None)
         kind = colour_kind or (body.get("kind", "monstrosity") + (" (%s)" % name.lower() if body.get("kind") == "humanoid" else ""))

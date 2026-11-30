@@ -34,6 +34,19 @@ ROLE_WORDS = {
     "gladiator": "Warrior", "fighter": "Warrior", "champion": "Warrior",
     "musician": "Bard", "performer": "Bard", "poet": "Bard",
 }
+# What the intro says the creature does -> one SRD block it earns (necromancers raise zombies in the converter).
+WIKI_TRAITS = {
+    "assassin": ("Assassin", "Assassinate."),
+    "thief": ("Spy", "Cunning Action."), "spy": ("Spy", "Cunning Action."), "smuggler": ("Spy", "Cunning Action."),
+    "general": ("Knight", "Leadership (Recharges after a Short or Long Rest)."),
+    "commander": ("Knight", "Leadership (Recharges after a Short or Long Rest)."),
+    "warlord": ("Knight", "Leadership (Recharges after a Short or Long Rest)."),
+    "priest": ("Priest", "Divine Eminence."), "priestess": ("Priest", "Divine Eminence."),
+    "hunter": ("Scout", "Keen Hearing and Sight."), "huntress": ("Scout", "Keen Hearing and Sight."),
+    "gladiator": ("Gladiator", "Brute."), "champion": ("Gladiator", "Brute."), "berserker": ("Berserker", "Reckless."),
+    "pirate": ("Pirate Captain", "Captain's Charm (Bonus Action)."),
+    "scholar": ("Sphinx of Lore", "Inscrutable."), "sage": ("Sphinx of Lore", "Inscrutable."),
+}
 # Words that make a caster a different caster: a "necromancer" Wizard casts a warlock's list.
 SPECIALIST = {"necromancer", "witch", "hexer", "lich"}
 
@@ -48,6 +61,12 @@ def identity_clause(lore: str) -> str:
 def _word(clause: str, words) -> Optional[str]:
     hits = [(m.start(), w) for w in words for m in [re.search(r"\b%ss?\b" % re.escape(w.lower()), clause)] if m]
     return min(hits)[1] if hits else None
+
+
+def trait(clause: str) -> Optional[Tuple[str, Tuple[str, str]]]:
+    """(word, (monster, block)) for the first WIKI_TRAITS word in the identity clause."""
+    w = _word(clause, list(WIKI_TRAITS))
+    return (w, WIKI_TRAITS[w]) if w else None
 
 
 def specialist(clause: str) -> bool:
@@ -90,4 +109,5 @@ if __name__ == "__main__":
     assert lexical(identity_clause("Krenko is a guildless goblin warrior who lives on Ravnica.")) == ("Warrior", "Goblin")
     assert lexical(identity_clause('Ulamog, the "Infinite Gyre" is one of the three Eldrazi titans and the monstrosity whose name came to be known as the merfolk sea god Ula.'))[1] == "Eldrazi"
     assert lexical(identity_clause("Gonti is an aetherborn former crime lord who presided over the Night Market.")) == ("Rogue", "Aetherborn")
+    assert trait("veteran gladiator of the arena")[1][0] == "Gladiator" and trait("a merfolk") is None
     print("wiki_identity ok")

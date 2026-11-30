@@ -76,7 +76,9 @@ BODIES = {
     # avatars are no undead); a Dragon or Dinosaur Avatar keeps that shape.
     "Avatar": B(None, "celestial", None, [SLAM], "radiant", "truesight 60 ft.", scales=True, outranks=["Spirit"],
                 by_color={"W": "radiant", "U": "lightning", "B": "necrotic", "R": "fire", "G": "thunder"},
-                kind_by_color={"B": "fiend", "R": "elemental", "G": "elemental"}),
+                kind_by_color={"B": "fiend", "R": "elemental", "G": "elemental"},
+                alignment_by_color={"W": "lawful good", "U": "lawful neutral", "B": "neutral evil", "R": "chaotic neutral",
+                                    "G": "neutral"}),
     "God": H(None, size="Huge", kind="celestial", scales=True, damage="radiant", senses="truesight 120 ft.", trait=("Divine Being", "This creature can't be charmed or frightened and has advantage on saving throws against spells.")),
     "Nephilim": B(None, "celestial", "Huge", [SLAM], "psychic"),
     "Lammasu": B(None, "celestial", "Large", [CLAW], "radiant"),
@@ -226,7 +228,8 @@ BASE_BY_COLOR = {
     # SRD 5.2 additions: Ixalan's dinosaurs and the three sphinxes by colour.
     "Dinosaur": {"R": "Allosaurus", "W": "Ankylosaurus", "U": "Pteranodon"},
     "Sphinx": {"W": "Sphinx of Valor", "B": "Sphinx of Wonder"},
-    "Avatar": {"W": "Deva", "U": "Djinni", "B": "Nalfeshnee", "R": "Efreeti", "G": "Treant"},
+    "Avatar": {"W": "Deva", "U": "Djinni", "B": "Nalfeshnee", "R": "Efreeti", "G": "Treant",
+               "C": "Stone Giant"},  # colourless: the Archaics, giant wise beings of Arcavios
     "Elemental": {"R": "Fire Elemental", "U": "Water Elemental", "G": "Earth Elemental", "W": "Air Elemental", "B": "Earth Elemental"},
 }
 # Humanoid races with no class subtype borrow a plain SRD humanoid instead of fighting with bare fists.
