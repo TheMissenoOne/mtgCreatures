@@ -245,7 +245,7 @@ def scale_rolls(html: str, factor: float, attack_delta: int = 0, spell_attack: A
 # ponytail: lives here, not in CHALLENGE_RATINGS, to keep config.py untouched.
 DAMAGE_PER_ROUND = dict(zip(CHALLENGE_RATINGS, (
     2, 5, 6, 8, 11, 13, 17, 22, 26, 28, 36, 40, 43, 46, 50, 52, 56, 60, 64, 68, 72, 75, 79, 83, 91, 98, 104, 110, 117, 124, 130, 136, 143, 150,
-)))
+) + tuple(150 + 7 * d for d in range(1, 31))))  # past CR 30: +7 a step, like the table's last steps
 # Per-round damage may exceed the table by this much (and a few points of slack).
 DPR_SLACK = 1.15
 _NUMBER_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6}

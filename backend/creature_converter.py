@@ -756,15 +756,15 @@ class CardConverter:
     # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
     # a few printings is not treated as dramatically less important than one with many variants.
     BASE_OFFSET, BASE_SLOPE = -1.0, 1.4
-    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.0, 0.05, 20.0
-    NOTABLE_LEGEND = 0.5
+    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.0, 0.05, 4.0
+    NOTABLE_LEGEND = 0.75
     # BASE_*, NOTABLE_* and TYPE_FACTOR minimise the total CR-step error against the 133 official CRs in
-    # tests/official_benchmarks.json (coordinate descent, Aurelia/Rakdos/Niv-Mizzet held exact). The near-vanilla
+    # tests/official_benchmarks.json (coordinate descent, Aurelia/Rakdos/Niv-Mizzet held exact; no CR 30 ceiling). The near-vanilla
     # SRD-named cards (Zombie, Goblin, Knight...) keep small creatures honest. A type factor multiplies the
     # score (the gap grows with size: young dragon +1..3 steps, ancient +9); the largest factor wins.
-    TYPE_FACTOR = {"Angel": 1.15, "Demon": 1.15, "Dragon": 1.4, "Weird": 1.3, "Devil": 1.5, "Elf": 1.5, "Druid": 1.3,
-                   "Rogue": 1.3, "Knight": 1.3, "Vampire": 1.7, "Golem": 1.7, "Construct": 1.7, "Frog": 1.15,
-                   "Insect": 0.4, "Skeleton": 1.5, "Basilisk": 1.4, "Assassin": 2.5,
+    TYPE_FACTOR = {"Angel": 1.15, "Demon": 1.15, "Dragon": 1.5, "Weird": 1.3, "Devil": 1.5, "Ranger": 1.15, "Elf": 1.5,
+                   "Druid": 1.4, "Rogue": 1.3, "Knight": 1.3, "Vampire": 1.7, "Golem": 1.7, "Elder": 1.4, "Construct": 1.7,
+                   "Frog": 1.15, "Skeleton": 1.5, "Basilisk": 1.4, "Assassin": 2.5,
                    "Avatar": 1.2}  # no avatar benchmark: set by hand, an avatar is a greater power's projection
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38

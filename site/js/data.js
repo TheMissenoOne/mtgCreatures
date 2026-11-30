@@ -136,6 +136,7 @@ const XP = {
   19: 22000, 20: 25000, 21: 33000, 22: 41000, 23: 50000, 24: 62000, 25: 75000, 26: 90000, 27: 105000,
   28: 120000, 29: 135000, 30: 155000,
 };
+for (let cr = 31; cr <= 60; cr++) XP[cr] = 155000 + 20000 * (cr - 30);  // no CR 30 ceiling (backend/config.py)
 export function crXp(cr) {
   return XP[cr] ?? 0;
 }

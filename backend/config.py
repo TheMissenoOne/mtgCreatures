@@ -51,6 +51,13 @@ CHALLENGE_RATINGS = {
     "29": {"Challenge": "29 (135000 XP)", "Armor Class": 22, "Hit Points": 671, "bonus": 9, "DC": 23, "attack": 19},
     "30": {"Challenge": "30 (155000 XP)", "Armor Class": 22, "Hit Points": 738, "bonus": 9, "DC": 24, "attack": 19},
 }
+# No CR 30 ceiling: the ladder goes on past the DMG table, extending its last steps (XP +20,000, HP +67 per CR;
+# proficiency every 4 CRs, DC/attack every 3, AC every 5). ponytail: linear guess, no published monster up here.
+for _k in range(31, 61):
+    _d = _k - 30
+    CHALLENGE_RATINGS[str(_k)] = {"Challenge": "%d (%d XP)" % (_k, 155000 + 20000 * _d), "Armor Class": 22 + _d // 5,
+                                  "Hit Points": 738 + 67 * _d, "bonus": 9 + (_d + 1) // 4, "DC": 24 + _d // 3,
+                                  "attack": 19 + _d // 3}
 
 
 
