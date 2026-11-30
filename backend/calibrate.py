@@ -15,8 +15,8 @@ from creature_converter import CardConverter, MonsterProcessor
 from stats_calculator import CR_KEYS, snap_cr
 
 ROOT = Path(__file__).resolve().parent.parent
-GRID = {"ICONIC": [0.15, 0.19, 0.223, 0.26, 0.3], "ICONIC_MYTHIC_FLOOR": [1.0, 1.8, 2.1, 2.38, 2.7],
-        "ICONIC_GATED_FLOOR": [2.6, 3.1, 3.5]}
+GRID = {"ICONIC": [0.223], "ICONIC_MYTHIC_FLOOR": [2.38],
+        "ICONIC_GATED_FLOOR": [3.1], "NOTABLE_GOLD": [0.5, 0.7, 0.9], "NOTABLE_RARITY": [0.3, 0.45, 0.6]}
 
 
 def main_():

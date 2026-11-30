@@ -1,14 +1,103 @@
 {
- "_about": "Official 5e stat blocks of MTG characters (Guildmasters' Guide to Ravnica) used as CR targets. card = the MTG card benchmarked; cr = official CR (null until confirmed from the book).",
- "Aurelia":              {"card": "Aurelia, the Warleader",     "cr": "23"},
- "Rakdos":               {"card": "Rakdos, Lord of Riots",      "cr": "24"},
- "Niv-Mizzet":           {"card": "Niv-Mizzet, Parun",          "cr": "26"},
- "Isperia":              {"card": "Isperia, Supreme Judge",     "cr": null},
- "Lazav":                {"card": "Lazav, Dimir Mastermind",    "cr": null},
- "Jarad Vod Savo":       {"card": "Jarad, Golgari Lich Lord",   "cr": null},
- "Borborygmos":          {"card": "Borborygmos Enraged",        "cr": null},
- "Obzedat":              {"card": "Obzedat, Ghost Council",     "cr": null},
- "Trostani":             {"card": "Trostani, Selesnya's Voice", "cr": null},
- "Prime Speaker Zegana": {"card": "Prime Speaker Zegana",       "cr": null},
- "Krenko":               {"card": "Krenko, Mob Boss",           "cr": null}
+ "_about": "Official 5e stat blocks of MTG characters and creatures (Guildmasters' Guide to Ravnica) used as CR targets. card = the MTG card benchmarked; cr = official CR (null until confirmed). Non-guildmaster CRs as reported by the user from the D&D 5e Wiki.",
+ "Aurelia": {
+  "card": "Aurelia, the Warleader",
+  "cr": "23"
+ },
+ "Rakdos": {
+  "card": "Rakdos, Lord of Riots",
+  "cr": "24"
+ },
+ "Niv-Mizzet": {
+  "card": "Niv-Mizzet, Parun",
+  "cr": "26"
+ },
+ "Isperia": {
+  "card": "Isperia, Supreme Judge",
+  "cr": null
+ },
+ "Lazav": {
+  "card": "Lazav, Dimir Mastermind",
+  "cr": null
+ },
+ "Jarad Vod Savo": {
+  "card": "Jarad, Golgari Lich Lord",
+  "cr": null
+ },
+ "Borborygmos": {
+  "card": "Borborygmos Enraged",
+  "cr": null
+ },
+ "Obzedat": {
+  "card": "Obzedat, Ghost Council",
+  "cr": null
+ },
+ "Trostani": {
+  "card": "Trostani, Selesnya's Voice",
+  "cr": null
+ },
+ "Prime Speaker Zegana": {
+  "card": "Prime Speaker Zegana",
+  "cr": null
+ },
+ "Krenko": {
+  "card": "Krenko, Mob Boss",
+  "cr": null
+ },
+ "Archon of the Triumvirate": {
+  "card": "Archon of the Triumvirate",
+  "cr": "14"
+ },
+ "Arclight Phoenix": {
+  "card": "Arclight Phoenix",
+  "cr": "12"
+ },
+ "Blistercoil Weird": {
+  "card": "Blistercoil Weird",
+  "cr": "4"
+ },
+ "Bloodfray Giant": {
+  "card": "Bloodfray Giant",
+  "cr": "6"
+ },
+ "Cackler": {
+  "card": "Rakdos Cackler",
+  "cr": "1/2"
+ },
+ "Deathpact Angel": {
+  "card": "Deathpact Angel",
+  "cr": "14"
+ },
+ "Firemane Angel": {
+  "card": "Firemane Angel",
+  "cr": "12"
+ },
+ "Fluxcharger": {
+  "card": "Fluxcharger",
+  "cr": "7"
+ },
+ "Master of Cruelties": {
+  "card": "Master of Cruelties",
+  "cr": "9"
+ },
+ "Nivix Cyclops": {
+  "card": "Nivix Cyclops",
+  "cr": "8"
+ },
+ "Sire of Insanity": {
+  "card": "Sire of Insanity",
+  "cr": "12"
+ },
+ "Nightveil Specter": {
+  "card": "Nightveil Specter",
+  "cr": null
+ },
+ "Sunder Shaman": {
+  "card": "Sunder Shaman",
+  "cr": null
+ },
+ "Reckoner": {
+  "card": "Boros Reckoner",
+  "cr": null
+ }
 }

@@ -642,6 +642,7 @@ class CardConverter:
     # The linear repeated-card signal remains tuned to official Niv-Mizzet (CR 26). Repeated mythics
     # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
     # a few printings is not treated as dramatically less important than one with many variants.
+    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.70, 0.45, 4.0  # fitted to the 11 official non-guildmaster blocks
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38
     ICONIC_GATED_FLOOR = 3.1
@@ -698,6 +699,14 @@ class CardConverter:
                 if gated:  # official Rakdos, CR 24, from the 4-mana gated Lord of Riots
                     factor = max(factor, self.ICONIC_GATED_FLOOR)
             score *= factor
+            if factor > 1:
+                return score
+        # Notable creatures: the official Ravnica stat blocks (tests/official_benchmarks.json) sit well above the
+        # mana-value curve for multicolour/hybrid and higher-rarity cards (Nivix Cyclops, Arclight Phoenix...).
+        # Single-colour commons are untouched; the lift is capped so no ordinary card jumps more than 4 steps.
+        rank = {"uncommon": 1, "rare": 2, "mythic": 3}.get(card.get("rarity"), 0)
+        gold = len(card.get("colors") or []) >= 2 or "/" in (card.get("mana_cost") or "")
+        score += min(self.NOTABLE_CAP, score * (self.NOTABLE_GOLD * gold + self.NOTABLE_RARITY * rank))
         return score
 
     # ------------------------------------------------------------------
