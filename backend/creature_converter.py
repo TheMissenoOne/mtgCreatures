@@ -1412,17 +1412,17 @@ class CardConverter:
                 inherited["Actions"] = compose.block(attack, (
                     "<i>Melee Weapon Attack:</i> +%d to hit, reach %d ft., one target. <i>Hit:</i> %s %s damage%s."
                     % (row["attack"], reach, dice_expression(DAMAGE_PER_ROUND[cr_key] / 2, 8), physical, extra))) + inherited["Actions"]
-        # The type map's own traits (Fey Ancestry for an Elf, Divine Being for a God, Formation Fighter for a
-        # Soldier): optional, so the price check drops them before the card's own meanings.
+        # Type traits (type_map.TRAIT_DONORS): a real SRD / Tome of Beasts block per type, rescaled to the CR;
+        # optional, so the price check drops them before the card's own meanings.
         for t in words:
             entry = BODIES.get(t) or ROLES.get(t) or {}
-            if entry.get("trait"):
-                title, text = entry["trait"]
-                before = creature["Traits"]
-                self._append_blocks(creature, "Traits", compose.block(title, text),
-                                    "type map: %s %s" % (t, "role" if t in ROLES else "body"))
-                if creature["Traits"] != before:
-                    creature.setdefault("_prio", {})[title.lower().rstrip(".") + "."] = 1.5
+            got = self._donor(list(entry["trait"]), row, cr_key) if entry.get("trait") else None
+            if got:
+                before = {x.lower() for f in ("Traits", "Actions") for x in _BLOCK_RE.findall(creature[f])}
+                self._append_blocks(creature, "Traits" if got[0] == "Traits" else "Actions", got[1],
+                                    "type %s: %s's %s" % (t, entry["trait"][0], entry["trait"][1].rstrip(".")))
+                for x in {x.lower() for f in ("Traits", "Actions") for x in _BLOCK_RE.findall(creature[f])} - before:
+                    creature.setdefault("_prio", {})[x] = 1.5
         caster_done = False
         for role in roles:
             if role.get("weapon") and role.get("base") not in self.base_creatures:  # a base brings its own weapons
