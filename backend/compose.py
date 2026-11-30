@@ -6,7 +6,7 @@ variant of each list has an empty `when` and wins when nothing fits.
 """
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from stats_calculator import dice_expression
 
@@ -18,7 +18,8 @@ GUILDS = {
 _HIT_RE = re.compile(r"(<i>Hit:</i>|Hit:)(\s*\d+ \([^)]*\)\s*\w+ damage|\s*\d+\s*\w+ damage)")
 
 
-def context(card: Dict[str, Any]) -> Dict[str, Any]:
+def context(card: Dict[str, Any], theme: Iterable[str] = ()) -> Dict[str, Any]:
+    """*theme*: the colour identity's words on the card's plane (color_identity.py), weaker than the card's own."""
     faces = card.get("card_faces") or [card]
     types = set()
     for f in faces + [card]:
@@ -29,7 +30,7 @@ def context(card: Dict[str, Any]) -> Dict[str, Any]:
     text = " ".join([card.get("name", ""), card.get("flavor_text") or ""]
                     + [f.get("oracle_text") or "" for f in faces]).lower()
     return {"types": types, "colors": colors, "guild": GUILDS.get(frozenset(colors)),
-            "words": set(re.findall(r"[a-z]+", text))}
+            "words": set(re.findall(r"[a-z]+", text)), "theme": set(theme)}
 
 
 def score(when: Dict[str, List[str]], ctx: Dict[str, Any]) -> int:
@@ -39,7 +40,8 @@ def score(when: Dict[str, List[str]], ctx: Dict[str, Any]) -> int:
         return colours  # a meaning defined only by colour (tutors: black pact, blue research) is decided by it
     fit = (3 * len(ctx["types"] & set(when.get("types", ())))
            + 2 * (ctx["guild"] in when.get("guilds", ()))
-           + 2 * len(ctx["words"] & {w.lower() for w in when.get("words", ())}))
+           + 2 * len(ctx["words"] & {w.lower() for w in when.get("words", ())})
+           + len(ctx.get("theme", set()) - ctx["words"] & {w.lower() for w in when.get("words", ())}))
     return fit + colours if fit else 0
 
 

@@ -16,6 +16,7 @@ from config import (
     KEYWORDS,
 )
 from abilities import BLOCK_RE as _BLOCK_RE, AbilityIndex
+import color_identity
 import compose
 import wiki_identity
 import pricing
@@ -29,6 +30,7 @@ from stats_calculator import (
     apply_trait_adjustments,
     defensive_stats,
     DAMAGE_PER_ROUND,
+    cap_attack_damage,
     fit_attack_damage,
     is_multiattack,
     dice_expression,
@@ -326,12 +328,18 @@ class CardConverter:
         self.ability_stats: Counter = Counter()
         self._nudges: Dict[str, int] = {}
         self.identity: Dict[str, tuple] = {}  # card key -> (role, body, clause) from the MTG Wiki intro
+        path = Path(__file__).resolve().parent.parent / "data" / "wiki" / "planes.json"
+        planes = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        self.planes = {k: (v or {}).get("name") for k, v in planes.items()}  # set code -> plane
 
     @staticmethod
     def _key(card: Dict[str, Any]) -> str:
         return card.get("oracle_id") or card.get("name")
 
     _counterparts = None
+
+    def colour_identity(self, card: Dict[str, Any]) -> Dict[str, Any]:
+        return color_identity.identity(self.planes.get(card.get("set")), card.get("colors") or [])
     PIN_COUNTERPARTS = True  # tests/calibration turn it off to measure the general rules against the official CRs
 
     def _counterpart(self, card: Dict[str, Any]) -> tuple:
@@ -526,7 +534,7 @@ class CardConverter:
         self._calculate_abilities(creature, float(Fraction(cr_key)), types, card)
         inherited = self._merge_type_attributes(creature, primary_types, name_types, row, cr_key)
         self._apply_body_role(creature, card, row, cr_key, inherited)
-        self._color_skew(creature, card.get("colors") or [])
+        self._color_skew(creature, card)
 
         if "flavor_text" in card:
             creature["description"] = card["flavor_text"]
@@ -535,6 +543,7 @@ class CardConverter:
         budget = self._apply_variants(creature, card, row, cr_key, traits["keywords"], traits["budget_left"])
         ac = int(creature["Armor Class"])  # stat variants nudge AC, never past the CR's +-2
         creature["Armor Class"] = max(row["Armor Class"] - 2, min(row["Armor Class"] + 2, ac))
+        self._add_signature(creature, card, row, cr_key)
         self._add_retrieved_abilities(creature, card, row, budget)
         self._add_summons(creature, card, cr_key)
         clause = self.identity.get(self._key(card), (None, None, ""))[2]
@@ -583,7 +592,10 @@ class CardConverter:
 
         self._price_check(creature, cr_key)
         self._fix_multiattack(creature)
-        creature["Actions"] = weapon_riders(creature["Actions"], (creature.get("meta") or "Medium").split()[0], card.get("colors"))
+        creature["Actions"] = weapon_riders(creature["Actions"], (creature.get("meta") or "Medium").split()[0], card.get("colors"),
+                                            self.colour_identity(card)["damage"])
+        # Multiattack fixes and new blocks after fit_attack_damage can push the round past the table again.
+        creature["Actions"] = cap_attack_damage(creature["Actions"], cr_key)
 
         # Provenance, one entry per block in display order (flavor renames titles, never reorders).
         origin, hint = creature.pop("_origin", {}), creature.pop("_hint", {})
@@ -608,6 +620,8 @@ class CardConverter:
                 "CR %s from mana value %s and %s/%s (DMG-style tiering, published-monster baselines)"
                 % (cr_key, card.get("cmc"), card.get("power"), card.get("toughness")),
                 "CR %s: official CR of the D&D counterpart %s" % (cr_key, counterpart))
+        if card.get("colors"):
+            creature["sources"]["basis"] += "; colour identity: %s" % self.colour_identity(card)["name"]
         role, body, _ = self.identity.get(self._key(card), (None, None, ""))
         if role or body:  # the wiki wording itself is never published (CC BY-NC-SA)
             creature["sources"]["basis"] += "; MTG Wiki intro reads as: %s" % ", ".join(x for x in (role, body) if x)
@@ -892,15 +906,9 @@ class CardConverter:
 
     # Colour identity leans the scores a little after the body and role set them:
     # white faith and order, blue intellect, black ambition and endurance, red impulse, green body and instinct.
-    COLOR_SKEW = {"W": {"WIS": 1, "CHA": 1, "DEX": -1}, "U": {"INT": 2, "STR": -1},
-                  "B": {"CHA": 1, "CON": 1, "WIS": -1}, "R": {"STR": 1, "CHA": 1, "WIS": -1},
-                  "G": {"STR": 1, "CON": 1, "INT": -1}}
-
-    def _color_skew(self, creature: Dict[str, Any], colors: List[str]) -> None:
-        total = Counter()
-        for c in colors:
-            total.update(self.COLOR_SKEW.get(c, {}))
-        for attr, step in total.items():
+    def _color_skew(self, creature: Dict[str, Any], card: Dict[str, Any]) -> None:
+        """Ability nudges from what the card's colours mean on its plane (color_identity.py), +-2 at most."""
+        for attr, step in self.colour_identity(card)["skew"].items():
             creature[attr] = min(30, max(1, int(creature.get(attr, 10)) + max(-2, min(2, step))))
             creature[f"{attr}_mod"] = (creature[attr] - 10) // 2
 
@@ -1151,7 +1159,8 @@ class CardConverter:
         mechanics (set keywords, oracle patterns) spend what is left. Returns the
         budget left for retrieved base-monster abilities.
         """
-        ctx = compose.context(card)
+        ident = self.colour_identity(card)
+        ctx = compose.context(card, ident["words"])
         oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card])
         todo = [(k, True) for k in budgeted]
         todo += [(k, False) for k in card.get("keywords") or [] if k in VARIANTS and k not in budgeted]
@@ -1204,6 +1213,21 @@ class CardConverter:
             for t in {t.lower() for f_ in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f_])} - before:
                 creature.setdefault("_prio", {})[t] = 2 + fit  # generic defaults (fit 0) go before matched meanings
         return 99  # retrieved base-monster abilities are trimmed by price too
+
+    def _add_signature(self, creature: Dict[str, Any], card: Dict[str, Any], row: Dict[str, Any], cr_key: str) -> None:
+        """The faction trait of the card's colours on its plane (Golgari regrowth, Jund fire): borrowed from an
+        SRD monster, and the first optional block the price check drops."""
+        ident = self.colour_identity(card)
+        got = self._donor(list(ident["signature"]), row, cr_key) if ident["signature"] else None
+        if not got:
+            return
+        title = _BLOCK_RE.match(got[1]).group(1).lower()
+        if title in {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])}:
+            return
+        field = "Actions" if got[0] != "Traits" else "Traits"
+        self._append_blocks(creature, field, got[1], "colour identity (%s): %s's %s" % (
+            ident["name"], ident["signature"][0], ident["signature"][1].rstrip(".")))
+        creature.setdefault("_prio", {})[title] = 1.5
 
     _TOKEN_RE = re.compile(
         r"create (a|an|one|two|three|four|five|x|that many|\w+) (?:tapped )?(?:(\d+|x)/(\d+|x) )?"

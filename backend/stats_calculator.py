@@ -604,9 +604,11 @@ _SIZE_DICE = {"Large": 2, "Huge": 3, "Gargantuan": 4}  # SRD giants and ogres ro
 _WEAPON_HIT_RE = re.compile(r"(<i>Hit:</i>|Hit:)\s*\d+ \((\d+)d(\d+)(?: ([+-]) (\d+))?\) (\w+) damage(?! plus)")
 
 
-def weapon_riders(actions: str, size: str = "Medium", colors: List[str] = ()) -> str:
-    """A dagger that hits for 4d4 + 1 becomes 1d4 + 1 piercing plus 3d4 poison (DMG 'extra damage' style)."""
-    rider_type = next((RIDER_BY_COLOR[c] for c in "BGRUW" if c in (colors or [])), "poison")
+def weapon_riders(actions: str, size: str = "Medium", colors: List[str] = (), damage: str = None) -> str:
+    """A dagger that hits for 4d4 + 1 becomes 1d4 + 1 piercing plus 3d4 poison (DMG 'extra damage' style).
+    *damage* is the colour identity's type on the creature's plane (color_identity.py); physical ones fall back."""
+    rider_type = damage if damage and damage not in ("piercing", "slashing", "bludgeoning") else \
+        next((RIDER_BY_COLOR[c] for c in "BGRUW" if c in (colors or [])), "poison")
     mult = _SIZE_DICE.get(size, 1)
 
     def _block(b: str) -> str:
