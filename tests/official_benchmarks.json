@@ -1,103 +1,498 @@
 {
- "_about": "Official 5e stat blocks of MTG characters and creatures (Guildmasters' Guide to Ravnica) used as CR targets. card = the MTG card benchmarked; cr = official CR (null until confirmed). Non-guildmaster CRs as reported by the user from the D&D 5e Wiki.",
+ "_about": "Official 5e CRs of MTG cards with a published D&D counterpart, used as CR targets for the general rules. group ravnica = Guildmasters' Guide to Ravnica; realms = named Forgotten Realms characters (CRs as reported by the user, from published adventures); monster = AFR/AFC/CLB cards named like a D&D monster (SRD CR, or data/source/dnd_counterparts.json). cr null until confirmed.",
  "Aurelia": {
   "card": "Aurelia, the Warleader",
-  "cr": "23"
+  "cr": "23",
+  "group": "ravnica"
  },
  "Rakdos": {
   "card": "Rakdos, Lord of Riots",
-  "cr": "24"
+  "cr": "24",
+  "group": "ravnica"
  },
  "Niv-Mizzet": {
   "card": "Niv-Mizzet, Parun",
-  "cr": "26"
+  "cr": "26",
+  "group": "ravnica"
  },
  "Isperia": {
   "card": "Isperia, Supreme Judge",
-  "cr": null
+  "cr": null,
+  "group": "ravnica"
  },
  "Lazav": {
   "card": "Lazav, Dimir Mastermind",
-  "cr": null
+  "cr": null,
+  "group": "ravnica"
  },
  "Jarad Vod Savo": {
   "card": "Jarad, Golgari Lich Lord",
-  "cr": null
+  "cr": null,
+  "group": "ravnica"
  },
  "Borborygmos": {
   "card": "Borborygmos Enraged",
-  "cr": null
+  "cr": null,
+  "group": "ravnica"
  },
  "Obzedat": {
   "card": "Obzedat, Ghost Council",
-  "cr": null
+  "cr": null,
+  "group": "ravnica"
  },
  "Trostani": {
   "card": "Trostani, Selesnya's Voice",
-  "cr": null
+  "cr": null,
+  "group": "ravnica"
  },
  "Prime Speaker Zegana": {
   "card": "Prime Speaker Zegana",
-  "cr": null
+  "cr": null,
+  "group": "ravnica"
  },
  "Krenko": {
   "card": "Krenko, Mob Boss",
-  "cr": null
+  "cr": null,
+  "group": "ravnica"
  },
  "Archon of the Triumvirate": {
   "card": "Archon of the Triumvirate",
-  "cr": "14"
+  "cr": "14",
+  "group": "ravnica"
  },
  "Arclight Phoenix": {
   "card": "Arclight Phoenix",
-  "cr": "12"
+  "cr": "12",
+  "group": "ravnica"
  },
  "Blistercoil Weird": {
   "card": "Blistercoil Weird",
-  "cr": "4"
+  "cr": "4",
+  "group": "ravnica"
  },
  "Bloodfray Giant": {
   "card": "Bloodfray Giant",
-  "cr": "6"
+  "cr": "6",
+  "group": "ravnica"
  },
  "Cackler": {
   "card": "Rakdos Cackler",
-  "cr": "1/2"
+  "cr": "1/2",
+  "group": "ravnica"
  },
  "Deathpact Angel": {
   "card": "Deathpact Angel",
-  "cr": "14"
+  "cr": "14",
+  "group": "ravnica"
  },
  "Firemane Angel": {
   "card": "Firemane Angel",
-  "cr": "12"
+  "cr": "12",
+  "group": "ravnica"
  },
  "Fluxcharger": {
   "card": "Fluxcharger",
-  "cr": "7"
+  "cr": "7",
+  "group": "ravnica"
  },
  "Master of Cruelties": {
   "card": "Master of Cruelties",
-  "cr": "9"
+  "cr": "9",
+  "group": "ravnica"
  },
  "Nivix Cyclops": {
   "card": "Nivix Cyclops",
-  "cr": "8"
+  "cr": "8",
+  "group": "ravnica"
  },
  "Sire of Insanity": {
   "card": "Sire of Insanity",
-  "cr": "12"
+  "cr": "12",
+  "group": "ravnica"
  },
  "Nightveil Specter": {
   "card": "Nightveil Specter",
-  "cr": null
+  "cr": null,
+  "group": "ravnica"
  },
  "Sunder Shaman": {
   "card": "Sunder Shaman",
-  "cr": null
+  "cr": "10",
+  "group": "ravnica"
  },
  "Reckoner": {
   "card": "Boros Reckoner",
-  "cr": null
+  "cr": "4",
+  "group": "ravnica"
+ },
+ "Skyjek Roc": {
+  "card": "Roc Charger",
+  "cr": "2",
+  "group": "ravnica"
+ },
+ "Acererak": {
+  "card": "Acererak the Archlich",
+  "cr": "23",
+  "group": "realms"
+ },
+ "Iymrith": {
+  "card": "Iymrith, Desert Doom",
+  "cr": "23",
+  "group": "realms"
+ },
+ "Duke Zalto": {
+  "card": "Zalto, Fire Giant Duke",
+  "cr": "9",
+  "group": "realms"
+ },
+ "Orcus": {
+  "card": "Orcus, Prince of Undeath",
+  "cr": "26",
+  "group": "realms"
+ },
+ "Tiamat": {
+  "card": "Tiamat",
+  "cr": "30",
+  "group": "realms"
+ },
+ "Xanathar": {
+  "card": "Xanathar, Guild Kingpin",
+  "cr": "13",
+  "group": "realms"
+ },
+ "Volothamp Geddarm": {
+  "card": "Volo, Guide to Monsters",
+  "cr": "1/4",
+  "group": "realms"
+ },
+ "Volothamp Geddarm (CLB)": {
+  "card": "Volo, Itinerant Scholar",
+  "cr": "1/4",
+  "group": "realms"
+ },
+ "Minsc & Boo": {
+  "card": "Minsc, Beloved Ranger",
+  "cr": "10",
+  "group": "realms"
+ },
+ "Jaheira": {
+  "card": "Jaheira, Friend of the Forest",
+  "cr": "13",
+  "group": "realms"
+ },
+ "Imoen": {
+  "card": "Imoen, Mystic Trickster",
+  "cr": "8",
+  "group": "realms"
+ },
+ "Jon Irenicus": {
+  "card": "Jon Irenicus, Shattered One",
+  "cr": "22",
+  "group": "realms"
+ },
+ "Sarevok Anchev": {
+  "card": "Sarevok, Deathbringer",
+  "cr": "15",
+  "group": "realms"
+ },
+ "Viconia DeVir": {
+  "card": "Viconia, Drow Apostate",
+  "cr": "13",
+  "group": "realms"
+ },
+ "Faldorn": {
+  "card": "Faldorn, Dread Wolf Herald",
+  "cr": "13",
+  "group": "realms"
+ },
+ "Baba Lysaga": {
+  "card": "Baba Lysaga, Night Witch",
+  "cr": "11",
+  "group": "realms"
+ },
+ "Liara Portyr": {
+  "card": "Commander Liara Portyr",
+  "cr": "4",
+  "group": "realms"
+ },
+ "Mahadi the Rakshasa": {
+  "card": "Mahadi, Emporium Master",
+  "cr": "14",
+  "group": "realms"
+ },
+ "Raggadragga": {
+  "card": "Raggadragga, Goreguts Boss",
+  "cr": "4",
+  "group": "realms"
+ },
+ "Ulder Ravengard": {
+  "card": "Duke Ulder Ravengard",
+  "cr": "5",
+  "group": "realms"
+ },
+ "Durnan": {
+  "card": "Durnan of the Yawning Portal",
+  "cr": "9",
+  "group": "realms"
+ },
+ "Drizzt Do'Urden": {
+  "card": "Drizzt Do'Urden",
+  "cr": "15",
+  "group": "realms"
+ },
+ "monster: Blink Dog": {
+  "card": "Blink Dog",
+  "cr": "1/4",
+  "group": "monster"
+ },
+ "monster: Wight": {
+  "card": "Wight",
+  "cr": "3",
+  "group": "monster"
+ },
+ "monster: Owlbear": {
+  "card": "Owlbear",
+  "cr": "3",
+  "group": "monster"
+ },
+ "monster: Xorn": {
+  "card": "Xorn",
+  "cr": "5",
+  "group": "monster"
+ },
+ "monster: Purple Worm": {
+  "card": "Purple Worm",
+  "cr": "15",
+  "group": "monster"
+ },
+ "monster: Drider": {
+  "card": "Drider",
+  "cr": "6",
+  "group": "monster"
+ },
+ "monster: Ochre Jelly": {
+  "card": "Ochre Jelly",
+  "cr": "2",
+  "group": "monster"
+ },
+ "monster: Young Red Dragon": {
+  "card": "Young Red Dragon // Bathe in Gold",
+  "cr": "10",
+  "group": "monster"
+ },
+ "monster: Vampire Spawn": {
+  "card": "Vampire Spawn",
+  "cr": "5",
+  "group": "monster"
+ },
+ "monster: Gelatinous Cube": {
+  "card": "Gelatinous Cube",
+  "cr": "2",
+  "group": "monster"
+ },
+ "monster: Rust Monster": {
+  "card": "Rust Monster",
+  "cr": "1/2",
+  "group": "monster"
+ },
+ "monster: Death Kiss": {
+  "card": "Death Kiss",
+  "cr": "10",
+  "group": "monster"
+ },
+ "monster: Iron Golem": {
+  "card": "Iron Golem",
+  "cr": "16",
+  "group": "monster"
+ },
+ "monster: Ancient Gold Dragon": {
+  "card": "Ancient Gold Dragon",
+  "cr": "24",
+  "group": "monster"
+ },
+ "monster: Ancient Copper Dragon": {
+  "card": "Ancient Copper Dragon",
+  "cr": "21",
+  "group": "monster"
+ },
+ "monster: Marut": {
+  "card": "Marut",
+  "cr": "25",
+  "group": "monster"
+ },
+ "monster: Bulette": {
+  "card": "Bulette",
+  "cr": "5",
+  "group": "monster"
+ },
+ "monster: Lurking Roper": {
+  "card": "Lurking Roper",
+  "cr": "5",
+  "group": "monster"
+ },
+ "monster: Hezrou": {
+  "card": "Hezrou // Demonic Stench",
+  "cr": "8",
+  "group": "monster"
+ },
+ "monster: Froghemoth": {
+  "card": "Froghemoth",
+  "cr": "10",
+  "group": "monster"
+ },
+ "monster: Guardian Naga": {
+  "card": "Guardian Naga // Banishing Coils",
+  "cr": "10",
+  "group": "monster"
+ },
+ "monster: Balor": {
+  "card": "Balor",
+  "cr": "19",
+  "group": "monster"
+ },
+ "monster: Sea Hag": {
+  "card": "Sea Hag // Aquatic Ingress",
+  "cr": "2",
+  "group": "monster"
+ },
+ "monster: Ancient Brass Dragon": {
+  "card": "Ancient Brass Dragon",
+  "cr": "20",
+  "group": "monster"
+ },
+ "monster: Displacer Beast": {
+  "card": "Displacer Beast",
+  "cr": "3",
+  "group": "monster"
+ },
+ "monster: Clay Golem": {
+  "card": "Clay Golem",
+  "cr": "9",
+  "group": "monster"
+ },
+ "monster: Ancient Bronze Dragon": {
+  "card": "Ancient Bronze Dragon",
+  "cr": "22",
+  "group": "monster"
+ },
+ "monster: Mind Flayer": {
+  "card": "Mind Flayer",
+  "cr": "7",
+  "group": "monster"
+ },
+ "monster: Ancient Silver Dragon": {
+  "card": "Ancient Silver Dragon",
+  "cr": "23",
+  "group": "monster"
+ },
+ "monster: Nalfeshnee": {
+  "card": "Nalfeshnee",
+  "cr": "13",
+  "group": "monster"
+ },
+ "monster: Intellect Devourer": {
+  "card": "Intellect Devourer",
+  "cr": "2",
+  "group": "monster"
+ },
+ "monster: Dragon Turtle": {
+  "card": "Dragon Turtle",
+  "cr": "17",
+  "group": "monster"
+ },
+ "monster: Adult Gold Dragon": {
+  "card": "Adult Gold Dragon",
+  "cr": "17",
+  "group": "monster"
+ },
+ "monster: Stirge": {
+  "card": "Stirge",
+  "cr": "1/8",
+  "group": "monster"
+ },
+ "monster: Chain Devil": {
+  "card": "Chain Devil",
+  "cr": "8",
+  "group": "monster"
+ },
+ "monster: Flumph": {
+  "card": "Flumph",
+  "cr": "1/8",
+  "group": "monster"
+ },
+ "monster: The Tarrasque": {
+  "card": "The Tarrasque",
+  "cr": "30",
+  "group": "monster"
+ },
+ "monster: Ghastly Death Tyrant": {
+  "card": "Ghastly Death Tyrant",
+  "cr": "14",
+  "group": "monster"
+ },
+ "monster: Githzerai Monk": {
+  "card": "Githzerai Monk",
+  "cr": "2",
+  "group": "monster"
+ },
+ "monster: Rug of Smothering": {
+  "card": "Rug of Smothering",
+  "cr": "2",
+  "group": "monster"
+ },
+ "monster: Ettercap": {
+  "card": "Ettercap // Web Shot",
+  "cr": "2",
+  "group": "monster"
+ },
+ "monster: Elder Brain": {
+  "card": "Elder Brain",
+  "cr": "14",
+  "group": "monster"
+ },
+ "monster: Baleful Beholder": {
+  "card": "Baleful Beholder",
+  "cr": "13",
+  "group": "monster"
+ },
+ "monster: Nothic": {
+  "card": "Nothic",
+  "cr": "2",
+  "group": "monster"
+ },
+ "monster: Demilich": {
+  "card": "Demilich",
+  "cr": "18",
+  "group": "monster"
+ },
+ "monster: Yuan-Ti Malison": {
+  "card": "Yuan-Ti Malison",
+  "cr": "3",
+  "group": "monster"
+ },
+ "monster: Flameskull": {
+  "card": "Flameskull",
+  "cr": "4",
+  "group": "monster"
+ },
+ "monster: Vrock": {
+  "card": "Vrock",
+  "cr": "6",
+  "group": "monster"
+ },
+ "monster: Death Tyrant": {
+  "card": "Death Tyrant",
+  "cr": "14",
+  "group": "monster"
+ },
+ "monster: Manticore": {
+  "card": "Manticore",
+  "cr": "3",
+  "group": "monster"
+ },
+ "monster: Young Blue Dragon": {
+  "card": "Young Blue Dragon // Sand Augury",
+  "cr": "9",
+  "group": "monster"
  }
 }

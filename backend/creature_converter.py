@@ -332,6 +332,7 @@ class CardConverter:
         return card.get("oracle_id") or card.get("name")
 
     _counterparts = None
+    PIN_COUNTERPARTS = True  # tests/calibration turn it off to measure the general rules against the official CRs
 
     def _counterpart(self, card: Dict[str, Any]) -> tuple:
         """(SRD monster key or None, official CR or None, label) when the card *is* a published D&D creature.
@@ -503,6 +504,8 @@ class CardConverter:
         traits = apply_trait_adjustments(score, keywords, [])
         cr_key = snap_cr(traits["cr"])
         _, official, counterpart = self._counterpart(card)
+        if not self.PIN_COUNTERPARTS:
+            official = None
         if official in CHALLENGE_RATINGS:  # a published D&D creature keeps its published CR
             cr_key = official
         row = CHALLENGE_RATINGS[cr_key]
@@ -735,7 +738,12 @@ class CardConverter:
     # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
     # a few printings is not treated as dramatically less important than one with many variants.
     BASE_OFFSET, BASE_SLOPE = 2.0, 1.0
-    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.20, 0.05, 4.0  # fitted to the 11 official non-guildmaster blocks
+    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.20, 0.05, 4.0
+    NOTABLE_LEGEND = 0.0
+    # D&D prices these types above what their mana buys in MTG: residuals against the official CRs in
+    # tests/official_benchmarks.json grow with size (young dragon +1..3 steps, adult +6, ancient +9), so a factor,
+    # not a step. Fitted by grid search, shrunk below the best fit (1.5) because the groups are small (10/4/2).
+    TYPE_FACTOR = {"Dragon": 1.4, "Beholder": 1.3, "Golem": 1.3}  # fitted to the 11 official non-guildmaster blocks
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38
     ICONIC_GATED_FLOOR = 3.1
@@ -802,8 +810,10 @@ class CardConverter:
         score = self.BASE_OFFSET + self.BASE_SLOPE * score
         rank = {"uncommon": 1, "rare": 2, "mythic": 3}.get(card.get("rarity"), 0)
         gold = len(card.get("colors") or []) >= 2 or "/" in (card.get("mana_cost") or "")
-        score += min(self.NOTABLE_CAP, score * (self.NOTABLE_GOLD * gold + self.NOTABLE_RARITY * rank))
-        return score
+        score += min(self.NOTABLE_CAP, score * (self.NOTABLE_GOLD * gold + self.NOTABLE_RARITY * rank
+                                                 + self.NOTABLE_LEGEND * legendary))
+        words = card.get("type_line", "").split(" — ")[-1].split()
+        return score * max([self.TYPE_FACTOR[w] for w in words if w in self.TYPE_FACTOR] + [1.0])
 
     # ------------------------------------------------------------------
     # Ability score calculation (improved)
