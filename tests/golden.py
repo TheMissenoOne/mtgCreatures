@@ -26,7 +26,7 @@ CASES = {
     "Gisa, Glorious Resurrector": (r"humanoid", [r"(?i)animate dead|zombie|undead"], []),
     "Lotleth Giant": (r"^(Huge|Large) undead", [], []),
     "Shivan Dragon": (r"^(Large|Huge) dragon", [r"(?i)fire"], []),
-    "Llanowar Elves": (r"humanoid \(elf\)", [], [r"[2-9](nd|rd|th) level \("]),  # CR 1/4 at most: 1st-level slots
+    "Llanowar Elves": (r"humanoid \(elf\)", [], [r"[3-9](rd|th) level \("]),  # CR 1 at most: 2nd-level slots
     # Ravnica: shape and identity checks
     "Skarrgan Hellkite": (r"^(Large|Huge) dragon", [r"(?i)fire"], []),
     "Isperia, Supreme Judge": (r"^Large monstrosity", [], [r"Corrosive"]),

@@ -16,7 +16,8 @@ from stats_calculator import CR_KEYS, snap_cr
 
 ROOT = Path(__file__).resolve().parent.parent
 GRID = {"ICONIC": [0.223], "ICONIC_MYTHIC_FLOOR": [2.38],
-        "ICONIC_GATED_FLOOR": [3.1], "NOTABLE_GOLD": [0.5, 0.7, 0.9], "NOTABLE_RARITY": [0.3, 0.45, 0.6]}
+        "ICONIC_GATED_FLOOR": [3.1], "BASE_OFFSET": [1.5, 2.0, 2.5], "BASE_SLOPE": [1.0],
+        "NOTABLE_GOLD": [0.2, 0.35, 0.5], "NOTABLE_RARITY": [0.05, 0.15]}
 
 
 def main_():

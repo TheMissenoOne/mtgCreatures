@@ -642,7 +642,8 @@ class CardConverter:
     # The linear repeated-card signal remains tuned to official Niv-Mizzet (CR 26). Repeated mythics
     # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
     # a few printings is not treated as dramatically less important than one with many variants.
-    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.70, 0.45, 4.0  # fitted to the 11 official non-guildmaster blocks
+    BASE_OFFSET, BASE_SLOPE = 2.0, 1.0
+    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.20, 0.05, 4.0  # fitted to the 11 official non-guildmaster blocks
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38
     ICONIC_GATED_FLOOR = 3.1
@@ -701,9 +702,11 @@ class CardConverter:
             score *= factor
             if factor > 1:
                 return score
-        # Notable creatures: the official Ravnica stat blocks (tests/official_benchmarks.json) sit well above the
-        # mana-value curve for multicolour/hybrid and higher-rarity cards (Nivix Cyclops, Arclight Phoenix...).
-        # Single-colour commons are untouched; the lift is capped so no ordinary card jumps more than 4 steps.
+        # Official Ravnica stat blocks (tests/official_benchmarks.json) sit above the mana-value curve: the base
+        # rises BASE_OFFSET steps (Grizzly Bears CR 1/2 -> 2, the user's 2-3 range), and multicolour/hybrid and
+        # higher-rarity cards get a small capped lift. Chosen as the least site-wide change within 0.2 steps of
+        # the best benchmark fit (backend/calibrate.py); iconic legends keep their own calibrated factor.
+        score = self.BASE_OFFSET + self.BASE_SLOPE * score
         rank = {"uncommon": 1, "rare": 2, "mythic": 3}.get(card.get("rarity"), 0)
         gold = len(card.get("colors") or []) >= 2 or "/" in (card.get("mana_cost") or "")
         score += min(self.NOTABLE_CAP, score * (self.NOTABLE_GOLD * gold + self.NOTABLE_RARITY * rank))
