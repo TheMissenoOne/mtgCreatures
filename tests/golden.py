@@ -26,6 +26,9 @@ CASES = {
     # Ravnica: shape and identity checks
     "Skarrgan Hellkite": (r"^(Large|Huge) dragon", [r"(?i)fire"], []),
     "Isperia, Supreme Judge": (r"^Large monstrosity", [], [r"Corrosive"]),
+    # Official Aurelia (Guildmasters' Guide to Ravnica p. 230): celestial commander, CR 23.
+    # Keep the generated prose SRD/OGL-derived; this regression only locks tier and command identity.
+    "Aurelia, the Warleader": (r"celestial", [r"Leadership", r"Legendary Resistance"], [r"Corrosive"], "23"),
     "Rakdos Cackler": (r"fiend", [], []),
     "Nightveil Sprite": (r"^(Tiny|Small) fey", [], []),
     "Blistercoil Weird": (r"elemental", [], [r"Unarmed Strike"]),
