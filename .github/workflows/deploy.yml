@@ -23,13 +23,26 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
+      # deploy-pages sometimes fails to find the just-uploaded artifact (transient GitHub API error);
+      # wait and try once more before failing the run.
+      - id: first
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - if: steps.first.outcome == 'failure'
+        run: sleep 60
+
+      - id: retry
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+
       - id: deployment
-        uses: actions/deploy-pages@v4
+        run: echo "page_url=${{ steps.first.outputs.page_url || steps.retry.outputs.page_url }}" >> "$GITHUB_OUTPUT"
