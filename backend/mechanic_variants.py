@@ -184,6 +184,47 @@ VARIANTS = {
         # of the forced-attack aura the official Master of Cruelties stat block gives that card.
         T("strife", "Warmonger Fiend", "Aura of Strife.", 2),
     ],
+    # Keywords the old hand-written dictionary (config.KEYWORDS) covered: now real donor blocks only.
+    "Regenerate": [
+        T("vampire_regen", "Vampire Spawn", "Regeneration.", 2, types=["Vampire"]),
+        T("oni_regen", "Oni", "Regeneration.", 2, types=["Ogre", "Demon"]),
+        T("vine_regen", "Vine Lord", "Regeneration.", 2, types=["Plant", "Treefolk", "Fungus", "Elemental"], colors=["G"]),
+        T("tide_regen", "Shellycoat", "Regeneration.", 1, types=["Merfolk", "Fish", "Faerie", "Spirit"]),
+        T("regen", "Troll", "Regeneration.", 2),
+    ],
+    "Protection": [
+        T("holy_mind", "Couatl", "Shielded Mind.", 1, colors=["W"], words=["mind", "holy", "ward"]),
+        T("angelic_resist", "Deva", "Magic Resistance.", 2, types=["Angel", "Cleric", "Knight", "Archon"]),
+        T("rakshasa", "Rakshasa", "Limited Magic Immunity.", 3, types=["Demon", "Devil", "Cat"]),
+        T("protection", "Imp", "Magic Resistance.", 1),
+    ],
+    "Infect": [
+        K("withering", "Ghost", "Withering Touch.", 2, types=["Spirit", "Specter", "Shade"]),
+        T("oil_flesh", "Ala", "Poison Flesh.", 2, types=["Phyrexian", "Horror", "Ooze"], words=["oil", "phyrexian"]),
+        K("venom_bite", "Giant Poisonous Snake", "Bite.", 1, types=["Snake", "Serpent"]),
+        K("infect", "Shadow", "Strength Drain.", 2),
+    ],
+    "Toxic": [
+        K("sting", "Giant Wasp", "Sting.", 1, types=["Insect", "Scorpion"]),
+        T("potent", "Death Butterfly Swarm", "Potent Poison.", 2, types=["Phyrexian", "Horror"], words=["oil"]),
+        K("toxic", "Giant Poisonous Snake", "Bite.", 1),
+    ],
+    "Fear": [
+        A("visage", "Ghost", "Horrifying Visage.", 2, types=["Spirit", "Specter", "Shade", "Zombie", "Skeleton"]),
+        A("glare", "Mummy", "Dreadful Glare.", 2, types=["Mummy"], words=["decay", "wither"]),
+        T("horrific", "Sea Hag", "Horrific Appearance.", 2, types=["Hag", "Horror", "Nightmare"]),
+        A("fear", "Quasit", "Scare.", 1),
+    ],
+    "Bushido": [
+        T("brave", "Knight", "Brave.", 1, types=["Samurai", "Knight"]),
+        T("brute", "Gladiator", "Brute.", 2, types=["Warrior", "Ogre", "Oni"]),
+        T("bushido", "Hobgoblin", "Martial Advantage.", 1),
+    ],
+    "Bloodthirst": [
+        T("shark_frenzy", "Hunter Shark", "Blood Frenzy.", 1, types=["Shark", "Fish", "Vampire", "Leech"]),
+        T("rampage", "Gnoll", "Rampage.", 2, types=["Gnoll", "Hyena", "Wolf", "Dog"]),
+        T("bloodthirst", "Sahuagin", "Blood Frenzy.", 1),
+    ],
     # Landwalk: slipping through terrain the defender holds (the land word in the card picks the terrain).
     "Landwalk": [
         T("forest", "Dryad", "Tree Stride.", 1, words=["forestwalk"]),
@@ -794,7 +835,8 @@ if __name__ == "__main__":
     SECTION = {"attack": "Actions", "trait": "Traits", "action": "Actions"}
     WHEN_KEYS = {"types", "colors", "guilds", "words"}
     GUILDS = {"Azorius", "Dimir", "Rakdos", "Golgari", "Selesnya", "Orzhov", "Izzet", "Gruul", "Boros", "Simic"}
-    COVERAGE = ["Landwalk", "Scry", "Shroud", "Goad", "Flying", "First strike", "Double strike", "Deathtouch", "Lifelink", "Trample", "Vigilance", "Haste",
+    COVERAGE = ["Regenerate", "Protection", "Infect", "Toxic", "Fear", "Bushido", "Bloodthirst",
+                "Landwalk", "Scry", "Shroud", "Goad", "Flying", "First strike", "Double strike", "Deathtouch", "Lifelink", "Trample", "Vigilance", "Haste",
                 "Reach", "Menace", "Hexproof", "Indestructible", "Defender", "Flash", "Ward", "Prowess",
                 "Convoke", "Bloodrush", "Scavenge", "Unleash", "Detain", "Overload", "Cipher", "Extort", "Evolve",
                 "Battalion", "Populate", "Radiance", "Haunt", "Replicate", "Forecast", "Graft", "Dredge", "Transmute",

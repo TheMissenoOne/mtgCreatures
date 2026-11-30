@@ -1228,8 +1228,11 @@ class CardConverter:
         ident = self.colour_identity(card)
         ctx = compose.context(card, ident["words"] | self._affinity(card)["words"])
         oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card])
-        todo = [(k, True) for k in budgeted]
-        todo += [(k, False) for k in card.get("keywords") or [] if k in VARIANTS and k not in budgeted]
+        # Keyword names differ in case between the cost table ("First Strike") and Scryfall ("First strike").
+        vkey = {k.lower(): k for k in VARIANTS}
+        todo = [(vkey.get(k.lower(), k), True) for k in budgeted]
+        todo += [(vkey[k.lower()], False) for k in card.get("keywords") or []
+                 if k.lower() in vkey and k.lower() not in {b.lower() for b in budgeted}]
         todo += [(k, False) for k in VARIANTS if k.startswith("pattern:") and k != "pattern:token_creation"
                  and re.search(PATTERN_REGEX.get(k) or VARIANTS[k][0].get("regex", "$^"), oracle, re.I)]
         if any(k == "pattern:tutor" for k, _ in todo):  # a tutor already is the card advantage
@@ -1249,9 +1252,7 @@ class CardConverter:
 
         for key, paid in todo:
             v = compose.pick([x for x in VARIANTS.get(key, []) if fits_cr(x)], ctx)
-            if not v:
-                if paid and key in KEYWORDS:  # ponytail: keywords without a donor keep their old block
-                    self._append_blocks(creature, "Traits", KEYWORDS[key], "%s: keyword dictionary" % key)
+            if not v:  # no fitting donor block: the keyword adds nothing (no hand-written text)
                 continue
             # No budget gate: every card ability with a meaning is added; _price_check trims by fit and price.
             fit = compose.score(v.get("when", {}), ctx)
@@ -1367,10 +1368,15 @@ class CardConverter:
                    " In that form it gains: %s." % ", ".join(k.lower() for k in gained) if gained else "",
                    "," + bonus.rstrip(",") if bonus else ""))
         self._append_blocks(creature, "Traits", rule, "back face: %s" % back["name"])
-        for k in gained:
-            for b in _FULL_BLOCK_RE.finditer(KEYWORDS[k]):
-                self._append_blocks(creature, "Traits", origin="back face keyword: %s" % k, html=re.sub(
-                    r"<h4>(.*?)\.</h4>", r"<h4>\1 (Transformed Only).</h4>", b.group(0), count=1))
+        vkey = {k.lower(): k for k in VARIANTS}
+        ctx = compose.context(back)
+        for k in gained:  # the back face's keywords borrow donor blocks like the front's (no hand-written text)
+            v = compose.pick([x for x in VARIANTS.get(vkey.get(k.lower()), []) if x.get("donor")], ctx)
+            got = self._donor(v["donor"], CHALLENGE_RATINGS[cr_key], cr_key) if v else None
+            if got:
+                self._append_blocks(creature, "Traits", origin="back face keyword: %s (%s's %s)" % (
+                    k, v["donor"][0], v["donor"][1].rstrip(".")), html=re.sub(
+                    r"<h4>(.*?)\.</h4>", r"<h4>\1 (Transformed Only).</h4>", got[1], count=1))
 
     _SIZES = ("Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan")
     _SLOTS = {1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1, 9: 1}

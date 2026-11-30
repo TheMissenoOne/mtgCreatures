@@ -246,6 +246,8 @@ COLOR_TRAIT_BALANCE = {
 # KEYWORDS (D&D 5e mechanics for statblock display)
 # ==========================================================
 # MTG keywords converted to authentic D&D 5e mechanics
+# Keys name the keywords the engine recognises and prices (KEYWORD_BALANCE). The block texts are no longer
+# published: every keyword borrows a real SRD / Tome of Beasts block from mechanic_variants.VARIANTS.
 KEYWORDS = {
 
     # Core MTG → D&D 5e conversions
