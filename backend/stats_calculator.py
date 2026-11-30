@@ -109,7 +109,7 @@ class StatBlockCalculator:
 
     @staticmethod
     def calculate_card_cr(cmc: float, power: float, toughness: float, rarity: str = "common",
-                          mana_cost: str = "", colors: int = 0, edhrec_rank: int = 0) -> float:
+                          mana_cost: str = "", colors: int = 0, edhrec_rank: int = 0, extra_mana: float = 0.0) -> float:
         """Target CR score (ladder position, see snap_cr) for a card before traits.
 
         Mana value sets the tier (coloured pips count 1.15 mana, each colour past the first adds 1/4
@@ -118,8 +118,9 @@ class StatBlockCalculator:
         toughness against the vanilla curve (2 per mana) moves it one step per
         doubling (max 2); rarity adds at most 3/4 of a step. Creature type and
         rarity no longer inflate the tier: a mythic 2-drop is still a 2-drop.
+        *extra_mana* (see extra_cost_mana) is what additional costs and upkeep drawbacks are worth in mana.
         """
-        mv = max(1.0, cmc)
+        mv = max(1.0, cmc + extra_mana)
         pt = power + toughness
         if pt <= 0:
             return 0.0
@@ -131,6 +132,33 @@ class StatBlockCalculator:
         score += max(-2.0, min(2.0, math.log2(pt / (2 * mv))))
         score += RARITY_STEP.get(rarity, 0.0)
         return max(0.0, score)
+
+
+# What extra casting costs and staying-in-play drawbacks are worth in mana: the card's stats were paid
+# for partly with them, so they count like mana value. ponytail: hand-set heuristics, capped at 3 mana.
+ADDITIONAL_COST = ((r"\bsacrifice", 2.0), (r"\bdiscard", 1.0), (r"pay \d+ life|exile [^.]*graveyard|\btap ", 0.5))
+EXTRA_COSTS = (
+    (r"when [^.]* enters[^.]*, sacrifice (?:a|an|two|another) ", 2.0),
+    (r"sacrifice (?:this creature|~) at the beginning of the next end step|at the beginning of the end step, sacrifice (?:this creature|~)", 2.0),
+    (r"cumulative upkeep|\becho\b|vanishing \d|fading \d", 1.0),
+    (r"at the beginning of your upkeep, [^.]*(?:sacrifice|unless you pay|you lose \d+ life|discard)", 1.0),
+    (r"doesn't untap during your untap step", 1.0),
+    (r"can't block|can't attack", 0.5),
+)
+
+
+def extra_cost_mana(oracle: str, name: str = "") -> float:
+    text = re.sub(r"\([^)]*\)", "", (oracle or "").lower()).replace((name or "").lower().split(" // ")[0] or "\0", "~")
+    # An activated ability's cost or effect is optional, not a drawback ("{2}: +1/+1 ... sacrifice it at end step").
+    text = "\n".join(line for line in text.split("\n") if not re.match(r"[^:]*\}[^:]*:", line))
+    text = re.sub(r"[^.\n]*\byou may\b[^.\n]*\.?", "", text)  # "you may sacrifice ..." is a choice, not a cost
+    total = 0.0
+    for sentence in re.findall(r"as an additional cost to cast[^.]*", text):
+        options = [v for pattern, v in ADDITIONAL_COST if re.search(pattern, sentence)]
+        if options:  # "sacrifice a creature, discard a card, or pay 4 life": the caster pays the cheapest
+            total += min(options) if " or " in sentence else sum(options)
+    total += sum(v for pattern, v in EXTRA_COSTS if re.search(pattern, text, re.M))
+    return min(3.0, total)
 
 
 RARITY_STEP = {"common": 0.0, "uncommon": 0.25, "rare": 0.5, "mythic": 0.75}
@@ -541,6 +569,15 @@ def tidy_spellcasting(traits: str) -> str:
 
 
 if __name__ == "__main__":
+    assert extra_cost_mana("As an additional cost to cast this spell, sacrifice a creature.") == 2.0
+    assert extra_cost_mana("Echo {3}{R}\nTrample") == 1.0
+    assert extra_cost_mana("At the beginning of your upkeep, sacrifice Foo unless you pay {1}.", "Foo") == 1.0
+    assert extra_cost_mana("Flying") == 0
+    assert extra_cost_mana("As an additional cost to cast this spell, sacrifice a creature, discard a card, or pay 4 life.") == 0.5
+    assert extra_cost_mana("Create a token copy. Sacrifice it at the beginning of the next end step.") == 0
+    assert extra_cost_mana("As an additional cost to cast this spell, you may sacrifice any number of creatures.") == 0
+    assert extra_cost_mana("Echo {2}{R} (At the beginning of your upkeep, ... sacrifice it unless you pay its echo cost.)") == 1.0
+    assert extra_cost_mana("{2}: It gets +1/+1. Sacrifice it at the beginning of the next end step.") == 0
     srd = ("<property-block><h4>Innate Spellcasting.</h4><p>Innately:<br>1/day each: <i>Shield, Fire Bolt, Sleep</i></p></property-block>"
            "<property-block><h4>Scholar Craft.</h4><p>A 5th-level spellcaster. It has the following wizard spells prepared: - Cantrips (at will): fire bolt, light"
            " - 1st level (4 slots): shield, magic missile</p></property-block>")

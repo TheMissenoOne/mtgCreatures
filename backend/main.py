@@ -59,7 +59,7 @@ BULK_MAX_AGE = 7 * 86400
 UB_QUERY = "https://api.scryfall.com/cards/search?q=is%3Aub+not%3Areprint&unique=cards"  # every card type
 UB_CACHE = ROOT / "data" / "cache" / "ub_oracle_ids_all.json"
 WIKI_API = "https://mtg.wiki/api.php"
-WIKI_PAGE = "https://mtg.wiki/page/"
+WIKI_PAGE = "https://mtg.fandom.com/wiki/"  # the link the site shows; mtg.wiki (same page titles, it forked from it) is only queried
 
 BAD_LAYOUTS = {"token", "double_faced_token", "emblem", "art_series"}
 BAD_SET_TYPES = {"token", "memorabilia", "funny", "minigame"}
@@ -200,7 +200,10 @@ def wiki_titles(card) -> tuple:
 
 def wiki_url(card, pages):
     name, subtype = wiki_titles(card)
-    title = pages.get(name) or pages.get(subtype)
+    title = pages.get(name)
+    if not title and "Legendary" in card.get("type_line", ""):
+        title = name.split(",")[0]  # the character's own page: "Veyran, Voice of Duality" -> Veyran
+    title = title or pages.get(subtype)
     return WIKI_PAGE + urllib.parse.quote(title.replace(" ", "_"), safe="/#") if title else None
 
 

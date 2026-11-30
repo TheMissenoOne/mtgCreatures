@@ -35,7 +35,9 @@ from stats_calculator import (
     scale_rolls,
     snap_cr,
     trim_spells,
+    extra_cost_mana,
     weapon_riders,
+    WEAPON_DICE,
     max_spell_level,
     _ordinal,
     CR_KEYS,
@@ -465,6 +467,7 @@ class CardConverter:
         self._calculate_abilities(creature, float(Fraction(cr_key)), types, card)
         inherited = self._merge_type_attributes(creature, primary_types, name_types, row, cr_key)
         self._apply_body_role(creature, card, row, cr_key, inherited)
+        self._color_skew(creature, card.get("colors") or [])
 
         if "flavor_text" in card:
             creature["description"] = card["flavor_text"]
@@ -704,6 +707,7 @@ class CardConverter:
             float(card.get("cmc", 1)), float(card.get("power", 0)),
             float(card.get("toughness", 0)), card.get("rarity", "common"),
             card.get("mana_cost") or "", len(card.get("colors") or []), int(card.get("edhrec_rank") or 0),
+            extra_cost_mana(" ".join(f.get("oracle_text") or "" for f in (card.get("card_faces") or [card])[:1]), card.get("name", "")),
         )
         legendary = "Legendary" in card.get("type_line", "")
         rarity = card.get("rarity")
@@ -772,20 +776,6 @@ class CardConverter:
             if cmc >= 4:
                 scores["INT"] = base + min(4, round((cmc - 3) * 0.6))
 
-            # Color-based adjustments
-            if "W" in colors:
-                scores["WIS"] = max(scores["WIS"], base + 2)
-            if "U" in colors:
-                scores["INT"] = max(scores["INT"], base + 3)
-            if "B" in colors:
-                scores["CHA"] = max(scores["CHA"], base + 2)
-            if "G" in colors:
-                scores["CON"] = max(scores["CON"], base + 1)
-                scores["WIS"] = max(scores["WIS"], base + 1)
-            # Red adds fury; slight STR/DEX
-            if "R" in colors:
-                scores["STR"] = max(scores["STR"], base + 1)
-
             # Oracle-line hints: nearest attribute descriptors nudge each score (abilities.py)
             self._nudges = self.abilities.nudges(card)
             for attr, step in self._nudges.items():
@@ -818,6 +808,20 @@ class CardConverter:
 
         # Recalculate modifiers
         for attr in ATTRIBUTES:
+            creature[f"{attr}_mod"] = (creature[attr] - 10) // 2
+
+    # Colour identity leans the scores a little after the body and role set them:
+    # white faith and order, blue intellect, black ambition and endurance, red impulse, green body and instinct.
+    COLOR_SKEW = {"W": {"WIS": 1, "CHA": 1, "DEX": -1}, "U": {"INT": 2, "STR": -1},
+                  "B": {"CHA": 1, "CON": 1, "WIS": -1}, "R": {"STR": 1, "CHA": 1, "WIS": -1},
+                  "G": {"STR": 1, "CON": 1, "INT": -1}}
+
+    def _color_skew(self, creature: Dict[str, Any], colors: List[str]) -> None:
+        total = Counter()
+        for c in colors:
+            total.update(self.COLOR_SKEW.get(c, {}))
+        for attr, step in total.items():
+            creature[attr] = min(30, max(1, int(creature.get(attr, 10)) + max(-2, min(2, step))))
             creature[f"{attr}_mod"] = (creature[attr] - 10) // 2
 
     # ------------------------------------------------------------------
@@ -1306,6 +1310,14 @@ class CardConverter:
         # Some base records glued the next attack into their Multiattack paragraph; keep its first sentence.
         actions = [re.sub(r"(<h4>Multiattack\.</h4><p>[^.]*\.).*?</p>", r"\1</p>", b, flags=re.S)
                    if "<h4>Multiattack" in b and "Hit:" in b else b for b in actions]
+        if re.search(r"level spellcaster", creature["Traits"] + inherited["Traits"]):
+            # A wizard efreet casts; the efreeti's scimitar is the body donor's gear, not the character's.
+            # Kept only when it would leave the creature without any attack.
+            hint = creature.get("_hint", {})
+            gear = [b for b in actions if "Weapon Attack" in b and hint.get(_BLOCK_RE.match(b).group(1).lower(), "").startswith("base monster")
+                    and any(re.search(r"\b%ss?\b" % w, _BLOCK_RE.match(b).group(1).lower()) for w in WEAPON_DICE)]
+            if gear and any("Hit:" in b for b in actions if b not in gear) or "Hit:" in creature["Actions"]:
+                actions = [b for b in actions if b not in gear]
         multi = [b for b in actions if _BLOCK_RE.match(b).group(1).lower() == "multiattack."]
         # Two attacks, then a damaging save (breath), then other attacks, then the rest.
         pool = [b for b in actions if b not in multi]
