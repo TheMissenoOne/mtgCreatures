@@ -737,14 +737,16 @@ class CardConverter:
     # The linear repeated-card signal remains tuned to official Niv-Mizzet (CR 26). Repeated mythics
     # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
     # a few printings is not treated as dramatically less important than one with many variants.
-    BASE_OFFSET, BASE_SLOPE = 1.75, 1.1
-    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.0, 0.05, 12.0
+    BASE_OFFSET, BASE_SLOPE = -1.0, 1.4
+    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.0, 0.05, 20.0
     NOTABLE_LEGEND = 0.5
-    # BASE_*, NOTABLE_* and TYPE_FACTOR minimise the total CR-step error against all 90 official CRs in
-    # tests/official_benchmarks.json (coordinate descent, Aurelia/Rakdos/Niv-Mizzet held exact; 350 -> 264 steps).
-    # A type factor multiplies the score (the gap grows with size: young dragon +1..3 steps, ancient +9); max wins.
-    TYPE_FACTOR = {"Angel": 1.15, "Demon": 1.15, "Dragon": 1.4, "Weird": 1.15, "Devil": 1.4, "Zombie": 1.7, "Elf": 1.3,
-                   "Druid": 1.15, "Golem": 1.4, "Construct": 1.7, "Skeleton": 1.4}
+    # BASE_*, NOTABLE_* and TYPE_FACTOR minimise the total CR-step error against the 133 official CRs in
+    # tests/official_benchmarks.json (coordinate descent, Aurelia/Rakdos/Niv-Mizzet held exact). The near-vanilla
+    # SRD-named cards (Zombie, Goblin, Knight...) keep small creatures honest. A type factor multiplies the
+    # score (the gap grows with size: young dragon +1..3 steps, ancient +9); the largest factor wins.
+    TYPE_FACTOR = {"Angel": 1.15, "Demon": 1.15, "Dragon": 1.4, "Weird": 1.3, "Devil": 1.5, "Elf": 1.5, "Druid": 1.3,
+                   "Rogue": 1.3, "Knight": 1.3, "Vampire": 1.7, "Golem": 1.7, "Construct": 1.7, "Frog": 1.15,
+                   "Insect": 0.4, "Skeleton": 1.5, "Basilisk": 1.4, "Assassin": 2.5}
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38
     ICONIC_GATED_FLOOR = 3.1
@@ -804,10 +806,8 @@ class CardConverter:
             score *= factor
             if factor > 1:
                 return score
-        # Official Ravnica stat blocks (tests/official_benchmarks.json) sit above the mana-value curve: the base
-        # rises BASE_OFFSET steps (Grizzly Bears CR 1/2 -> 2, the user's 2-3 range), and multicolour/hybrid and
-        # higher-rarity cards get a small capped lift. Chosen as the least site-wide change within 0.2 steps of
-        # the best benchmark fit (backend/calibrate.py); iconic legends keep their own calibrated factor.
+        # Non-iconic cards: an affine map of the mana-curve score plus capped legend/rarity lifts, all fitted to
+        # tests/official_benchmarks.json (see TYPE_FACTOR); iconic legends keep their own calibrated factor.
         score = self.BASE_OFFSET + self.BASE_SLOPE * score
         rank = {"uncommon": 1, "rare": 2, "mythic": 3}.get(card.get("rarity"), 0)
         gold = len(card.get("colors") or []) >= 2 or "/" in (card.get("mana_cost") or "")

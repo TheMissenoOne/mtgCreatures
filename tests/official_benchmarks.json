@@ -1,5 +1,5 @@
 {
- "_about": "Official 5e CRs of MTG cards with a published D&D counterpart, used as CR targets for the general rules. group ravnica = Guildmasters' Guide to Ravnica; realms = named Forgotten Realms characters (CRs as reported by the user, from published adventures); monster = AFR/AFC/CLB cards named like a D&D monster (SRD CR, or data/source/dnd_counterparts.json). cr null until confirmed.",
+ "_about": "Official 5e CRs of MTG cards with a published D&D counterpart, used as CR targets for the general rules. group ravnica = Guildmasters' Guide to Ravnica; realms = named Forgotten Realms characters (CRs as reported by the user, from published adventures); monster = AFR/AFC/CLB cards named like a D&D monster (SRD CR, or data/source/dnd_counterparts.json). cr null until confirmed. vanilla = non-legendary MTG cards with no rules text beyond evergreen keywords whose subtype is an SRD creature's name and whose toughness gives the SRD size (up to 3 per type, spread by mana value); cr = that SRD creature's CR.",
  "Aurelia": {
   "card": "Aurelia, the Warleader",
   "cr": "23",
@@ -494,5 +494,263 @@
   "card": "Young Blue Dragon // Sand Augury",
   "cr": "9",
   "group": "monster"
+ },
+ "vanilla: Boros Recruit": {
+  "card": "Boros Recruit",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Goblin"
+ },
+ "vanilla: Goblin Piker": {
+  "card": "Goblin Piker",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Goblin"
+ },
+ "vanilla: Spike Jester": {
+  "card": "Spike Jester",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Goblin"
+ },
+ "vanilla: Triton Shorethief": {
+  "card": "Triton Shorethief",
+  "cr": "1/8",
+  "group": "vanilla",
+  "srd": "Merfolk"
+ },
+ "vanilla: Vodalian Soldiers": {
+  "card": "Vodalian Soldiers",
+  "cr": "1/8",
+  "group": "vanilla",
+  "srd": "Merfolk"
+ },
+ "vanilla: Merfolk of the Depths": {
+  "card": "Merfolk of the Depths",
+  "cr": "1/8",
+  "group": "vanilla",
+  "srd": "Merfolk"
+ },
+ "vanilla: Knight Errant": {
+  "card": "Knight Errant",
+  "cr": "3",
+  "group": "vanilla",
+  "srd": "Knight"
+ },
+ "vanilla: Knight of the Keep": {
+  "card": "Knight of the Keep",
+  "cr": "3",
+  "group": "vanilla",
+  "srd": "Knight"
+ },
+ "vanilla: Plover Knights": {
+  "card": "Plover Knights",
+  "cr": "3",
+  "group": "vanilla",
+  "srd": "Knight"
+ },
+ "vanilla: Seagraf Skaab": {
+  "card": "Seagraf Skaab",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Zombie"
+ },
+ "vanilla: Warpath Ghoul": {
+  "card": "Warpath Ghoul",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Zombie"
+ },
+ "vanilla: Zombie Goliath": {
+  "card": "Zombie Goliath",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Zombie"
+ },
+ "vanilla: Watchwolf": {
+  "card": "Watchwolf",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Wolf"
+ },
+ "vanilla: Bounding Wolf": {
+  "card": "Bounding Wolf",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Wolf"
+ },
+ "vanilla: Russet Wolves": {
+  "card": "Russet Wolves",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Wolf"
+ },
+ "vanilla: Cylian Elf": {
+  "card": "Cylian Elf",
+  "cr": "1/2",
+  "group": "vanilla",
+  "srd": "Scout"
+ },
+ "vanilla: Farbog Explorer": {
+  "card": "Farbog Explorer",
+  "cr": "1/2",
+  "group": "vanilla",
+  "srd": "Scout"
+ },
+ "vanilla: Woodland Patrol": {
+  "card": "Woodland Patrol",
+  "cr": "1/2",
+  "group": "vanilla",
+  "srd": "Scout"
+ },
+ "vanilla: Tasseled Dromedary": {
+  "card": "Tasseled Dromedary",
+  "cr": "1/8",
+  "group": "vanilla",
+  "srd": "Camel"
+ },
+ "vanilla: Barbary Apes": {
+  "card": "Barbary Apes",
+  "cr": "1/2",
+  "group": "vanilla",
+  "srd": "Ape"
+ },
+ "vanilla: Gorilla Warrior": {
+  "card": "Gorilla Warrior",
+  "cr": "1/2",
+  "group": "vanilla",
+  "srd": "Ape"
+ },
+ "vanilla: Underdark Basilisk": {
+  "card": "Underdark Basilisk",
+  "cr": "3",
+  "group": "vanilla",
+  "srd": "Basilisk"
+ },
+ "vanilla: Daggerback Basilisk": {
+  "card": "Daggerback Basilisk",
+  "cr": "3",
+  "group": "vanilla",
+  "srd": "Basilisk"
+ },
+ "vanilla: Resistance Skywarden": {
+  "card": "Resistance Skywarden",
+  "cr": "2",
+  "group": "vanilla",
+  "srd": "Ogre"
+ },
+ "vanilla: Bog Wraith": {
+  "card": "Bog Wraith",
+  "cr": "5",
+  "group": "vanilla",
+  "srd": "Wraith"
+ },
+ "vanilla: Bog Tatters": {
+  "card": "Bog Tatters",
+  "cr": "5",
+  "group": "vanilla",
+  "srd": "Wraith"
+ },
+ "vanilla: Insatiable Harpy": {
+  "card": "Insatiable Harpy",
+  "cr": "1",
+  "group": "vanilla",
+  "srd": "Harpy"
+ },
+ "vanilla: Great Hart": {
+  "card": "Great Hart",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Elk"
+ },
+ "vanilla: Galewind Moose": {
+  "card": "Galewind Moose",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Elk"
+ },
+ "vanilla: Breakneck Berserker": {
+  "card": "Breakneck Berserker",
+  "cr": "2",
+  "group": "vanilla",
+  "srd": "Berserker"
+ },
+ "vanilla: Vulshok Berserker": {
+  "card": "Vulshok Berserker",
+  "cr": "2",
+  "group": "vanilla",
+  "srd": "Berserker"
+ },
+ "vanilla: Spined Karok": {
+  "card": "Spined Karok",
+  "cr": "1/2",
+  "group": "vanilla",
+  "srd": "Crocodile"
+ },
+ "vanilla: Warthog": {
+  "card": "Warthog",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Boar"
+ },
+ "vanilla: Bladetusk Boar": {
+  "card": "Bladetusk Boar",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Boar"
+ },
+ "vanilla: Zodiac Pig": {
+  "card": "Zodiac Pig",
+  "cr": "1/4",
+  "group": "vanilla",
+  "srd": "Boar"
+ },
+ "vanilla: Hired Blade": {
+  "card": "Hired Blade",
+  "cr": "8",
+  "group": "vanilla",
+  "srd": "Assassin"
+ },
+ "vanilla: Kraul Stinger": {
+  "card": "Kraul Stinger",
+  "cr": "8",
+  "group": "vanilla",
+  "srd": "Assassin"
+ },
+ "vanilla: Midnight Assassin": {
+  "card": "Midnight Assassin",
+  "cr": "8",
+  "group": "vanilla",
+  "srd": "Assassin"
+ },
+ "vanilla: Woodland Druid": {
+  "card": "Woodland Druid",
+  "cr": "2",
+  "group": "vanilla",
+  "srd": "Druid"
+ },
+ "vanilla: Somberwald Dryad": {
+  "card": "Somberwald Dryad",
+  "cr": "1",
+  "group": "vanilla",
+  "srd": "Dryad"
+ },
+ "vanilla: Gold-Forged Sentinel": {
+  "card": "Gold-Forged Sentinel",
+  "cr": "6",
+  "group": "vanilla",
+  "srd": "Chimera"
+ },
+ "vanilla: Wild Colos": {
+  "card": "Wild Colos",
+  "cr": "0",
+  "group": "vanilla",
+  "srd": "Goat"
+ },
+ "vanilla: Millennial Gargoyle": {
+  "card": "Millennial Gargoyle",
+  "cr": "2",
+  "group": "vanilla",
+  "srd": "Gargoyle"
  }
 }
