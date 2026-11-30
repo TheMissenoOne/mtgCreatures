@@ -34,10 +34,13 @@ def context(card: Dict[str, Any]) -> Dict[str, Any]:
 
 def score(when: Dict[str, List[str]], ctx: Dict[str, Any]) -> int:
     """Types, guild and words decide; colours only break ties (a black witch is no Black Pudding)."""
+    colours = len(ctx["colors"] & set(when.get("colors", ())))
+    if set(when) == {"colors"}:
+        return colours  # a meaning defined only by colour (tutors: black pact, blue research) is decided by it
     fit = (3 * len(ctx["types"] & set(when.get("types", ())))
            + 2 * (ctx["guild"] in when.get("guilds", ()))
            + 2 * len(ctx["words"] & {w.lower() for w in when.get("words", ())}))
-    return fit + len(ctx["colors"] & set(when.get("colors", ()))) if fit else 0
+    return fit + colours if fit else 0
 
 
 def pick(variants: List[Dict[str, Any]], ctx: Dict[str, Any]) -> Optional[Dict[str, Any]]:

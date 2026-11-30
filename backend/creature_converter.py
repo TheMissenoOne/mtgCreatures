@@ -1002,6 +1002,8 @@ class CardConverter:
         todo += [(k, False) for k in card.get("keywords") or [] if k in VARIANTS and k not in budgeted]
         todo += [(k, False) for k in VARIANTS if k.startswith("pattern:") and k != "pattern:token_creation"
                  and re.search(PATTERN_REGEX.get(k) or VARIANTS[k][0].get("regex", "$^"), oracle, re.I)]
+        if any(k == "pattern:tutor" for k, _ in todo):  # a tutor already is the card advantage
+            todo = [(k, paid) for k, paid in todo if k != "pattern:card_draw"]
         cr_i = CR_KEYS.index(cr_key)
 
         def fits_cr(v: Dict[str, Any]) -> bool:

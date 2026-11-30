@@ -492,7 +492,11 @@ def trim_spells(html: str, cr_key: str) -> str:
 
     html = re.sub(r"[^.<>:]+\.\s*", _sentence, html)
     html = re.sub(r"<p>\s*</p>|(<br>\s*){2,}", lambda m: "<br>" if m.group(1) else "", html)
-    return html.replace("<br></p>", "</p>").replace("<p><br>", "<p>")
+    html = html.replace("<br></p>", "</p>").replace("<p><br>", "<p>")
+    # An innate spellcasting block whose every spell was above this CR is dropped, not left as a bare header.
+    return re.sub(r"<property-block><h4>Innate Spellcasting[^<]*</h4>(?:(?!</property-block>).)*?</property-block>",
+                  lambda m: m.group(0) if re.search(r"(?:at will|/day(?: each)?):\s*(?:<i>)?\s*[A-Za-z]", m.group(0), re.I) else "",
+                  html, flags=re.S)
 
 
 def _ordinal(n: int) -> str:

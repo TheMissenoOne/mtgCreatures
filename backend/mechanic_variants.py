@@ -45,7 +45,9 @@ SRD_SPELLS = {
     "Fire Bolt": 0, "Shocking Grasp": 0, "Vicious Mockery": 0, "Guidance": 0,
     "Bless": 1, "Cure Wounds": 1, "Healing Word": 1, "Command": 1, "Shield": 1, "Detect Magic": 1,
     "Identify": 1, "Charm Person": 1, "Heroism": 1, "Entangle": 1, "Disguise Self": 1, "Bane": 1,
-    "Comprehend Languages": 1,
+    "Comprehend Languages": 1, "Speak with Animals": 1,
+    "Locate Animals or Plants": 2, "Locate Creature": 4, "Commune": 5, "Contact Other Plane": 5,
+    "Commune With Nature": 5,
     "Hold Person": 2, "Misty Step": 2, "Detect Thoughts": 2, "Zone of Truth": 2, "Suggestion": 2,
     "Mirror Image": 2, "Scorching Ray": 2, "Aid": 2, "Augury": 2, "Gentle Repose": 2, "Spike Growth": 2,
     "Ray of Enfeeblement": 2, "Crown of Madness": 2, "Alter Self": 2, "Enlarge/Reduce": 2,
@@ -162,6 +164,21 @@ VARIANTS = {
         A("invisible", "Imp", "Invisibility.", 2, types=["Imp", "Devil", "Faerie", "Spirit"]),
         T("ambusher", "Doppelganger", "Ambusher.", 1, types=["Spider", "Cat", "Snake", "Viashino"]),
         T("surprise", "Bugbear", "Surprise Attack.", 1),
+    ],
+    # Scry: gazing into the near future to order one's thoughts.
+    "Scry": [
+        T("tactician", "City Watch Captian", "Tactical Insight.", 1, types=["Soldier", "Knight", "Advisor"]),
+        S("portent", [("Guidance", 0), ("Augury", 2)], 1),
+    ],
+    # Shroud: wards so thick that nothing, not even its allies, can single it out.
+    "Shroud": [
+        T("magic_resistance", "Imp", "Magic Resistance.", 2, types=["Imp", "Devil", "Fiend"]),
+        S("nondetection", [("Nondetection", 3)], 2),
+    ],
+    # Goad: taunting or maddening a creature into attacking someone else.
+    "Goad": [
+        S("mockery", [("Vicious Mockery", 0), ("Command", 1)], 1, types=["Bard", "Rogue", "Goblin", "Devil"]),
+        S("madness", [("Command", 1), ("Confusion", 4)], 2),
     ],
     "Ward": [
         T("barbed", "Barbed Devil", "Barbed Hide.", 2, types=["Plant", "Treefolk", "Devil"], colors=["G"]),
@@ -397,9 +414,29 @@ VARIANTS = {
         A("enlarge", "Duergar", "Enlarge.", 2, types=["Giant", "Mutant", "Dwarf"]),
         ST("growth", {"STR": 2, "CON": 2}, 1),
     ],
+    # The library is the planeswalker's mind: drawing is a thought arriving, each colour reaching for it its own way.
     "pattern:card_draw": [
         T("cunning", "Spy", "Cunning Action.", 1, types=["Rogue", "Ninja", "Rat"]),
+        S("study", [("Identify", 1), ("Detect Thoughts", 2)], 1, colors=["U"]),
+        S("whispers", [("Speak with Dead", 3)], 1, colors=["B"]),
+        S("instinct", [("Speak with Animals", 1), ("Locate Animals or Plants", 2)], 1, colors=["G"]),
+        S("omens", [("Guidance", 0), ("Augury", 2)], 1, colors=["W"]),
         S("card_draw", [("Detect Magic", 1), ("Comprehend Languages", 1), ("Legend Lore", 5)], 1),
+    ],
+    # Tutor: deliberately finding the one spell or ally. Black makes a pact, blue researches, green communes,
+    # white seeks guidance, red gambles (Contact Other Plane can cost its mind).
+    "pattern:tutor": [
+        S("research", [("Identify", 1), ("Legend Lore", 5)], 2, colors=["U"]),  # first: blue wins colour ties
+        S("dark_pact", [("Speak with Dead", 3), ("Contact Other Plane", 5)], 2, colors=["B"]),
+        S("commune", [("Locate Animals or Plants", 2), ("Commune With Nature", 5)], 2, colors=["G"]),
+        S("guidance", [("Augury", 2), ("Commune", 5)], 2, colors=["W"]),
+        S("gamble", [("Contact Other Plane", 5)], 2, colors=["R"]),
+        S("seek", [("Locate Object", 2), ("Locate Creature", 4)], 2),
+    ],
+    # Counter target spell: interrupting an incantation mid-sentence.
+    "pattern:counter": [
+        S("unravel", [("Dispel Magic", 3)], 2, guilds=["Simic", "Selesnya"]),
+        S("counterspell", [("Counterspell", 3)], 2),
     ],
     "pattern:discard": [
         T("gibbering", "Gibbering Mouther", "Gibbering.", 2, types=["Horror", "Ooze"]),
@@ -488,6 +525,8 @@ PATTERN_REGEX = {
     "pattern:damage_any": r"deals? (?:\d+|x) damage to any target",
     "pattern:gain_life": r"\byou gain (?:\d+|x|that much) life\b",
     "pattern:extra_combat": r"\badditional combat phase\b|\buntap all creatures you control\b",
+    "pattern:tutor": r"search your library for|reveal the top \w+ cards.{0,200}?(?:put|choose).{0,160}?(?:into your hand|onto the battlefield)",
+    "pattern:counter": r"\bcounter target\b",
     "pattern:mill": r"\bmills? (?:\d+|x|a|\w+) cards?\b|puts? the top \w+ cards? of (?:your|their|his or her) library into (?:your|their|his or her) graveyard",
 }
 for _k, _rx in PATTERN_REGEX.items():
@@ -535,7 +574,7 @@ if __name__ == "__main__":
     SECTION = {"attack": "Actions", "trait": "Traits", "action": "Actions"}
     WHEN_KEYS = {"types", "colors", "guilds", "words"}
     GUILDS = {"Azorius", "Dimir", "Rakdos", "Golgari", "Selesnya", "Orzhov", "Izzet", "Gruul", "Boros", "Simic"}
-    COVERAGE = ["Flying", "First strike", "Double strike", "Deathtouch", "Lifelink", "Trample", "Vigilance", "Haste",
+    COVERAGE = ["Scry", "Shroud", "Goad", "Flying", "First strike", "Double strike", "Deathtouch", "Lifelink", "Trample", "Vigilance", "Haste",
                 "Reach", "Menace", "Hexproof", "Indestructible", "Defender", "Flash", "Ward", "Prowess",
                 "Convoke", "Bloodrush", "Scavenge", "Unleash", "Detain", "Overload", "Cipher", "Extort", "Evolve",
                 "Battalion", "Populate", "Radiance", "Haunt", "Replicate", "Forecast", "Graft", "Dredge", "Transmute",
@@ -548,9 +587,9 @@ if __name__ == "__main__":
     for key, lst in VARIANTS.items():
         assert 2 <= len(lst) <= 6, f"{key}: {len(lst)} variants"
         assert lst[-1]["when"] == {}, f"{key}: last variant must be default"
-        # colours only break ties in the engine: a non-default needs a type, guild or word to ever win
+        # colours only break ties when mixed with types/guilds/words; a colour-only meaning wins on colour
         for v in lst[:-1]:
-            assert {"types", "guilds", "words"} & set(v["when"]), f"{key}/{v['id']}: colour-only when never wins"
+            assert v["when"], f"{key}/{v['id']}: only the last variant may be a default"
         # trait/action donors > 4 CR steps above the creature are skipped: keep a low-CR fallback
         assert any(v["form"] in ("spell", "stat", "attack") or donor_cr(v["donor"][0]) <= 2 for v in lst), \
             f"{key}: no option usable by a low-CR creature"
