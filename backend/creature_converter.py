@@ -675,12 +675,19 @@ class CardConverter:
             float(card.get("toughness", 0)), card.get("rarity", "common"),
             card.get("mana_cost") or "", len(card.get("colors") or []), int(card.get("edhrec_rank") or 0),
         )
-        if ("Legendary" in card.get("type_line", "") and card.get("rarity") in ("rare", "mythic")
-                and float(card.get("cmc") or 0) >= 5):
-            cards = self.character_cards(card)
+        legendary = "Legendary" in card.get("type_line", "")
+        rarity = card.get("rarity")
+        cmc = float(card.get("cmc") or 0)
+        cards = self.character_cards(card) if legendary else 1
+        if legendary and rarity in ("rare", "mythic") and (cmc >= 5 or cards >= 2):
             factor = 1 + self.ICONIC * (cards - 1)
-            if card.get("rarity") == "mythic" and cards >= 2:
+            if rarity == "mythic" and cards >= 2:
                 factor = max(factor, self.ICONIC_MYTHIC_FLOOR)
+                # Cheap mythics with an explicit cast gate are intentionally under-costed in MTG.
+                # Treat the gate as hidden cost before comparing them to unrestricted legends.
+                oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card]).lower()
+                if cmc < 5 and re.search(r"can(?:not|'t) cast .* unless", oracle):
+                    factor = max(factor, 3.0)
             score *= factor
         return score
 
