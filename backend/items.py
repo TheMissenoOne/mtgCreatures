@@ -68,9 +68,16 @@ SPELL_FAMILIES = [
     ("prevent", r"prevent all (?:combat )?damage", {"*": ["Fog Cloud", "Shield"]}),
     ("heal", r"you gain \d+ life", {"*": ["Cure Wounds", "Mass Cure Wounds", "Heal"]}),
     ("look at hand", r"look at target (?:player|opponent)'s hand|reveals? (?:their|his or her) hand", {"*": ["Detect Thoughts"]}),
+    # The library is the caster's mind (docs/mtg-concepts.md): each colour reaches into it its own way.
+    ("tutor", r"search your library|reveal the top \w+ cards.{0,200}?(?:put|choose).{0,160}?(?:into your hand|onto the battlefield)",
+     {"U": ["Identify", "Legend Lore"], "B": ["Speak with Dead", "Contact Other Plane"],
+      "G": ["Locate Animals or Plants", "Commune With Nature"], "W": ["Augury", "Commune"], "R": ["Contact Other Plane"],
+      "*": ["Locate Object", "Locate Creature"]}),
     ("discard", r"discards? ", {"*": ["Command", "Modify Memory"]}),
-    ("draw", r"draws? (?:a|two|three|four|\w+) cards?|scry \d|surveil \d", {"*": ["Augury", "Divination", "Contact Other Plane"]}),
-    ("tutor", r"search your library", {"*": ["Locate Object"]}),
+    ("draw", r"draws? (?:a|two|three|four|\w+) cards?|scry \d|surveil \d",
+     {"U": ["Identify", "Detect Thoughts", "Divination"], "B": ["Speak with Dead", "Contact Other Plane"],
+      "G": ["Speak with Animals", "Locate Animals or Plants"], "W": ["Guidance", "Augury", "Divination"],
+      "R": ["Augury", "Contact Other Plane"], "*": ["Augury", "Divination", "Contact Other Plane"]}),
 ]
 CLASSES = {"W": ["Cleric", "Paladin"], "U": ["Wizard"], "B": ["Warlock"], "R": ["Sorcerer"], "G": ["Druid", "Ranger"]}
 

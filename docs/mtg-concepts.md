@@ -14,6 +14,10 @@ and borrows an SRD spell or a real monster ability for each concept (backend/mec
 | Goad | taunting or maddening a creature into attacking others | bards/rogues/goblins: vicious mockery, command · default: command, confusion |
 | Discard, mill, exile, reanimation, haste, trample, vigilance, deathtouch, lifelink, flying, reach, menace, hexproof, flash | as before | see backend/mechanic_variants.py |
 
+The same colour reading applies to instants and sorceries on the Spells & Items page (backend/items.py): Demonic
+Tutor -> speak with dead, Mystical Tutor -> identify, Worldly Tutor -> locate animals or plants, Enlightened Tutor ->
+augury, Gamble -> contact other plane; card draw follows the same colours.
+
 Colour decides a meaning only when the meaning is defined by colour alone (tutors, card draw); mixed with types,
 guilds or words, colour just breaks ties. A tutor replaces the generic card-draw meaning on the same card.
 Spells above a creature's CR are trimmed; an innate spellcasting block left empty is removed.
