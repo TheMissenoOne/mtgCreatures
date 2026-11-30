@@ -1,0 +1,21 @@
+{
+ "_about": "MTG cards that depict a published D&D 5e creature outside the SRD. Only the official CR (a fact) is used; the stat block text is not (not SRD/OGL). Cards whose name is an SRD monster are matched automatically.",
+ "Tiamat": {"dnd": "Tiamat", "cr": "30", "book": "Mordenkainen's Tome of Foes"},
+ "Orcus, Prince of Undeath": {"dnd": "Orcus", "cr": "26", "book": "Mordenkainen's Tome of Foes"},
+ "Acererak the Archlich": {"dnd": "Acererak", "cr": "23", "book": "Tomb of Annihilation"},
+ "Drizzt Do'Urden": {"dnd": "Drizzt Do'Urden", "cr": "15", "book": "Out of the Abyss"},
+ "Demilich": {"dnd": "Demilich", "cr": "18", "book": "Monster Manual"},
+ "Death Tyrant": {"dnd": "Death Tyrant", "cr": "14", "book": "Monster Manual"},
+ "Ghastly Death Tyrant": {"dnd": "Death Tyrant", "cr": "14", "book": "Monster Manual"},
+ "Baleful Beholder": {"dnd": "Beholder", "cr": "13", "book": "Monster Manual"},
+ "Xanathar, Guild Kingpin": {"dnd": "Beholder (Xanathar)", "cr": "13", "book": "Monster Manual"},
+ "Death Kiss": {"dnd": "Death Kiss", "cr": "10", "book": "Volo's Guide to Monsters"},
+ "Froghemoth": {"dnd": "Froghemoth", "cr": "10", "book": "Volo's Guide to Monsters"},
+ "Mind Flayer": {"dnd": "Mind Flayer", "cr": "7", "book": "Monster Manual"},
+ "Displacer Beast": {"dnd": "Displacer Beast", "cr": "3", "book": "Monster Manual"},
+ "Yuan-Ti Malison": {"dnd": "Yuan-ti Malison", "cr": "3", "book": "Monster Manual"},
+ "Intellect Devourer": {"dnd": "Intellect Devourer", "cr": "2", "book": "Monster Manual"},
+ "Nothic": {"dnd": "Nothic", "cr": "2", "book": "Monster Manual"},
+ "Githzerai Monk": {"dnd": "Githzerai Monk", "cr": "2", "book": "Monster Manual"},
+ "Flumph": {"dnd": "Flumph", "cr": "1/8", "book": "Monster Manual"}
+}

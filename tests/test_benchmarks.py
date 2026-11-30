@@ -26,3 +26,12 @@ for k in anchors:
 rest = [abs(CR_KEYS.index(out[b["card"]]) - CR_KEYS.index(b["cr"])) for k, b in bench.items() if k not in anchors]
 assert sum(rest) / len(rest) <= 2.0, f"mean error {sum(rest) / len(rest):.2f} CR steps"
 print("OK: anchors exact; %d other official benchmarks, mean error %.2f CR steps" % (len(rest), sum(rest) / len(rest)))
+
+# D&D counterparts keep their published CR and SRD body (data/source/dnd_counterparts.json, SRD names).
+cp = {"Tiamat": ("30", "Gargantuan"), "Owlbear": ("3", "Large monstrosity"), "Mind Flayer": ("7", None)}
+recs = {r["name"]: r for r in CardConverter(MonsterProcessor().process_monsters(main.load_base_creatures()))
+        .convert_cards([c for c in main.read_staged() if c["name"] in cp]).values()}
+for n, (cr, meta) in cp.items():
+    assert recs[n]["Challenge"].split()[0] == cr, (n, recs[n]["Challenge"])
+    assert meta is None or recs[n]["meta"].startswith(meta), (n, recs[n]["meta"])
+print("OK: D&D counterparts keep their official CR")

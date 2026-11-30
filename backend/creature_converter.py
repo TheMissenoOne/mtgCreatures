@@ -1,7 +1,9 @@
 """Creature processing and conversion logic."""
 
+import json
 import logging
 import re
+from pathlib import Path
 import numpy as np
 from collections import Counter
 from fractions import Fraction
@@ -329,6 +331,26 @@ class CardConverter:
     def _key(card: Dict[str, Any]) -> str:
         return card.get("oracle_id") or card.get("name")
 
+    _counterparts = None
+
+    def _counterpart(self, card: Dict[str, Any]) -> tuple:
+        """(SRD monster key or None, official CR or None, label) when the card *is* a published D&D creature.
+
+        A card named exactly like an SRD monster (Owlbear, The Tarrasque) takes that monster as its first base,
+        its CR and its size. Non-SRD ones (Tiamat, Mind Flayer) are listed in data/source/dnd_counterparts.json
+        with their official CR only; their book text is not open content.
+        """
+        if CardConverter._counterparts is None:
+            path = Path(__file__).resolve().parent.parent / "data" / "source" / "dnd_counterparts.json"
+            CardConverter._counterparts = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        name = card.get("name", "").split(" // ")[0]
+        bare = re.sub(r"^The ", "", name)
+        if bare in self.base_creatures:
+            m = self.base_creatures[bare]
+            return bare, str(m.get("Challenge", "")).split()[0] or None, "%s (SRD 5.1)" % bare
+        cp = CardConverter._counterparts.get(name)
+        return (None, cp["cr"], "%s (%s)" % (cp["dnd"], cp["book"])) if cp else (None, None, "")
+
     _DRAGON_COLOURS = (("R", "Red"), ("U", "Blue"), ("B", "Black"), ("G", "Green"), ("W", "White"))  # first match wins
 
     def _dragon_base(self, card: Dict[str, Any]) -> Optional[str]:
@@ -338,8 +360,12 @@ class CardConverter:
         words = line.split(" — ")[1].split() if " — " in line else []
         if "Dragon" not in words and "Drake" not in words:
             return None
+        cp = self._counterpart(card)[0]
+        if cp and "Dragon" in cp:
+            return cp
         colour = next((name for c, name in self._DRAGON_COLOURS if c in (card.get("colors") or [])), "Red")
-        cr = CR_KEYS.index(snap_cr(self._calculate_creature_cr(card)))  # age follows power: a CR 26 dragon is ancient
+        official = self._counterpart(card)[1]  # Tiamat's published CR 30 makes an ancient, not an adult
+        cr = CR_KEYS.index(official if official in CR_KEYS else snap_cr(self._calculate_creature_cr(card)))  # age follows power
         age = "Wyrmling" if "Drake" in words and "Dragon" not in words or cr < CR_KEYS.index("3") else \
             "Young" if cr < CR_KEYS.index("10") else "Adult" if cr < CR_KEYS.index("17") else "Ancient"
         name = "%s Dragon Wyrmling" % colour if age == "Wyrmling" else "%s %s Dragon" % (age, colour)
@@ -372,6 +398,9 @@ class CardConverter:
         words = self._subtypes(card)
         known: List[str] = []
         unknown: List[str] = []
+        cp = self._counterpart(card)[0]
+        if cp:
+            known.append(cp)
         dragon = self._dragon_base(card)
         if dragon:
             known.append(dragon)
@@ -473,6 +502,9 @@ class CardConverter:
         # Colour traits were generic filler (every black card "fed on deaths"); colour now only steers variants.
         traits = apply_trait_adjustments(score, keywords, [])
         cr_key = snap_cr(traits["cr"])
+        _, official, counterpart = self._counterpart(card)
+        if official in CHALLENGE_RATINGS:  # a published D&D creature keeps its published CR
+            cr_key = official
         row = CHALLENGE_RATINGS[cr_key]
         creature["Challenge"] = row["Challenge"]
         creature["bonus"] = row["bonus"]
@@ -502,6 +534,11 @@ class CardConverter:
         creature["Armor Class"] = max(row["Armor Class"] - 2, min(row["Armor Class"] + 2, ac))
         self._add_retrieved_abilities(creature, card, row, budget)
         self._add_summons(creature, card, cr_key)
+        clause = self.identity.get(self._key(card), (None, None, ""))[2]
+        if wiki_identity._word(clause, ("necromancer", "lich")) and "Call " not in creature["Actions"]:
+            # The wiki says necromancer/lich: it raises its own dead, sized like a token summon.
+            self._add_summons(creature, dict(card, card_faces=None, oracle_text="Create two 2/2 black Zombie creature tokens."), cr_key,
+                              "MTG Wiki intro: a necromancer raises the dead (SRD Zombie)")
         if "Legendary" in card.get("type_line", "") and CR_KEYS.index(cr_key) >= CR_KEYS.index("15"):
             # Published legends at this level resist with Legendary Resistance (borrowed from the SRD dragon).
             got = self._donor(["Adult Red Dragon", "Legendary Resistance (3/Day)."], row, cr_key)
@@ -563,6 +600,11 @@ class CardConverter:
             "CR %s from mana value %s and %s/%s (DMG-style tiering, published-monster baselines); types: %s"
             % (cr_key, card.get("cmc"), card.get("power"), card.get("toughness"),
                ", ".join(types) or "none matched"))
+        if official in CHALLENGE_RATINGS:
+            creature["sources"]["basis"] = creature["sources"]["basis"].replace(
+                "CR %s from mana value %s and %s/%s (DMG-style tiering, published-monster baselines)"
+                % (cr_key, card.get("cmc"), card.get("power"), card.get("toughness")),
+                "CR %s: official CR of the D&D counterpart %s" % (cr_key, counterpart))
         role, body, _ = self.identity.get(self._key(card), (None, None, ""))
         if role or body:  # the wiki wording itself is never published (CC BY-NC-SA)
             creature["sources"]["basis"] += "; MTG Wiki intro reads as: %s" % ", ".join(x for x in (role, body) if x)
@@ -1158,7 +1200,7 @@ class CardConverter:
         r"((?:[A-Z][a-z]+ )+?)(?:artifact |enchantment )*creature tokens?(?: with ([^.\"]+))?", re.I)
     _COUNTS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
 
-    def _add_summons(self, creature: Dict[str, Any], card: Dict[str, Any], cr_key: str) -> None:
+    def _add_summons(self, creature: Dict[str, Any], card: Dict[str, Any], cr_key: str, origin: str = "") -> None:
         """Token creation becomes a summon action that calls tokens of the card's own type.
 
         Token CR comes from the token's P/T like a card's; the group's XP stays
@@ -1185,7 +1227,7 @@ class CardConverter:
                 "disappear after 1 minute or when it dies.%s</p></property-block>"
                 % (plural.strip(), recharge, "one" if count == 1 else ("up to %d" % count), plural.strip().lower(),
                    token_cr, extra))
-        self._append_blocks(creature, "Actions", html, "card text: creates %s tokens" % kind)
+        self._append_blocks(creature, "Actions", html, origin or "card text: creates %s tokens" % kind)
 
     _TRANSFORM_TRIGGERS = (
         (r"gained .*life", "at the end of a turn in which it regained hit points"),
@@ -1256,12 +1298,17 @@ class CardConverter:
                     for _, b in bodies if not (b.get("kind") == "humanoid" and len(bodies) > 1)),
                    key=self._SIZES.index, default="Medium")
         dragon = self._dragon_base(card)
-        if dragon:  # a dragon is the size of its SRD age (ancient = Gargantuan), not of its card's toughness
+        cp = self._counterpart(card)[0]
+        if cp:  # a D&D counterpart is its published size
+            size = self.base_creatures[cp]["meta"].split()[0]
+        elif dragon:  # a dragon is the size of its SRD age (ancient = Gargantuan), not of its card's toughness
             size = self.base_creatures[dragon]["meta"].split()[0]
         alignment = creature.get("meta", "").split(", ", 1)[1] if ", " in creature.get("meta", "") else (
             "any alignment" if body.get("humanoid") else "unaligned")
         kind = body.get("kind", "monstrosity") + (" (%s)" % name.lower() if body.get("kind") == "humanoid" else "")
         creature["meta"] = "%s %s, %s" % (size, kind, alignment)
+        if cp:  # size, type and alignment as published
+            creature["meta"] = self.base_creatures[cp]["meta"]
         if body.get("senses") and body["senses"].split()[0] not in creature.get("Senses", ""):
             creature["Senses"] = ", ".join(filter(None, [body["senses"], creature.get("Senses", "")]))
         if body.get("speed") and not creature.get("Speed"):
