@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "source"
 BULK = ROOT / "data" / "cache" / "oracle-cards.jsonl.gz"
 OUT = ROOT / "site" / "data"
-SPELL_SETS = {"rav", "gpt", "dis", "rtr", "gtc", "dgm", "grn", "rna", "war", "mkm", "mkc", "rvr", "ddj", "ddm"}
+SPELL_SETS = None  # every set (was Ravnica only); a set of codes here limits the spells again
 
 norm = lambda n: re.sub(r"[^a-z ]", "", (n or "").lower().replace("’", "'")).strip()
 
@@ -337,7 +337,8 @@ def build(ub: set):
             if c.get("oracle_text") is None and c.get("card_faces"):
                 face = c["card_faces"][0]
                 c = dict(c, oracle_text=face.get("oracle_text"), mana_cost=face.get("mana_cost"), type_line=face.get("type_line", tl))
-            if re.search(r"\b(Instant|Sorcery)\b", c["type_line"]) and "Creature" not in c["type_line"] and c.get("set") in SPELL_SETS:
+            if (re.search(r"\b(Instant|Sorcery)\b", c["type_line"]) and "Creature" not in c["type_line"]
+                    and (SPELL_SETS is None or c.get("set") in SPELL_SETS)):
                 got = spell_for(c, spells)
                 if got:
                     out_spells.append({**card_common(c), "spell": spell_record(c, *got)})
@@ -349,6 +350,15 @@ def build(ub: set):
                     out_items.append({**card_common(c), "item": rec})
                 else:
                     skipped["item"] += 1
+    # SRD spell text is written once (srd_spells.json); each card row keeps only what differs.
+    text = {}
+    for r in out_spells:
+        sp = r["spell"]
+        text.setdefault(sp["name"], {k: sp.pop(k) for k in ("desc", "higher_level", "range", "components", "duration",
+                                                            "concentration", "ritual", "casting_time", "school")})
+        for k in ("desc", "higher_level", "range", "components", "duration", "concentration", "ritual", "casting_time", "school"):
+            sp.pop(k, None)
+    (OUT / "srd_spells.json").write_text(json.dumps(text, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for name, rows in (("spells", out_spells), ("items", out_items)):
         rows.sort(key=lambda r: r["name"])
         (OUT / ("%s.json" % name)).write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

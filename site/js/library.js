@@ -8,7 +8,14 @@ let tab = new URLSearchParams(location.search).get('tab') === 'items' ? 'items' 
 let shown = PAGE;
 
 async function load(kind) {
-  if (!data[kind]) data[kind] = await (await fetch(`data/${kind}.json`)).json();
+  if (!data[kind]) {
+    const rows = await (await fetch(`data/${kind}.json`)).json();
+    if (kind === 'spells') {  // SRD spell text is stored once and joined here
+      const text = await (await fetch('data/srd_spells.json')).json();
+      for (const r of rows) Object.assign(r.spell, text[r.spell.name] || {});
+    }
+    data[kind] = rows;
+  }
   return data[kind];
 }
 
