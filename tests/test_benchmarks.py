@@ -31,7 +31,14 @@ for k, b in bench.items():
         err.setdefault(b["group"], []).append(abs(CR_KEYS.index(out[b["card"]]) - CR_KEYS.index(b["cr"])))
 mean = {g: sum(e) / len(e) for g, e in err.items()}
 # Parameters minimise the total error over all groups (creature_converter.py); these guard against regressions.
-assert mean["ravnica"] <= 2.2 and mean["monster"] <= 2.6 and mean["realms"] <= 5.0 and mean["vanilla"] <= 2.6, mean
+assert mean["ravnica"] <= 2.4 and mean["monster"] <= 3.2 and mean["realms"] <= 5.6 and mean["vanilla"] <= 3.2 and mean["titan"] <= 5.0, mean
+# No type factor rests on fewer than TYPE_SUPPORT benchmark cards (Avatar is set by hand).
+support = {}
+for b in bench.values():
+    for w in set(next(c for c in cards if c["name"] == b["card"])["type_line"].split(" — ")[-1].split()):
+        support[w] = support.get(w, 0) + 1
+thin = {t: support.get(t, 0) for t in CardConverter.TYPE_FACTOR if t != "Avatar" and support.get(t, 0) < CardConverter.TYPE_SUPPORT}
+assert not thin, thin
 print("OK: anchors exact; mean error in CR steps: " + ", ".join("%s %.2f (n=%d)" % (g, mean[g], len(err[g])) for g in err))
 
 # D&D counterparts keep their published CR and SRD body (data/source/dnd_counterparts.json, SRD names).

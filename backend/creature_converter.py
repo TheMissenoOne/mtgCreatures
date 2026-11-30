@@ -755,17 +755,17 @@ class CardConverter:
     # The linear repeated-card signal remains tuned to official Niv-Mizzet (CR 26). Repeated mythics
     # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
     # a few printings is not treated as dramatically less important than one with many variants.
-    BASE_OFFSET, BASE_SLOPE = -1.0, 1.4
-    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.0, 0.05, 4.0
-    NOTABLE_LEGEND = 0.75
-    # BASE_*, NOTABLE_* and TYPE_FACTOR minimise the total CR-step error against the 133 official CRs in
-    # tests/official_benchmarks.json (coordinate descent, Aurelia/Rakdos/Niv-Mizzet held exact; no CR 30 ceiling). The near-vanilla
-    # SRD-named cards (Zombie, Goblin, Knight...) keep small creatures honest. A type factor multiplies the
-    # score (the gap grows with size: young dragon +1..3 steps, ancient +9); the largest factor wins.
-    TYPE_FACTOR = {"Angel": 1.15, "Demon": 1.15, "Dragon": 1.5, "Weird": 1.3, "Devil": 1.5, "Ranger": 1.15, "Elf": 1.5,
-                   "Druid": 1.4, "Rogue": 1.3, "Knight": 1.3, "Vampire": 1.7, "Golem": 1.7, "Elder": 1.4, "Construct": 1.7,
-                   "Frog": 1.15, "Skeleton": 1.5, "Basilisk": 1.4, "Assassin": 2.5,
-                   "Avatar": 1.2}  # no avatar benchmark: set by hand, an avatar is a greater power's projection
+    BASE_OFFSET, BASE_SLOPE = -0.75, 1.4
+    NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.0, 0.05, 6.0
+    NOTABLE_LEGEND = 1.0
+    # BASE_*, NOTABLE_* and TYPE_FACTOR minimise the total CR-step error against the official CRs in
+    # tests/official_benchmarks.json (coordinate descent, Aurelia/Rakdos/Niv-Mizzet held exact, no CR 30 ceiling).
+    # The near-vanilla SRD-named cards keep small creatures honest, the 7+ mana Krakens (CR 23) the top end.
+    # A type earns a factor only with TYPE_SUPPORT benchmark cards: Assassin x2.5 from three vanilla assassins
+    # made Thraximundar CR 46. A factor multiplies the score (the gap grows with size); the largest wins.
+    TYPE_SUPPORT = 5
+    TYPE_FACTOR = {"Demon": 1.15, "Dragon": 1.4, "Beholder": 1.3, "Elf": 1.15, "Kraken": 1.4,
+                   "Avatar": 1.2}  # Avatar: set by hand on request (no avatar benchmark), exempt from TYPE_SUPPORT
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38
     ICONIC_GATED_FLOOR = 3.1

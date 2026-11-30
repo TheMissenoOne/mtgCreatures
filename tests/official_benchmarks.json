@@ -1,5 +1,5 @@
 {
- "_about": "Official 5e CRs of MTG cards with a published D&D counterpart, used as CR targets for the general rules. group ravnica = Guildmasters' Guide to Ravnica; realms = named Forgotten Realms characters (CRs as reported by the user, from published adventures); monster = AFR/AFC/CLB cards named like a D&D monster (SRD CR, or data/source/dnd_counterparts.json). cr null until confirmed. vanilla = non-legendary MTG cards with no rules text beyond evergreen keywords whose subtype is an SRD creature's name and whose toughness gives the SRD size (up to 3 per type, spread by mana value); cr = that SRD creature's CR.",
+ "_about": "Official 5e CRs of MTG cards with a published D&D counterpart, used as CR targets for the general rules. group ravnica = Guildmasters' Guide to Ravnica; realms = named Forgotten Realms characters (CRs as reported by the user, from published adventures); monster = AFR/AFC/CLB cards named like a D&D monster (SRD CR, or data/source/dnd_counterparts.json). cr null until confirmed. vanilla = non-legendary MTG cards with no rules text beyond evergreen keywords whose subtype is an SRD creature's name and whose toughness gives the SRD size (up to 3 per type, spread by mana value); cr = that SRD creature's CR. titan = high-end anchors: non-legendary cards of 7+ mana whose subtype is an SRD monster of CR 10+ (only Kraken, CR 23, has such cards).",
  "Aurelia": {
   "card": "Aurelia, the Warleader",
   "cr": "23",
@@ -752,5 +752,35 @@
   "cr": "2",
   "group": "vanilla",
   "srd": "Gargoyle"
+ },
+ "titan: Icebreaker Kraken": {
+  "card": "Icebreaker Kraken",
+  "cr": "23",
+  "group": "titan",
+  "srd": "Kraken"
+ },
+ "titan: Isleback Spawn": {
+  "card": "Isleback Spawn",
+  "cr": "23",
+  "group": "titan",
+  "srd": "Kraken"
+ },
+ "titan: Tidal Kraken": {
+  "card": "Tidal Kraken",
+  "cr": "23",
+  "group": "titan",
+  "srd": "Kraken"
+ },
+ "titan: Deep-Sea Kraken": {
+  "card": "Deep-Sea Kraken",
+  "cr": "23",
+  "group": "titan",
+  "srd": "Kraken"
+ },
+ "titan: Scourge of Fleets": {
+  "card": "Scourge of Fleets",
+  "cr": "23",
+  "group": "titan",
+  "srd": "Kraken"
  }
 }
