@@ -578,6 +578,7 @@ class CardConverter:
         ac = int(creature["Armor Class"])  # stat variants nudge AC, never past the CR's +-2
         creature["Armor Class"] = max(row["Armor Class"] - 2, min(row["Armor Class"] + 2, ac))
         self._add_signature(creature, card, row, cr_key)
+        self._scale_innate(creature, card, row, cr_key)
         self._add_retrieved_abilities(creature, card, row, budget)
         self._add_summons(creature, card, cr_key)
         clause = self.identity.get(self._key(card), (None, None, ""))[2]
@@ -1280,6 +1281,28 @@ class CardConverter:
             for t in {t.lower() for f_ in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f_])} - before:
                 creature.setdefault("_prio", {})[t] = 2 + fit  # generic defaults (fit 0) go before matched meanings
         return 99  # retrieved base-monster abilities are trimmed by price too
+
+    _INNATE_RE = re.compile(r"<property-block><h4>Innate Spellcasting\.</h4>.*?</property-block>", re.S)
+
+    def _scale_innate(self, creature: Dict[str, Any], card: Dict[str, Any], row: Dict[str, Any], cr_key: str) -> None:
+        """The innate list the card's mechanics gave (often two spells) grows with the CR (spellbook.innate)."""
+        m = self._INNATE_RE.search(creature["Traits"])
+        if not m or "level spellcaster" in creature["Traits"]:
+            return  # a class caster folds its innate spells into its spell list (tidy_spellcasting)
+        known = [x.strip() for x in re.findall(r"<i>([^<]*)</i>", m.group(0).split("components:")[-1])
+                 for x in x.split(",") if x.strip()]
+        ident = self.colour_identity(card)
+        oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card])
+        tiers = spellbook.innate(known, oracle, card.get("colors") or [], ident["damage"],
+                                 ident["words"] | self._affinity(card)["words"], max_spell_level(cr_key),
+                                 card.get("name", ""), float(Fraction(cr_key)))
+        ability = re.search(r"ability is (\w+)", m.group(0))
+        html = compose.block("Innate Spellcasting", (
+            "The creature's innate spellcasting ability is %s (spell save DC %d, +%d to hit with spell attacks). It can "
+            "innately cast the following spells, requiring no material components:<br>%s"
+            % (ability.group(1) if ability else "Charisma", creature["DC"], row["attack"],
+               "<br>".join("%s: <i>%s</i>" % (k, ", ".join(v)) for k, v in tiers.items()))))
+        creature["Traits"] = creature["Traits"].replace(m.group(0), html, 1)
 
     def _add_signature(self, creature: Dict[str, Any], card: Dict[str, Any], row: Dict[str, Any], cr_key: str) -> None:
         """The faction trait of the card's colours on its plane (Golgari regrowth, Jund fire): borrowed from an

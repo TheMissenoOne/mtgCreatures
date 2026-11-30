@@ -71,7 +71,43 @@ def select(caster: str, favoured: Dict, cantrips: Iterable[str], oracle: str, co
     return out
 
 
+CLASS_BY_COLOUR = (("U", "wizard"), ("B", "warlock"), ("R", "sorcerer"), ("G", "druid"), ("W", "cleric"))
+
+
+def innate(known: Iterable[str], oracle: str, colours: Iterable[str], dtype: str, themes: Iterable[str],
+           top: int, seed: str, cr: float) -> Dict[str, List[str]]:
+    """{"At will": [...], "3/day each": [...], "1/day each": [...]} for an innate caster of CR *cr*.
+
+    About 2 + CR/3 spells (a CR 27 Niv-Mizzet knows ~11, an imp 2): the spells its mechanics already gave
+    (*known*) stay; the rest come from select() for the class of its colour. Cantrips are at will, spells up
+    to half the top level (rounded down) 3/day, the rest 1/day."""
+    colours = list(colours or [])
+    caster = next((c for k, c in CLASS_BY_COLOUR if k in colours), "wizard")
+    known = [n.lower() for n in known if n.lower() in SPELLS]
+    book = select(caster, {1: known}, [], oracle, colours, dtype, themes, top, seed)
+    n = max(len(known), min(12, 2 + int(cr) // 3))
+    at_will = book.get(0, [])[:1 if cr < 10 else 2] if cr >= 1 else []
+    chosen = list(known)
+    levels = sorted((lvl for lvl in book if lvl > 0), reverse=True)
+    i = 0
+    while len(chosen) < n and any(book[lvl][i:] for lvl in levels):  # round-robin from the top level down
+        for lvl in levels:
+            if i < len(book[lvl]) and book[lvl][i] not in chosen and len(chosen) < n:
+                chosen.append(book[lvl][i])
+        i += 1
+    name = lambda x: SPELLS[x]["name"]
+    half = max(1, top // 2)
+    out = {"At will": [name(x) for x in at_will],
+           "3/day each": [name(x) for x in chosen if SPELLS[x]["level"] <= half and cr >= 5],
+           "1/day each": [name(x) for x in chosen if not (SPELLS[x]["level"] <= half and cr >= 5)]}
+    return {k: sorted(v, key=lambda x: (SPELLS[x.lower()]["level"], x)) for k, v in out.items() if v}
+
+
 if __name__ == "__main__":
+    big = innate(["Identify", "Legend Lore"], "", list("WUBRG"), "fire", [], 9, "Niv", 27)
+    assert sum(map(len, big.values())) >= 10 and "Legend Lore" in big["1/day each"], big
+    small = innate(["Identify"], "", ["U"], "cold", [], 1, "Imp", 1)
+    assert sum(map(len, small.values())) <= 3, small
     assert "counterspell" in card_spells("Counter target spell.", ["U"], 3)
     book = select("wizard", {1: ["charm person"]}, ["message"], "Counter target spell.", ["U"], "cold", ["mind"], 3, "x")
     assert "counterspell" in book[3] and "charm person" in book[1] and book[0], book
