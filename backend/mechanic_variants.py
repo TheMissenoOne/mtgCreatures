@@ -45,7 +45,8 @@ SRD_SPELLS = {
     "Fire Bolt": 0, "Shocking Grasp": 0, "Vicious Mockery": 0, "Guidance": 0,
     "Bless": 1, "Cure Wounds": 1, "Healing Word": 1, "Command": 1, "Shield": 1, "Detect Magic": 1,
     "Identify": 1, "Charm Person": 1, "Heroism": 1, "Entangle": 1, "Disguise Self": 1, "Bane": 1,
-    "Comprehend Languages": 1, "Speak with Animals": 1,
+    "Comprehend Languages": 1, "Speak with Animals": 1, "Goodberry": 1, "False Life": 1, "Longstrider": 1,
+    "Resistance": 0, "Shield of Faith": 1,
     "Locate Animals or Plants": 2, "Locate Creature": 4, "Commune": 5, "Contact Other Plane": 5,
     "Commune With Nature": 5,
     "Hold Person": 2, "Misty Step": 2, "Detect Thoughts": 2, "Zone of Truth": 2, "Suggestion": 2,
@@ -431,6 +432,15 @@ VARIANTS = {
         S("omens", [("Guidance", 0), ("Augury", 2)], 1, colors=["W"]),
         S("card_draw", [("Detect Magic", 1), ("Comprehend Languages", 1), ("Legend Lore", 5)], 1),
     ],
+    # Mana: energy drawn from memories of places; a creature that makes mana feeds its allies' magic.
+    "pattern:mana": [
+        S("grove", [("Guidance", 0), ("Goodberry", 1)], 1, colors=["G"]),
+        S("blessing", [("Resistance", 0), ("Bless", 1)], 1, colors=["W"]),
+        S("focus", [("Resistance", 0), ("Shield of Faith", 1)], 1, colors=["U"]),
+        S("blood_price", [("False Life", 1)], 1, colors=["B"]),
+        S("fervor", [("Guidance", 0), ("Heroism", 1)], 1, colors=["R"]),
+        S("channel", [("Guidance", 0), ("Longstrider", 1)], 1),
+    ],
     # Tutor: deliberately finding the one spell or ally. Black makes a pact, blue researches, green communes,
     # white seeks guidance, red gambles (Contact Other Plane can cost its mind).
     "pattern:tutor": [
@@ -537,6 +547,7 @@ PATTERN_REGEX = {
     "pattern:extra_combat": r"\badditional combat phase\b|\buntap all creatures you control\b",
     "pattern:tutor": r"search your library for|reveal the top \w+ cards.{0,200}?(?:put|choose).{0,160}?(?:into your hand|onto the battlefield)",
     "pattern:counter": r"\bcounter target\b",
+    "pattern:mana": r"\badd (?:\{[wubrgcsx0-9]\}|one mana|\w+ mana|mana)",
     "pattern:spellcast": r"whenever you cast (?:or copy )?an instant or sorcery",
     "pattern:mill": r"\bmills? (?:\d+|x|a|\w+) cards?\b|puts? the top \w+ cards? of (?:your|their|his or her) library into (?:your|their|his or her) graveyard",
 }

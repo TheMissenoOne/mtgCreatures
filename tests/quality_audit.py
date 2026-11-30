@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STRICT = {"bad average", "multiattack names a missing attack", "orphan transformed-only block", "empty block",
-          "leftover donor name", "doubled subject", "repeated word"}
+          "leftover donor name", "doubled subject", "repeated word", "borrowed anatomy"}
 SIZES = ("Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan")
 DONOR_WORDS = r"\bthe (?:dragon|knight|veteran|mage|archmage|priest|druid|spy|bandit|guard|thug|giant|troll|ogre|goblin|orc|wolf|bear|zombie|skeleton|vampire|deva|imp|minotaur|basilisk|gorgon|medusa|doppelganger|lich|hag|wyvern|griffon|spider|snake|scorpion|elemental|golem|homunculus|sphinx|ooze|pudding|wraith|shadow|specter|ghost|wight|ghoul|mummy|unicorn|pegasus|phoenix|roc|kraken|hydra|treant|dryad|satyr|sprite|pixie|centaur|merfolk|sahuagin|kobold|gnoll|hobgoblin|bugbear|lizardfolk|commoner|noble|acolyte|cultist|berserker|gladiator|scout|assassin)\b"
 
