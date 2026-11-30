@@ -592,7 +592,7 @@ EXTRA = {
         T("elf_surprise", "Elvish Veteran Archer", "Surprise Attack.", 1, types=["Elf", "Archer", "Scout"]),
         T("spider_ambush", "Sand Spider", "Ambusher.", 2, types=["Spider", "Insect"]),
         T("misty_escape", "Vampire, Bat Form", "Misty Escape.", 3, types=["Vampire"], words=["blood", "mist"]),
-        T("snow_invis", "Ice Maiden", "Snow Invisibility.", 1, colors=["U"], words=["snow", "ice", "rune"]),
+        T("snow_invis", "Ice Maiden", "Snow Invisibility.", 1, colors=["U"], words=["snow", "ice", "frost"]),
     ],
     "Lifelink": [
         A("kiss", "Succubus/Incubus", "Draining Kiss.", 2, types=["Demon", "Vampire", "Faerie"], words=["seduce", "allure", "kiss"]),
@@ -624,7 +624,7 @@ EXTRA = {
     ],
     "Haste": [
         T("speed_surge", "Elder Shadow Drake", "Speed Surge (3/Day).", 2, types=["Drake", "Dragon"], words=["wing", "sky"]),
-        T("snow_speed", "Wolf Spirit Swarm", "Speed Over Snow.", 1, types=["Wolf"], words=["snow", "ice", "storm"]),
+        T("snow_speed", "Wolf Spirit Swarm", "Speed Over Snow.", 1, types=["Wolf"], words=["snow", "ice", "frost"]),
         T("rushing_slam", "Temple Dog", "Rushing Slam.", 2, types=["Dog", "Construct", "Golem"]),
         T("centaur_charge", "Centaur", "Charge.", 1, types=["Centaur", "Horse", "Knight"], words=["charge", "lance"]),
         T("lion_pounce", "Lion", "Pounce.", 1, types=["Cat", "Lion"], words=["leap"]),
@@ -640,7 +640,7 @@ EXTRA = {
         T("mummy_rejuv", "Mummy Lord", "Rejuvenation.", 3, types=["Mummy"], words=["grave", "decay", "law"]),
         T("death_throes", "Balor", "Death Throes.", 3, types=["Demon"], colors=["R"]),
         T("relentless_adv", "Dullahan", "Relentless Advance.", 2, types=["Knight", "Horseman", "Spirit"], colors=["B"]),
-        T("cold_regen", "Beli", "Cold Regeneration.", 2, colors=["U"], words=["snow", "ice", "storm", "rune"]),
+        T("cold_regen", "Beli", "Cold Regeneration.", 2, colors=["U"], words=["snow", "ice", "frost"]),
         T("vine_regen", "Vine Lord", "Regeneration.", 2, types=["Plant", "Treefolk", "Fungus"], colors=["G"]),
     ],
     "Ward": [

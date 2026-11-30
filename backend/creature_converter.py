@@ -110,6 +110,7 @@ _INLINE_TAG_RE = re.compile(r"<(/?)(i|em|strong|b|br)\s*/?>")
 
 # Base prose that names a different creature than the entry it lives in.
 _SELF_ALIASES = {
+    "Efreeti": ["djinni"],  # the SRD Efreeti's Elemental Demise says "the djinni"
     "Advisor": ["priest"],
     "Androsphinx": ["sphinx"],
     "Angel": ["deva"],
@@ -420,6 +421,10 @@ class CardConverter:
                 known += [m["base"] for m in (BODIES.get(t), ROLES.get(t))
                           if m and m.get("base") in self.base_creatures]
                 by_colour = BASE_BY_COLOR.get(t, {})
+                if BODIES.get(t, {}).get("outranks") is not None and any(
+                        w != t and w in BODIES and BODIES[w].get("kind") != "humanoid" and w not in BODIES[t]["outranks"]
+                        for w in words):
+                    by_colour = {}  # a Dragon Avatar is a dragon: no colour base for the avatar side
                 pick = next((by_colour[c] for c in colours if c in by_colour), None) if by_colour else None
                 if pick in self.base_creatures:
                     known.append(pick)
@@ -755,16 +760,17 @@ class CardConverter:
     # The linear repeated-card signal remains tuned to official Niv-Mizzet (CR 26). Repeated mythics
     # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
     # a few printings is not treated as dramatically less important than one with many variants.
-    BASE_OFFSET, BASE_SLOPE = -0.75, 1.4
+    BASE_OFFSET, BASE_SLOPE = -1.5, 1.5
     NOTABLE_GOLD, NOTABLE_RARITY, NOTABLE_CAP = 0.0, 0.05, 6.0
     NOTABLE_LEGEND = 1.0
     # BASE_*, NOTABLE_* and TYPE_FACTOR minimise the total CR-step error against the official CRs in
-    # tests/official_benchmarks.json (coordinate descent, Aurelia/Rakdos/Niv-Mizzet held exact, no CR 30 ceiling).
+    # tests/official_benchmarks.json (coordinate descent, Aurelia/Rakdos/Niv-Mizzet held exact, no CR 30 ceiling, the
+    # 5-colour Niv-Mizzets above the 2-colour Parun).
     # The near-vanilla SRD-named cards keep small creatures honest, the 7+ mana Krakens (CR 23) the top end.
     # A type earns a factor only with TYPE_SUPPORT benchmark cards: Assassin x2.5 from three vanilla assassins
     # made Thraximundar CR 46. A factor multiplies the score (the gap grows with size); the largest wins.
     TYPE_SUPPORT = 5
-    TYPE_FACTOR = {"Demon": 1.15, "Dragon": 1.4, "Beholder": 1.3, "Elf": 1.15, "Kraken": 1.4,
+    TYPE_FACTOR = {"Dragon": 1.3, "Zombie": 1.3, "Beholder": 1.15, "Elf": 1.3, "Kraken": 1.15,
                    "Avatar": 1.2}  # Avatar: set by hand on request (no avatar benchmark), exempt from TYPE_SUPPORT
     ICONIC = 0.223
     ICONIC_MYTHIC_FLOOR = 2.38

@@ -164,8 +164,9 @@ def extra_cost_mana(oracle: str, name: str = "") -> float:
 RARITY_STEP = {"common": 0.0, "uncommon": 0.25, "rare": 0.5, "mythic": 0.75}
 # EDHREC rank (Scryfall `edhrec_rank`, lower = played more): how strong players judge the card, as a small
 # nudge only. It measures Commander popularity, not combat (Llanowar Elves ranks 54th), so it never moves a
-# creature more than 3/4 of a step. Cut-offs are the 2/5/15/60% points of the creature ranks (Nov 2026).
-RANK_NUDGE = ((1272, 0.75), (2480, 0.5), (6036, 0.25), (20998, 0.0))
+# creature more than 3/8 of a step (halved: iconic legends multiply it, so Niv-Mizzet, Parun's popularity
+# put it above the 5-colour Niv-Mizzets). Cut-offs are the 2/5/15/60% points of the creature ranks (Nov 2026).
+RANK_NUDGE = ((1272, 0.375), (2480, 0.25), (6036, 0.125), (20998, 0.0))
 
 
 def power_nudge(rank: int) -> float:
@@ -175,7 +176,7 @@ def power_nudge(rank: int) -> float:
 
 
 PIP_WEIGHT = 0.15  # extra mana value per coloured pip ("a bit" more than generic)
-COLOR_STEP = 0.25  # extra CR steps per colour beyond the first
+COLOR_STEP = 0.6  # extra CR steps per colour beyond the first: a 5-colour Niv-Mizzet outranks the 2-colour one
 
 
 # ----------------------------------------------------------------------
