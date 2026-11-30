@@ -643,7 +643,7 @@ class CardConverter:
     # also get a boss-tier floor calibrated against official Aurelia (CR 23), so a character with only
     # a few printings is not treated as dramatically less important than one with many variants.
     ICONIC = 0.223
-    ICONIC_MYTHIC_FLOOR = 2.45
+    ICONIC_MYTHIC_FLOOR = 2.38
     _characters = None
 
     @staticmethod
