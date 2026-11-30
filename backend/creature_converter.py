@@ -649,7 +649,14 @@ class CardConverter:
 
     @staticmethod
     def character(card: Dict[str, Any]) -> str:
-        return re.sub(r" (Reborn|Ascendant|Unbound)$", "", card.get("name", "").split(" // ")[0].split(",")[0]).strip()
+        """The character a legendary card depicts: 'Niv-Mizzet, Parun' and 'Niv-Mizzet Reborn' -> Niv-Mizzet,
+        'Isperia the Inscrutable' -> Isperia, 'Borborygmos Enraged' -> Borborygmos. A one-word name before
+        ' the ' is a character; titles like 'Patron of the Orochi' stay whole."""
+        name = card.get("name", "").split(" // ")[0].split(",")[0].strip()
+        m = re.match(r"([A-Z][\w'-]+) the ", name)
+        if m:
+            return m.group(1)
+        return re.sub(r" (Reborn|Ascendant|Unbound|Enraged|Reawakened|Resurgent)$", "", name).strip()
 
     @classmethod
     def character_cards(cls, card: Dict[str, Any]) -> int:

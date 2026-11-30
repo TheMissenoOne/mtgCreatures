@@ -1,0 +1,14 @@
+{
+ "_about": "Official 5e stat blocks of MTG characters (Guildmasters' Guide to Ravnica) used as CR targets. card = the MTG card benchmarked; cr = official CR (null until confirmed from the book).",
+ "Aurelia":              {"card": "Aurelia, the Warleader",     "cr": "23"},
+ "Rakdos":               {"card": "Rakdos, Lord of Riots",      "cr": "24"},
+ "Niv-Mizzet":           {"card": "Niv-Mizzet, Parun",          "cr": "26"},
+ "Isperia":              {"card": "Isperia, Supreme Judge",     "cr": null},
+ "Lazav":                {"card": "Lazav, Dimir Mastermind",    "cr": null},
+ "Jarad Vod Savo":       {"card": "Jarad, Golgari Lich Lord",   "cr": null},
+ "Borborygmos":          {"card": "Borborygmos Enraged",        "cr": null},
+ "Obzedat":              {"card": "Obzedat, Ghost Council",     "cr": null},
+ "Trostani":             {"card": "Trostani, Selesnya's Voice", "cr": null},
+ "Prime Speaker Zegana": {"card": "Prime Speaker Zegana",       "cr": null},
+ "Krenko":               {"card": "Krenko, Mob Boss",           "cr": null}
+}
