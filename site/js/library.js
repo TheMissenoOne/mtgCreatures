@@ -34,7 +34,9 @@ function spellBody(r) {
   if (s.cast_at) { const p = el('p'); p.append(el('strong', `Cast at ${ORD(s.cast_at)} level`), s.cast_damage ? ` (${s.cast_damage} damage).` : '.'); out.push(p); }
   out.push(...paras(s.desc));
   if (s.higher_level.length) { const p = el('p'); p.append(el('strong', 'At Higher Levels. '), String(s.higher_level.join(' '))); out.push(p); }
-  out.push(el('p', `How it was chosen: ${s.source}. Spell text: SRD 5.1 "${s.name}".`, 'lib-src'));
+  out.push(el('p', s.custom
+    ? `Built from the card on the SRD 5.1 spell "${s.based_on}": ${s.source}.`
+    : `How it was chosen: ${s.source}. Spell text: SRD 5.1 "${s.based_on || s.name}", adapted.`, 'lib-src'));
   return out;
 }
 
@@ -56,7 +58,7 @@ function entry(r) {
   const d = el('details', null, 'card lib-entry');
   const s = el('summary');
   const sub = tab === 'spells'
-    ? `${r.spell.name} · ${r.spell.level ? 'level ' + r.spell.level : 'cantrip'}`
+    ? `${r.spell.custom ? 'based on ' + r.spell.based_on : r.spell.based_on || r.spell.name} · ${r.spell.level ? 'level ' + r.spell.level : 'cantrip'}`
     : `${r.item.category} · ${r.item.rarity}`;
   s.append(el('span', r.name, 'lib-name'), el('span', `${sub} · ${r.mana_cost || ''} ${r.type_line}`, 'lib-meta'));
   d.append(s);

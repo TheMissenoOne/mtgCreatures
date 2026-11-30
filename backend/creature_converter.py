@@ -20,6 +20,8 @@ import affinity
 import color_identity
 import compose
 import spellbook
+import spellcraft
+import zlib
 import wiki_identity
 import pricing
 import primitives
@@ -579,6 +581,15 @@ class CardConverter:
         creature["Armor Class"] = max(row["Armor Class"] - 2, min(row["Armor Class"] + 2, ac))
         self._add_signature(creature, card, row, cr_key)
         self._scale_innate(creature, card, row, cr_key)
+        if "Legendary" in card.get("type_line", ""):  # Vraska casts Vraska's Contempt (spellcraft.signature_action)
+            sig = spellcraft.signature_action(self.character(card), DAMAGE_PER_ROUND[cr_key] * 0.75, creature["DC"],
+                                              row["attack"], self.planes.get(card.get("set")),
+                                              zlib.crc32(card.get("name", "").encode()), max_spell_level(cr_key))
+            if sig:
+                before = {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])}
+                self._append_blocks(creature, "Actions", sig[1], "signature spell: the card %s, on its SRD template" % sig[0])
+                for t in {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])} - before:
+                    creature.setdefault("_prio", {})[t] = 2.5
         self._add_retrieved_abilities(creature, card, row, budget)
         self._add_summons(creature, card, cr_key)
         clause = self.identity.get(self._key(card), (None, None, ""))[2]

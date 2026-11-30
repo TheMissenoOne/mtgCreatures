@@ -332,7 +332,10 @@ def load_srd():
 
 
 def build(ub: set):
+    import spellcraft  # each card becomes its own spell on the SRD template (spellcraft.py)
     spells, gear, magic = load_srd()
+    planes_path = ROOT / "data" / "wiki" / "planes.json"
+    planes = {k: (v or {}).get("name") for k, v in (json.loads(planes_path.read_text()) if planes_path.exists() else {}).items()}
     out_spells, out_items, skipped = [], [], {"spell": 0, "item": 0}
     with gzip.open(BULK, "rt", encoding="utf-8") as f:
         for line in f:
@@ -348,7 +351,10 @@ def build(ub: set):
                     and (SPELL_SETS is None or c.get("set") in SPELL_SETS)):
                 got = spell_for(c, spells)
                 if got:
-                    out_spells.append({**card_common(c), "spell": spell_record(c, *got)})
+                    fam = re.search(r"effect: ([a-z ]+?) \(", got[1])
+                    hit = classify(c.get("oracle_text") or "")
+                    out_spells.append({**card_common(c), "spell": spellcraft.build(
+                        c, got[0], got[1], fam.group(1) if fam else "", planes.get(c.get("set")), hit[2] if hit else 0)})
                 else:
                     skipped["spell"] += 1
             elif "Equipment" in c["type_line"]:
@@ -357,7 +363,8 @@ def build(ub: set):
                     out_items.append({**card_common(c), "item": rec})
                 else:
                     skipped["item"] += 1
-    # SRD spell text is written once (srd_spells.json); each card row keeps only what differs.
+    # Spell text is written once per spell name (srd_spells.json: SRD wording or the card's own spell);
+    # each card row keeps only what differs.
     text = {}
     for r in out_spells:
         sp = r["spell"]
