@@ -16,6 +16,7 @@ from config import (
     KEYWORDS,
 )
 from abilities import BLOCK_RE as _BLOCK_RE, AbilityIndex
+import affinity
 import color_identity
 import compose
 import wiki_identity
@@ -535,6 +536,7 @@ class CardConverter:
         inherited = self._merge_type_attributes(creature, primary_types, name_types, row, cr_key)
         self._apply_body_role(creature, card, row, cr_key, inherited)
         self._color_skew(creature, card)
+        self._apply_affinity(creature, card)
 
         if "flavor_text" in card:
             creature["description"] = card["flavor_text"]
@@ -622,6 +624,8 @@ class CardConverter:
                 "CR %s: official CR of the D&D counterpart %s" % (cr_key, counterpart))
         if card.get("colors"):
             creature["sources"]["basis"] += "; colour identity: %s" % self.colour_identity(card)["name"]
+        if creature.get("_affinity"):
+            creature["sources"]["basis"] += "; affinity (cost reduction): %s" % creature.pop("_affinity")
         role, body, _ = self.identity.get(self._key(card), (None, None, ""))
         if role or body:  # the wiki wording itself is never published (CC BY-NC-SA)
             creature["sources"]["basis"] += "; MTG Wiki intro reads as: %s" % ", ".join(x for x in (role, body) if x)
@@ -906,6 +910,22 @@ class CardConverter:
 
     # Colour identity leans the scores a little after the body and role set them:
     # white faith and order, blue intellect, black ambition and endurance, red impulse, green body and instinct.
+    @staticmethod
+    def _affinity(card: Dict[str, Any]) -> Dict[str, Any]:
+        return affinity.affinity(" ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card]))
+
+    def _apply_affinity(self, creature: Dict[str, Any], card: Dict[str, Any]) -> None:
+        """What lowers the card's cost is what the creature knows: skills and languages (affinity.py)."""
+        a = self._affinity(card)
+        if not a["things"]:
+            return
+        bonus = int(creature.get("bonus") or 2)
+        creature["Skills"] = ", ".join("%s %+d" % (s, creature.get("%s_mod" % affinity.SKILL_ABILITY[s], 0) + bonus)
+                                       for s in a["skills"][:3])
+        if a["languages"]:
+            creature["Languages"] = _merge_languages([creature.get("Languages", "").replace("\u2014", "")] + a["languages"])
+        creature["_affinity"] = ", ".join(a["things"])
+
     def _color_skew(self, creature: Dict[str, Any], card: Dict[str, Any]) -> None:
         """Ability nudges from what the card's colours mean on its plane (color_identity.py), +-2 at most."""
         for attr, step in self.colour_identity(card)["skew"].items():
@@ -1160,7 +1180,7 @@ class CardConverter:
         budget left for retrieved base-monster abilities.
         """
         ident = self.colour_identity(card)
-        ctx = compose.context(card, ident["words"])
+        ctx = compose.context(card, ident["words"] | self._affinity(card)["words"])
         oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card])
         todo = [(k, True) for k in budgeted]
         todo += [(k, False) for k in card.get("keywords") or [] if k in VARIANTS and k not in budgeted]
