@@ -15,6 +15,7 @@ from config import (
 )
 from abilities import BLOCK_RE as _BLOCK_RE, AbilityIndex
 import compose
+import wiki_identity
 import pricing
 import primitives
 from creature_matcher import resolve_aliases
@@ -322,6 +323,7 @@ class CardConverter:
         self.audit: Dict[str, Dict[str, Any]] = {}
         self.ability_stats: Counter = Counter()
         self._nudges: Dict[str, int] = {}
+        self.identity: Dict[str, tuple] = {}  # card key -> (role, body, clause) from the MTG Wiki intro
 
     @staticmethod
     def _key(card: Dict[str, Any]) -> str:
@@ -343,10 +345,31 @@ class CardConverter:
         name = "%s Dragon Wyrmling" % colour if age == "Wyrmling" else "%s %s Dragon" % (age, colour)
         return name if name in self.base_creatures else None
 
+    def _subtypes(self, card: Dict[str, Any]) -> List[str]:
+        """Type-line subtypes, corrected by what the MTG Wiki intro says the card is (wiki_identity.py).
+
+        The printed type line is the authority. A wiki class joins only a classless humanoid
+        (Jasmine Boreal, Human, "a druid"); it replaces a type-line class only when the wiki names a
+        specialist caster (Gisa, Human Wizard, "a necromancer" -> Warlock). Gods, demons and angels
+        keep their monster kit. A wiki body joins only a type line with no mapped body.
+        """
+        line = card.get("type_line", "")
+        words = line.split(" — ")[1].split() if " — " in line else []
+        role, body, clause = self.identity.get(self._key(card), (None, None, ""))
+        if role in ROLES and role not in words:
+            have = [w for w in words if w in ROLES]
+            humanoid = all(BODIES[w].get("kind", "humanoid") == "humanoid" for w in words if w in BODIES)
+            if not have and humanoid:
+                words = words + [role]
+            elif have and wiki_identity.specialist(clause) and all(ROLES[w].get("caster") for w in have):
+                words = [w for w in words if w not in have] + [role]
+        if body in BODIES and body not in words and not any(w in BODIES for w in words):
+            words = words + [body]
+        return words
+
     def _split_types(self, card: Dict[str, Any]) -> tuple:
         """(exact or alias subtypes, name matches, unknown subtypes), before any retrieval."""
-        type_line = card.get("type_line", "")
-        words = type_line.split(" — ")[1].split() if " — " in type_line else []
+        words = self._subtypes(card)
         known: List[str] = []
         unknown: List[str] = []
         dragon = self._dragon_base(card)
@@ -400,6 +423,7 @@ class CardConverter:
         """
         converted: Dict[str, Dict[str, Any]] = {}
         cards = [c for c in cards if self._convertible(c)]
+        self.identity = wiki_identity.identities(cards, self.character)
         self._retrieve(cards)
         self.abilities.prepare(cards)
 
@@ -539,6 +563,9 @@ class CardConverter:
             "CR %s from mana value %s and %s/%s (DMG-style tiering, published-monster baselines); types: %s"
             % (cr_key, card.get("cmc"), card.get("power"), card.get("toughness"),
                ", ".join(types) or "none matched"))
+        role, body, _ = self.identity.get(self._key(card), (None, None, ""))
+        if role or body:  # the wiki wording itself is never published (CC BY-NC-SA)
+            creature["sources"]["basis"] += "; MTG Wiki intro reads as: %s" % ", ".join(x for x in (role, body) if x)
 
         # 3. Every absolute DC in the text is the creature's own DC.
         for field in ("Traits", "Actions"):
@@ -595,7 +622,7 @@ class CardConverter:
         strong = [h for h in hits if h[1] >= RETRIEVAL_THRESHOLD]
         semantic = strong[:1] if unknown else []  # one base: a second near match added foreign anatomy (oyster tentacles)
         line = card.get("type_line", "")
-        mapped = any(t in BODIES or t in ROLES for t in (line.split(" — ")[1].split() if " — " in line else []))
+        mapped = any(t in BODIES or t in ROLES for t in self._subtypes(card))
         if not (known or name_types or mapped) and not semantic:
             # A class word in the flavor or name ("a proud warrior") names the role; else nearest base.
             words = set(re.findall(r"[a-z]+", ("%s %s" % (card.get("name", ""), card.get("flavor_text") or "")).lower()))
@@ -1212,8 +1239,7 @@ class CardConverter:
         Base monsters still supply blocks when the map names one; a body or role
         without a fitting base gets a plain natural attack / weapon / spell list.
         """
-        line = card.get("type_line", "")
-        words = line.split(" — ")[1].split() if " — " in line else []
+        words = self._subtypes(card)
         bodies = [(t, BODIES[t]) for t in words if t in BODIES]
         roles = [ROLES[t] for t in words if t in ROLES]
         if not bodies:
