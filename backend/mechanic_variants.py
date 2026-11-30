@@ -92,7 +92,7 @@ VARIANTS = {
         K("venom_snake", "Giant Poisonous Snake", "Bite.", 2, types=["Snake", "Serpent", "Naga"], words=["venom", "fang"]),
         K("venom_spider", "Giant Spider", "Bite.", 2, types=["Spider", "Insect", "Scorpion"], colors=["G"], words=["poison"]),
         K("wither", "Shadow", "Strength Drain.", 2, types=["Shade", "Specter", "Horror", "Skeleton", "Zombie"],
-          colors=["B"], words=["rot", "decay", "wither", "grave"]),
+          colors=["B"], words=["shadow", "nightmare", "rot"]),
         T("precision", "Assassin", "Assassinate.", 2, types=["Assassin", "Rogue", "Ninja"], words=["blade", "assassin"]),
         T("petrify", "Basilisk", "Petrifying Gaze.", 3, types=["Gorgon", "Basilisk", "Cockatrice"], words=["stone", "gaze"]),
         K("lethal", "Specter", "Life Drain.", 2),
@@ -529,6 +529,195 @@ VARIANTS = {
     ],
 }
 
+
+# ------------------------------------------------------------------ expanded readings (SRD 5.1 + Tome of Beasts)
+# More contexts per common mechanic, so creature type, colour and the plane's colour themes
+# (color_identity.py words) pick different donors. Inserted before each list's default.
+EXTRA = {
+    "Trample": [
+        T("gore_charge", "Minotaur", "Charge.", 2, types=["Minotaur", "Bull", "Ox"], words=["horn", "gore"]),
+        T("pounce", "Saber-Toothed Tiger", "Pounce.", 2, types=["Cat", "Lion", "Tiger"], words=["pounce", "fang", "leap"]),
+        T("dino_charge", "Triceratops", "Trampling Charge.", 2, types=["Dinosaur"], words=["horn", "stomp"]),
+        K("elephant_stomp", "Elephant", "Stomp.", 2, types=["Elephant", "Loxodon", "Mammoth"], words=["stomp", "rock"]),
+        T("boar_charge", "Boar", "Charge.", 1, types=["Boar", "Pig", "Swine"]),
+        T("goat_charge", "Giant Goat", "Charge.", 1, types=["Goat", "Sheep"], words=["ram"]),
+        T("elk_charge", "Giant Elk", "Charge.", 1, types=["Elk", "Deer", "Antelope"]),
+        T("dark_charge", "Black Knight Commander", "Charge.", 2, types=["Knight", "Horse"], colors=["B"], words=["nightmare", "grave", "lance"]),
+        T("fenris", "Son Of Fenris", "Trampling Charge.", 3, types=["Wolf", "Serpent"], words=["fang", "storm"]),
+        T("iron_charge", "Gorgon", "Trampling Charge.", 2, types=["Construct", "Golem", "Juggernaut"], words=["metal", "iron", "oil"]),
+        T("rolling", "Shoggoth", "Rolling Charge.", 3, types=["Ooze", "Horror", "Eldrazi"]),
+        T("rampage_r", "Gnoll", "Rampage.", 2, colors=["R"], types=["Gnoll", "Hyena", "Warrior"], words=["blood", "fast"]),
+    ],
+    "Menace": [
+        A("dreadful_glare", "Mummy", "Dreadful Glare.", 2, types=["Mummy", "Zombie"], words=["decay", "wither"]),
+        T("horrific", "Sea Hag", "Horrific Appearance.", 2, types=["Hag", "Nightmare"], words=["nightmare", "haunt"]),
+        A("terror_mask", "Dissimortuum", "Terrifying Mask.", 2, types=["Horror", "Spirit", "Shade"], words=["mask", "nightmare"]),
+        T("fearsome_gaze", "Einherjar", "Fearsome Gaze.", 2, types=["Warrior", "Berserker", "Soldier"], words=["rune", "storm", "legion"]),
+        A("frightful_charge", "Black Knight Commander", "Frightful Charge (Recharges after a Short or Long Rest).", 2,
+          types=["Knight", "Horse"], colors=["B"]),
+        A("devil_fear", "Automata Devil", "Fear Aura.", 3, types=["Devil", "Construct"], words=["chain", "metal"]),
+        A("madness", "Adult Void Dragon", "Aura of Madness.", 3, types=["Eldrazi", "Horror"], words=["mind", "dream", "nightmare"]),
+        A("dino_presence", "Spinosaurus", "Frightful Presence.", 2, types=["Dinosaur"]),
+    ],
+    "Deathtouch": [
+        T("medusa", "Medusa", "Petrifying Gaze.", 3, types=["Gorgon"], words=["stone", "gaze"]),
+        K("withering", "Ghost", "Withering Touch.", 2, types=["Spirit", "Specter", "Shade", "Wraith"], words=["ghost", "haunt", "wither"]),
+        K("wight_drain", "Wight", "Life Drain.", 2, types=["Zombie", "Skeleton", "Knight"], colors=["B"], words=["grave", "blood"]),
+        T("butterfly", "Death Butterfly Swarm", "Potent Poison.", 2, types=["Insect"], words=["venom", "poison"]),
+        T("deadly_precision", "Tosculi Elite Bow Raider", "Deadly Precision.", 2, types=["Archer", "Scout", "Ranger"], words=["venom", "blade"]),
+        T("poison_flesh", "Ala", "Poison Flesh.", 2, types=["Hag", "Ooze", "Phyrexian"], words=["rot", "venom", "oil"]),
+        K("dart", "Deep Gnome (Svirfneblin)", "Poisoned Dart.", 1, types=["Gnome", "Goblin", "Rogue", "Assassin"], words=["dart", "venom"]),
+        K("spit_poison", "Guardian Naga", "Spit Poison.", 2, types=["Naga", "Serpent"], words=["venom"]),
+        K("venom_fist", "Venomous Mummy", "Venomous Fist.", 2, types=["Mummy"], words=["venom"]),
+    ],
+    "Vigilance": [
+        T("all_around", "Mamura", "All-Around Vision.", 2, types=["Eye", "Horror", "Fungus"], words=["eye"]),
+        T("divine_aware", "Planetar", "Divine Awareness.", 2, types=["Angel", "Archon"], words=["holy", "light"]),
+        T("sentinel", "Empty Cloak", "Diligent Sentinel.", 1, types=["Construct", "Golem", "Wall"], words=["watch", "ward", "sentry"]),
+        T("pack_sense", "Wolf", "Keen Hearing and Smell.", 1, types=["Wolf", "Dog", "Hound", "Jackal"]),
+        T("eagle_eye", "Giant Eagle", "Keen Sight.", 1, types=["Bird", "Griffin", "Hippogriff"], words=["sky", "soar", "wing"]),
+        T("protector", "Temple Dog", "Protector's Initiative.", 2, types=["Dog", "Soldier", "Cleric"], words=["legion"]),
+        T("defensive_zone", "Gearforged Templar", "Defensive Zone.", 2, types=["Knight", "Soldier"], words=["metal", "iron", "law"]),
+        T("blood_sense", "Red Hag", "Blood Sense.", 1, types=["Hag", "Vampire"], words=["blood"]),
+    ],
+    "Flash": [
+        T("shadow_stealth", "Shadow", "Shadow Stealth.", 1, types=["Shade", "Rogue", "Ninja"], colors=["B"], words=["shadow", "nightmare"]),
+        A("quasit_invis", "Quasit", "Invisibility.", 1, types=["Demon", "Imp", "Devil"]),
+        A("hag_passage", "Green Hag", "Invisible Passage.", 2, types=["Hag", "Faerie"], colors=["G"], words=["thorn", "grow"]),
+        A("unicorn_port", "Unicorn", "Teleport (1/Day).", 2, types=["Unicorn", "Angel", "Pegasus"], colors=["W"], words=["holy", "light"]),
+        T("leshy_camo", "Leshy", "Camouflage.", 1, types=["Plant", "Treefolk", "Druid"], words=["thorn", "grow"]),
+        T("sand_stealth", "Anubian", "Sand Stealth.", 1, types=["Jackal", "Mummy", "Snake"], words=["desert", "sand"]),
+        T("swamp_stealth", "Serpopard", "Swamp Stealth.", 1, types=["Frog", "Lizard", "Crocodile"], words=["muck", "swamp"]),
+        T("sea_camo", "Giant Octopus", "Underwater Camouflage.", 1, types=["Octopus", "Squid", "Fish", "Merfolk", "Kraken"]),
+        T("elf_surprise", "Elvish Veteran Archer", "Surprise Attack.", 1, types=["Elf", "Archer", "Scout"]),
+        T("spider_ambush", "Sand Spider", "Ambusher.", 2, types=["Spider", "Insect"]),
+        T("misty_escape", "Vampire, Bat Form", "Misty Escape.", 3, types=["Vampire"], words=["blood", "mist"]),
+        T("snow_invis", "Ice Maiden", "Snow Invisibility.", 1, colors=["U"], words=["snow", "ice", "rune"]),
+    ],
+    "Lifelink": [
+        A("kiss", "Succubus/Incubus", "Draining Kiss.", 2, types=["Demon", "Vampire", "Faerie"], words=["seduce", "allure", "kiss"]),
+        K("specter_drain", "Specter", "Life Drain.", 2, types=["Spirit", "Specter", "Shade"]),
+        A("soul_drain", "Soul Eater", "Soul Drain.", 3, types=["Demon", "Horror"], words=["soul", "pact", "debt"]),
+        K("drain_life", "Koschei", "Drain Life.", 3, types=["Lich", "Warlock"], words=["ritual", "pact"]),
+        T("blood_armor", "Herald Of Blood", "Blood Armor.", 2, types=["Vampire", "Cleric"], words=["blood", "ritual"]),
+        A("siphon_aura", "Red Hag", "Siphoning Aura (Recharge 5-6).", 2, types=["Hag", "Warlock", "Shaman"], words=["blood", "ritual"]),
+        K("deathwisp", "Deathwisp", "Life Drain.", 2, types=["Spirit"], words=["ghost", "haunt"]),
+        A("unicorn_heal", "Unicorn", "Healing Touch.", 2, types=["Unicorn"], colors=["W"]),
+    ],
+    "Defender": [
+        T("immutable", "Stone Golem", "Immutable Form.", 2, types=["Wall", "Golem", "Gargoyle"], words=["stone", "rock"]),
+        T("gargoyle_still", "Gargoyle", "False Appearance.", 1, types=["Gargoyle", "Statue"], words=["stone"]),
+        T("tree_still", "Treant", "False Appearance.", 1, types=["Plant", "Treefolk"], colors=["G"]),
+        T("protector_def", "Temple Dog", "Protector's Initiative.", 2, types=["Dog", "Soldier", "Cleric", "Knight"], colors=["W"], words=["ward", "holy", "law"]),
+        T("rock_camo", "Stone Giant", "Stone Camouflage.", 1, types=["Giant", "Elemental"], words=["rock", "stone"]),
+        T("zone_def", "Gearforged Templar", "Defensive Zone.", 2, types=["Construct"], words=["metal", "iron"]),
+        T("mind_wall", "Couatl", "Shielded Mind.", 1, colors=["U"], types=["Illusion", "Wall"], words=["mind", "rune"]),
+    ],
+    "First strike": [
+        T("hydra_heads", "Hydra", "Reactive Heads.", 2, types=["Hydra"]),
+        T("quick_draw", "Baba Yaga's Horsemen, Red Sun", "Quick Draw.", 2, types=["Knight", "Samurai"], words=["blade", "lance"]),
+        T("rat_nimble", "Ratfolk", "Nimbleness.", 1, types=["Rat", "Mouse", "Rogue"]),
+        T("inhuman_quick", "Vile Barber", "Inhumanly Quick.", 2, types=["Faerie", "Assassin"], colors=["B"], words=["blade"]),
+        T("forest_quick", "Vila", "Forest Quickness.", 1, types=["Elf", "Dryad"], colors=["G"]),
+        T("martial_fs", "Hobgoblin", "Martial Advantage.", 2, types=["Soldier", "Warrior"], words=["legion", "warleader"]),
+        T("pack_fs", "Wolf", "Pack Tactics.", 1, types=["Wolf", "Dog", "Hyena"]),
+    ],
+    "Haste": [
+        T("speed_surge", "Elder Shadow Drake", "Speed Surge (3/Day).", 2, types=["Drake", "Dragon"], words=["wing", "sky"]),
+        T("snow_speed", "Wolf Spirit Swarm", "Speed Over Snow.", 1, types=["Wolf"], words=["snow", "ice", "storm"]),
+        T("rushing_slam", "Temple Dog", "Rushing Slam.", 2, types=["Dog", "Construct", "Golem"]),
+        T("centaur_charge", "Centaur", "Charge.", 1, types=["Centaur", "Horse", "Knight"], words=["charge", "lance"]),
+        T("lion_pounce", "Lion", "Pounce.", 1, types=["Cat", "Lion"], words=["leap"]),
+        T("ogre_aggressive", "Ogre Chieftain, Corrupted", "Aggressive.", 2, types=["Ogre", "Giant", "Troll"]),
+        T("frenzy_h", "Sahuagin", "Blood Frenzy.", 1, types=["Fish", "Shark", "Merfolk"], words=["blood"]),
+        T("battle_frenzy", "Einherjar", "Battle Frenzy.", 2, types=["Berserker", "Warrior"], words=["rune", "storm", "legion"]),
+        T("reckless_h", "Berserker", "Reckless.", 1, colors=["R"], types=["Barbarian", "Minotaur"]),
+    ],
+    "Indestructible": [
+        T("iron_form", "Iron Golem", "Immutable Form.", 2, types=["Golem", "Construct"], words=["metal", "iron"]),
+        T("oni_regen", "Oni", "Regeneration.", 2, types=["Ogre", "Demon"]),
+        T("naga_rejuv", "Guardian Naga", "Rejuvenation.", 3, types=["Naga", "Snake", "Serpent"]),
+        T("mummy_rejuv", "Mummy Lord", "Rejuvenation.", 3, types=["Mummy"], words=["grave", "decay", "law"]),
+        T("death_throes", "Balor", "Death Throes.", 3, types=["Demon"], colors=["R"]),
+        T("relentless_adv", "Dullahan", "Relentless Advance.", 2, types=["Knight", "Horseman", "Spirit"], colors=["B"]),
+        T("cold_regen", "Beli", "Cold Regeneration.", 2, colors=["U"], words=["snow", "ice", "storm", "rune"]),
+        T("vine_regen", "Vine Lord", "Regeneration.", 2, types=["Plant", "Treefolk", "Fungus"], colors=["G"]),
+    ],
+    "Ward": [
+        T("fey_resist", "Dryad", "Magic Resistance.", 1, types=["Dryad", "Faerie", "Elf"], colors=["G"]),
+        T("golem_resist", "Clay Golem", "Magic Resistance.", 2, types=["Golem", "Construct"]),
+        T("devil_resist", "Bearded Devil", "Magic Resistance.", 1, types=["Devil", "Demon", "Imp"]),
+        T("turn_resist", "Haugbui", "Turn Resistance.", 1, types=["Zombie", "Skeleton", "Spirit"], colors=["B"]),
+        T("arcane_guard", "Spectral Guardian", "Variant: Arcane Guardian.", 2, types=["Spirit", "Wizard"], words=["rune", "ward"]),
+    ],
+    "Hexproof": [
+        T("holy_mind", "Couatl", "Shielded Mind.", 1, colors=["W"], types=["Angel", "Cleric", "Monk"], words=["mind", "holy"]),
+        T("grick_camo", "Grick", "Stone Camouflage.", 1, types=["Horror", "Worm", "Insect"], words=["stone", "rock"]),
+        T("water_veil", "Rusalka", "Watery Camouflage.", 1, types=["Merfolk", "Fish", "Serpent", "Spirit"], colors=["U"]),
+        T("swamp_veil", "Miremal", "Swamp Camouflage.", 1, types=["Frog", "Lizard", "Fungus"], colors=["B", "G"], words=["muck"]),
+        T("fey_resist_h", "Dryad", "Magic Resistance.", 1, types=["Dryad", "Faerie", "Elf"], colors=["G"]),
+    ],
+    "Double strike": [
+        T("frenzy_ds", "Hunter Shark", "Blood Frenzy.", 2, types=["Shark", "Fish", "Vampire"], words=["blood"]),
+        T("gladiator_brute", "Gladiator", "Brute.", 2, types=["Warrior", "Gladiator", "Soldier"]),
+        T("minotaur_reckless", "Minotaur", "Reckless.", 2, types=["Minotaur", "Berserker"]),
+        T("savage_hunger", "Beggar Ghoul", "Savage Hunger.", 1, types=["Zombie", "Ghoul"]),
+        K("dagger_flurry", "Ratfolk Rogue", "Rat Dagger Flurry.", 2, types=["Rat", "Rogue", "Ninja"]),
+        T("pack_ds", "Wolf", "Pack Tactics.", 1, types=["Wolf", "Hyena", "Dog"]),
+    ],
+    "Prowess": [
+        S("storm_bolts", [("Shocking Grasp", 0), ("Scorching Ray", 2), ("Lightning Bolt", 3)], 2,
+          colors=["U", "R"], types=["Wizard", "Shaman", "Weird"], words=["storm"]),
+        S("mind_arts", [("Detect Thoughts", 2), ("Suggestion", 2), ("Confusion", 4)], 2,
+          colors=["U"], types=["Advisor", "Sphinx"], words=["mind", "thought"]),
+        S("war_magic", [("Shield", 1), ("Misty Step", 2), ("Mirror Image", 2)], 2, types=["Monk", "Warrior", "Knight", "Samurai"]),
+        K("eldritch_blade", "Fext", "Eldritch Blade.", 2, types=["Warlock", "Knight"], colors=["B"], words=["pact"]),
+        T("magic_fists", "Couatl", "Magic Weapons.", 1, types=["Monk", "Samurai"]),
+    ],
+    "Flying": [
+        T("eagle_sight", "Giant Eagle", "Keen Sight.", 1, types=["Bird", "Griffin", "Hippogriff"], words=["sky", "soar"]),
+        T("misty_wings", "Vampire, Bat Form", "Misty Escape.", 3, types=["Vampire", "Bat"], words=["blood", "mist"]),
+    ],
+    # From AFR/CLB, where Wizards printed D&D monsters as cards: the mechanic each card got for its monster.
+    "pattern:sacrifice": [
+        A("animate_chains", "Chain Devil", "Animate Chains (Recharges after a Short or Long Rest).", 2, types=["Devil"], words=["chain"]),
+        T("rust_metal", "Rust Monster", "Rust Metal.", 2, words=["artifact", "rust", "metal"]),
+    ],
+    "pattern:shrink": [
+        T("stench", "Hezrou", "Stench.", 2, types=["Demon", "Frog", "Ooze"], words=["blocked", "stench"]),
+        T("hag_horror", "Sea Hag", "Horrific Appearance.", 2, types=["Hag"], words=["opponents"]),
+    ],
+    "pattern:treasure": [
+        T("xorn_sense", "Xorn", "Treasure Sense.", 1, types=["Elemental", "Dwarf", "Dragon"], words=["gold", "treasure"]),
+    ],
+    "pattern:attacks_if_able": [
+        T("berserk", "Clay Golem", "Berserk.", 2, types=["Golem", "Construct"]),
+        T("frenzied_rage", "Deep One", "Frenzied Rage.", 2, types=["Merfolk", "Fish", "Horror"]),
+        T("reckless_a", "Berserker", "Reckless.", 1, types=["Berserker", "Warrior", "Barbarian", "Minotaur"]),
+        T("aggressive_a", "Orc", "Aggressive.", 1),
+    ],
+    "pattern:fight": [
+        K("constrict_f", "Giant Constrictor Snake", "Constrict.", 2, types=["Snake", "Serpent", "Wurm"]),
+        A("deadly_leap", "Bulette", "Deadly Leap.", 2, types=["Beast", "Insect", "Worm"], words=["leap"]),
+        T("pounce_f", "Saber-Toothed Tiger", "Pounce.", 2, types=["Cat", "Lion"]),
+        T("rampage_f", "Gnoll", "Rampage.", 2, types=["Gnoll", "Hyena", "Wolf"]),
+        T("brute_f", "Bugbear", "Brute.", 1),
+    ],
+    "pattern:blink": [
+        A("unicorn_blink", "Unicorn", "Teleport (1/Day).", 2, types=["Unicorn", "Angel"], colors=["W"]),
+        T("misty_blink", "Vampire, Bat Form", "Misty Escape.", 3, types=["Vampire"]),
+        A("void_port", "Adult Void Dragon", "Teleport.", 3, types=["Eldrazi", "Horror", "Dragon"]),
+        A("blink_dog", "Blink Dog", "Teleport (Recharge 4–6).", 2),
+    ],
+}
+for _k, _extra in EXTRA.items():
+    _cur = VARIANTS.get(_k, [])
+    if _cur and not _cur[-1].get("when"):
+        VARIANTS[_k] = _cur[:-1] + _extra + _cur[-1:]  # the default stays last
+    else:
+        VARIANTS[_k] = _cur + _extra
+
+
 PATTERN_REGEX = {
     "pattern:token_creation": r"\bcreate[s]? (?:a|an|one|two|three|four|five|x|\w+) .*?\btokens?\b",
     "pattern:reanimation": r"(?:return|put) (?:target |a |all |up to \w+ target )?creature cards? (?:from (?:your |a |an opponent's )?graveyard|exiled with [^.]*?) (?:to|onto) the battlefield",
@@ -549,6 +738,9 @@ PATTERN_REGEX = {
     "pattern:counter": r"\bcounter target\b",
     "pattern:mana": r"\badd (?:\{[wubrgcsx0-9]\}|one mana|\w+ mana|mana)",
     "pattern:spellcast": r"whenever you cast (?:or copy )?an instant or sorcery",
+    "pattern:attacks_if_able": r"attacks? each (?:combat|turn) if able",
+    "pattern:fight": r"\bfights?\b",
+    "pattern:blink": r"phases? out|return (?:this creature|~|it) to its owner's hand|exile (?:this creature|~|it), then return it",
     "pattern:mill": r"\bmills? (?:\d+|x|a|\w+) cards?\b|puts? the top \w+ cards? of (?:your|their|his or her) library into (?:your|their|his or her) graveyard",
 }
 VARIANTS["pattern:spellcast"] = VARIANTS["Prowess"]  # "whenever you cast an instant or sorcery" is prowess
@@ -608,7 +800,7 @@ if __name__ == "__main__":
 
     n, donors, high_defaults = 0, set(), []
     for key, lst in VARIANTS.items():
-        assert 2 <= len(lst) <= 6, f"{key}: {len(lst)} variants"
+        assert 2 <= len(lst) <= 20, f"{key}: {len(lst)} variants"
         assert lst[-1]["when"] == {}, f"{key}: last variant must be default"
         # colours only break ties when mixed with types/guilds/words; a colour-only meaning wins on colour
         for v in lst[:-1]:
