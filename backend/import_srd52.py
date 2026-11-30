@@ -75,7 +75,9 @@ def convert(r: dict) -> dict:
     ri = r.get("resistances_and_immunities") or {}
     acts = sorted(r.get("actions") or [], key=lambda a: a.get("order_in_statblock") or 0)
     return {
-        "name": r["name"], "meta": "%s %s, %s" % (r["size"]["name"], r["type"]["name"].lower(), r.get("alignment") or "unaligned"),
+        # SRD 5.2 humanoid NPCs are "Medium or Small"; Open5e keeps only Small. Medium is the usual reading.
+        "name": r["name"], "meta": "%s %s, %s" % ("Medium" if r["type"]["key"] == "humanoid" and r["size"]["key"] == "small"
+                                                  else r["size"]["name"], r["type"]["name"].lower(), r.get("alignment") or "unaligned"),
         "Armor Class": str(r["armor_class"]), "Hit Points": "%d (%s)" % (r["hit_points"], r.get("hit_dice") or ""),
         "Speed": ", ".join(("%d ft." % v) if k == "walk" else "%s %d ft." % (k, v)
                            for k, v in speed.items() if isinstance(v, (int, float)) and v and k != "unit"),

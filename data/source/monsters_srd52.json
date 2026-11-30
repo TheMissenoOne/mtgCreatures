@@ -139,7 +139,7 @@
  },
  {
   "name": "Guard Captain",
-  "meta": "Small humanoid, neutral",
+  "meta": "Medium humanoid, neutral",
   "Armor Class": "18",
   "Hit Points": "75 (10d8 + 30)",
   "Speed": "30 ft.",
@@ -254,7 +254,7 @@
  },
  {
   "name": "Pirate",
-  "meta": "Small humanoid, neutral",
+  "meta": "Medium humanoid, neutral",
   "Armor Class": "14",
   "Hit Points": "33 (6d8 + 6)",
   "Speed": "30 ft.",
@@ -277,7 +277,7 @@
  },
  {
   "name": "Pirate Captain",
-  "meta": "Small humanoid, neutral",
+  "meta": "Medium humanoid, neutral",
   "Armor Class": "17",
   "Hit Points": "84 (13d8 + 26)",
   "Speed": "30 ft.",
@@ -438,7 +438,7 @@
  },
  {
   "name": "Tough Boss",
-  "meta": "Small humanoid, neutral",
+  "meta": "Medium humanoid, neutral",
   "Armor Class": "16",
   "Hit Points": "82 (11d8 + 33)",
   "Speed": "30 ft.",
@@ -484,7 +484,7 @@
  },
  {
   "name": "Warrior Veteran",
-  "meta": "Small humanoid, neutral",
+  "meta": "Medium humanoid, neutral",
   "Armor Class": "17",
   "Hit Points": "65 (10d8 + 20)",
   "Speed": "30 ft.",
