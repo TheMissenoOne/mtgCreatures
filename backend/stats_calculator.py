@@ -606,6 +606,12 @@ _WEAPON_HIT_RE = re.compile(r"(<i>Hit:</i>|Hit:)\s*\d+ \((\d+)d(\d+)(?: ([+-]) (
 
 
 FINESSE = {"dagger", "rapier", "scimitar", "shortsword", "whip"}
+WEAPON_TYPE = {w: "piercing" for w in ("dagger", "dart", "shortsword", "rapier", "morningstar", "war pick", "spear",
+                                       "javelin", "trident", "pike", "lance", "shortbow", "longbow", "hand crossbow",
+                                       "light crossbow", "heavy crossbow")}
+WEAPON_TYPE.update({w: "bludgeoning" for w in ("club", "light hammer", "mace", "quarterstaff", "warhammer", "maul", "flail", "sling")})
+WEAPON_TYPE.update({w: "slashing" for w in ("sickle", "whip", "scimitar", "handaxe", "longsword", "battleaxe", "glaive",
+                                            "halberd", "greataxe", "greatsword")})
 RANGED = {"dart", "sling", "shortbow", "hand crossbow", "light crossbow", "longbow", "heavy crossbow"}
 
 

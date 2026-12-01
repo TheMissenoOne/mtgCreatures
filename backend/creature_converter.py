@@ -47,6 +47,8 @@ from stats_calculator import (
     extra_cost_mana,
     weapon_riders,
     WEAPON_DICE,
+    WEAPON_TYPE,
+    RANGED,
     max_spell_level,
     _ordinal,
     CR_KEYS,
@@ -371,7 +373,13 @@ class CardConverter:
     _counterparts = None
 
     def colour_identity(self, card: Dict[str, Any]) -> Dict[str, Any]:
-        return color_identity.identity(self.planes.get(card.get("set")), card.get("colors") or [])
+        ident = color_identity.identity(self.planes.get(card.get("set")), card.get("colors") or [])
+        art = self.art(card)
+        if art.get("element"):  # a blue creature wreathed in flame deals fire (Scryfall art tag)
+            ident = dict(ident, damage=art["element"])
+        if art.get("caster"):  # a book, orb or glowing hands in the art: magic themes
+            ident = dict(ident, words=ident["words"] | {"rune", "mind", "thought"})
+        return ident
     PIN_COUNTERPARTS = True  # tests/calibration turn it off to measure the general rules against the official CRs
 
     def _counterpart(self, card: Dict[str, Any]) -> tuple:
@@ -578,6 +586,9 @@ class CardConverter:
 
         # Mechanics become borrowed monster abilities (mechanic_variants.VARIANTS) picked by card context.
         budget = self._apply_variants(creature, card, row, cr_key, traits["keywords"], traits["budget_left"])
+        armor = self.art(card).get("armor") or []
+        if "shield" in armor or "plate-armor" in armor:  # the art shows a shield or plate: +1 AC
+            creature["Armor Class"] = int(creature["Armor Class"]) + 1
         ac = int(creature["Armor Class"])  # stat variants nudge AC, never past the CR's +-2
         creature["Armor Class"] = max(row["Armor Class"] - 2, min(row["Armor Class"] + 2, ac))
         self._add_signature(creature, card, row, cr_key)
@@ -645,6 +656,8 @@ class CardConverter:
         for field in ("Traits", "Actions"):
             creature[field] = trim_spells(creature[field], cr_key)
 
+        self._art_weapon(creature, card)
+        self._art_anatomy(creature, card)
         self._price_check(creature, cr_key)
         self._merge_keen(creature, row, cr_key)
         self._fix_multiattack(creature)
@@ -1317,6 +1330,65 @@ class CardConverter:
             % (ability.group(1) if ability else "Charisma", creature["DC"], row["attack"],
                "<br>".join("%s: <i>%s</i>" % (k, ", ".join(v)) for k, v in tiers.items()))))
         creature["Traits"] = creature["Traits"].replace(m.group(0), html, 1)
+
+    _art = None
+
+    @classmethod
+    def art(cls, card: Dict[str, Any]) -> Dict[str, Any]:
+        """Scryfall Tagger tags of the card (backend/art_tags.py): weapon, anatomy, element, armor, caster, function."""
+        if cls._art is None:
+            cache = Path(__file__).resolve().parent.parent / "data" / "cache"
+            tags, weapons = cache / "art_tags.json", cache / "art_weapons.json"
+            cls._art = (json.loads(tags.read_text(encoding="utf-8")) if tags.exists() else
+                        {k: {"weapon": v} for k, v in json.loads(weapons.read_text(encoding="utf-8")).items()}
+                        if weapons.exists() else {})
+        return cls._art.get(card.get("oracle_id")) or {}
+
+    _ANATOMY = {"wing": ("wings", ("Bird", "Angel", "Dragon", "Drake", "Bat", "Griffin", "Pegasus", "Phoenix", "Faerie",
+                                   "Demon", "Devil", "Gargoyle", "Imp", "Sphinx", "Harpy", "Archon", "Insect", "Wyvern")),
+                "tentacle": ("tentacles", ("Octopus", "Kraken", "Squid", "Horror", "Eldrazi", "Jellyfish", "Leviathan")),
+                "horn": ("horns", ("Minotaur", "Goat", "Ox", "Rhino", "Demon", "Devil", "Unicorn", "Dinosaur", "Elk")),
+                "tail": ("tail", ("Dragon", "Drake", "Lizard", "Cat", "Dog", "Wolf", "Rat", "Crocodile", "Serpent",
+                                  "Snake", "Wurm", "Dinosaur", "Scorpion", "Manticore", "Hydra", "Devil")),
+                "beak": ("beak", ("Bird", "Griffin", "Owl", "Turtle", "Phoenix"))}
+
+    def _art_anatomy(self, creature: Dict[str, Any], card: Dict[str, Any]) -> None:
+        """A borrowed block that uses wings, tentacles, horns, a tail or a beak leaves when neither the type line
+        nor the art (Scryfall art tags) shows that part. Judged only for cards whose art was tagged for anatomy."""
+        shown = self.art(card).get("anatomy")
+        if shown is None:
+            return
+        words = set(self._subtypes(card))
+        for field in ("Traits", "Actions"):
+            for b in [m.group(0) for m in _FULL_BLOCK_RE.finditer(creature[field])]:
+                for part, (tag, owners) in self._ANATOMY.items():
+                    if re.search(r"\bits %ss?\b|<h4>%ss?\b" % (part, part), b, re.I) and tag not in shown \
+                            and not words & set(owners) and "Multiattack" not in b:
+                        creature[field] = creature[field].replace(b, "", 1)
+                        break
+
+    def _art_weapon(self, creature: Dict[str, Any], card: Dict[str, Any]) -> None:
+        """The weapon in the card's art (Scryfall art tags, backend/art_weapons.py) replaces a borrowed one:
+        Fencing Ace's art holds a rapier, so its longsword becomes a Rapier. Natural attacks stay."""
+        weapon = self.art(card).get("weapon")
+        if not weapon:
+            return
+        ranged = weapon in RANGED
+        blocks = [b.group(0) for b in _FULL_BLOCK_RE.finditer(creature["Actions"])]
+        def named(b):
+            t = _BLOCK_RE.match(b).group(1).lower()
+            return next((w for w in sorted(WEAPON_DICE, key=len, reverse=True) if re.search(r"\b%ss?\b" % w, t)), None)
+        same_kind = [b for b in blocks if named(b) and (named(b) in RANGED) == ranged and "Hit:" in b]
+        if not same_kind:
+            return
+        first, *rest = same_kind
+        new = re.sub(r"<h4>.*?</h4>", "<h4>%s.</h4>" % weapon.title(), first, count=1)
+        new = re.sub(r"(\) )(piercing|slashing|bludgeoning)( damage)", lambda m: m.group(1) + WEAPON_TYPE[weapon] + m.group(3),
+                     new, count=1)
+        creature["Actions"] = creature["Actions"].replace(first, new, 1)
+        for b in rest:  # one weapon of each kind: the art's
+            creature["Actions"] = creature["Actions"].replace(b, "", 1)
+        creature.setdefault("_hint", {})[weapon + "."] = "art: the card's illustration shows a %s (Scryfall art tag)" % weapon
 
     def _merge_keen(self, creature: Dict[str, Any], row: Dict[str, Any], cr_key: str) -> None:
         """Keen Sight + Keen Smell + Keen Sight and Smell are one sense: the SRD Pseudodragon's Keen Senses."""
