@@ -879,7 +879,7 @@ class CardConverter:
                     factor = max(factor, self.ICONIC_GATED_FLOOR)
             score *= factor
             if factor > 1:
-                return score
+                return score if score <= 30 else 30 + (score - 30) / 2  # half steps past the DMG table
         # Non-iconic cards: an affine map of the mana-curve score plus capped legend/rarity lifts, all fitted to
         # tests/official_benchmarks.json (see TYPE_FACTOR); iconic legends keep their own calibrated factor.
         score = self.BASE_OFFSET + self.BASE_SLOPE * score
