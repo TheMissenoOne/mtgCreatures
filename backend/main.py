@@ -73,7 +73,7 @@ TEXT_KEYS = ("meta", "Challenge", "Speed", "Senses", "Languages", "Skills",
              "Damage Immunities", "Damage Resistances", "Condition Immunities",
              "Traits", "Actions")
 RECORD_KEYS = {"id", "name", "type_line", "mana_cost", "cmc", "colors", "rarity",
-               "power", "toughness", "keywords", "set", "cn", "artist", "art", "wiki", "tactics", "plane", "sources", "token",
+               "power", "toughness", "keywords", "set", "cn", "artist", "art", "wiki", "tactics", "plane", "sources", "token", "coverage",
                "Armor Class", "Hit Points", "DC", "bonus", *ABILITIES, *TEXT_KEYS}
 INDEX_COLS = ["id", "name", "type", "colors", "cr", "rarity", "cmc", "set", "kw", "plane"]
 
@@ -339,6 +339,8 @@ def trim(rec: dict, pages: dict, planes: dict | None = None) -> dict:
         out["sources"] = rec["sources"]
     if rec.get("token"):
         out["token"] = True
+    if (rec.get("coverage") or {}).get("lines"):
+        out["coverage"] = rec["coverage"]
     return out
 
 
@@ -501,7 +503,7 @@ def selfcheck() -> int:
         for rid, rec in load_json(path).items():
             total += 1
             assert rid.startswith(path.stem) and rec["id"] == rid, f"{rid} in wrong shard {path.name}"
-            extra, missing = set(rec) - RECORD_KEYS, RECORD_KEYS - set(rec) - {"wiki", "tactics", "plane", "sources", "token"}
+            extra, missing = set(rec) - RECORD_KEYS, RECORD_KEYS - set(rec) - {"wiki", "tactics", "plane", "sources", "token", "coverage"}
             assert not extra and not missing, f"{rid}: extra keys {extra}, missing keys {missing}"
             assert type(rec["Armor Class"]) is int and type(rec["Hit Points"]) is int, rid
     index = load_json(INDEX)

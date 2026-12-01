@@ -332,6 +332,12 @@ function detailView(rec) {
   if (rec.cmc != null) bar.append(el('span', `Mana value ${rec.cmc}`, 'tag'));
   if (rec.power != null && rec.toughness != null) bar.append(el('span', `P/T ${rec.power}/${rec.toughness}`, 'tag'));
   if (rec.type_line) bar.append(el('span', rec.type_line, 'type-line'));
+  const cov = rec.coverage;
+  if (cov && cov.lines) {
+    const full = cov.translated >= cov.lines;
+    bar.append(el('span', full ? 'All card abilities translated' : `${cov.translated} of ${cov.lines} card abilities translated`,
+      `tag coverage ${full ? 'coverage-full' : 'coverage-partial'}`));
+  }
 
   const actions = el('div', null, 'detail-actions');
   actions.append(encounterLink(rec), similarLink(rec), ...creatureLinks(rec).children, copyLinkButton(rec.id), printButton());

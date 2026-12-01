@@ -125,6 +125,10 @@ export function provenance(rec) {
     });
   }
   box.append(list);
+  const cov = rec.coverage;
+  if (cov && cov.missing && cov.missing.length) {
+    box.append(el('p', 'Card abilities with no translation rule yet (left out rather than guessed): ' + cov.missing.join(' / ')));
+  }
   if (Array.isArray(src.priced_out) && src.priced_out.length) {
     box.append(el('p', 'Left out by the price check (the block would have read above its CR): ' + src.priced_out.join('; ') + '.'));
   }

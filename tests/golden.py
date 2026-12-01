@@ -44,7 +44,7 @@ CASES = {
     "Niv-Mizzet Reborn": (r"^(Large|Huge|Gargantuan) dragon", [r"Breath \(Recharge", r"Multiattack", r"Legend Lore"], [r"acid damage"]),
     # Official Niv-Mizzet (Guildmasters' Guide to Ravnica p. 241): Gargantuan dragon, CR 26.
     "Niv-Mizzet, Parun": (r"^Gargantuan dragon", [r"Breath \(Recharge", r"Legendary Resistance"], [r"Dagger"], "26"),
-    "Deathrite Shaman": (r"humanoid \(elf(, \w+)*\)", [], [r"[3-9](rd|th) level \("]),  # CR 1: 2nd-level slots at most
+    "Deathrite Shaman": (r"humanoid \(elf(, \w+)*\)", [], [r"[4-9]th level \("]),  # CR 2: 3rd-level slots at most (SRD Priest)
 }
 
 

@@ -230,6 +230,8 @@ a.row[aria-current="true"] { background: var(--accent-soft); border-left-color: 
 .row-main { display: flex; align-items: baseline; gap: 0.5rem; }
 .row { padding-left: 0.8rem; }
 .row-name { flex: 1; min-width: 0; font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
+.tag.coverage-full { border-color: currentColor; font-weight: 600; }
+.tag.coverage-partial { opacity: 0.85; font-style: italic; }
 .row-main .tag { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.6rem; text-align: center; }
 a.row:hover .row-name { text-decoration: underline; text-underline-offset: 3px; }
 .row-sub { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-dim); }

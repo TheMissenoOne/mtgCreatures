@@ -21,6 +21,7 @@ import color_identity
 import compose
 import spellbook
 import spellcraft
+import translate
 import zlib
 import wiki_identity
 import pricing
@@ -585,7 +586,19 @@ class CardConverter:
             creature["description"] = card["flavor_text"]
 
         # Mechanics become borrowed monster abilities (mechanic_variants.VARIANTS) picked by card context.
+        # Each ability line of the card, translated by its shape (translate.py). These blocks are the card's own
+        # abilities and outrank borrowed ones; pattern variants only look at the lines left untranslated.
+        tr = translate.translate(card, translate.Ctx(DAMAGE_PER_ROUND[cr_key], creature["DC"], row["attack"],
+                                                     self.colour_identity(card)["damage"]))
+        for field, html, line in tr["blocks"]:
+            before = {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])}
+            self._append_blocks(creature, field, html, "card text, translated: \u201c%s\u201d" % line[:90])
+            for t in {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])} - before:
+                creature.setdefault("_prio", {})[t] = 2.6
+        creature["_pattern_text"] = "\n".join(tr["missing"])
+        creature["coverage"] = {"lines": tr["lines"], "translated": tr["done"], "missing": tr["missing"]}
         budget = self._apply_variants(creature, card, row, cr_key, traits["keywords"], traits["budget_left"])
+        creature.pop("_pattern_text", None)
         armor = self.art(card).get("armor") or []
         if "shield" in armor or "plate-armor" in armor:  # the art shows a shield or plate: +1 AC
             creature["Armor Class"] = int(creature["Armor Class"]) + 1
@@ -1255,7 +1268,9 @@ class CardConverter:
         """
         ident = self.colour_identity(card)
         ctx = compose.context(card, ident["words"] | self._affinity(card)["words"])
-        oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card])
+        oracle = creature.get("_pattern_text")
+        if oracle is None:
+            oracle = " ".join(f.get("oracle_text") or "" for f in card.get("card_faces") or [card])
         # Keyword names differ in case between the cost table ("First Strike") and Scryfall ("First strike").
         vkey = {k.lower(): k for k in VARIANTS}
         todo = [(vkey.get(k.lower(), k), True) for k in budgeted]

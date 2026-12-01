@@ -511,7 +511,7 @@ def trim_spells(html: str, cr_key: str) -> str:
     html = _DAILY_RE.sub(_daily, html)
     html = _CASTER_RE.sub(lambda m: "%s-level spellcaster" % _ordinal(min(int(m.group(1)), max(1, 2 * top - 1))), html)
     html = re.sub(r"\ban (?=\d+(?:st|nd|rd|th)-level)", lambda m: "an " if re.match(r"(8|11|18)\D", m.string[m.end():]) else "a ", html)
-    dropped |= {n for n, lvl in SPELL_LEVEL.items() if lvl > top and n in html}
+    dropped |= {n for n, lvl in SPELL_LEVEL.items() if lvl > top and re.search(r"\b%s\b" % re.escape(n), html)}
 
     def _sentence(m: re.Match) -> str:  # "Before combat it casts mind blank..." and similar
         text = m.group(0)
