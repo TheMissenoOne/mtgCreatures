@@ -19,14 +19,14 @@ FULL_BUILD_CASES = {"Aurelia, the Warleader", "Rakdos, Lord of Riots"}
 
 CASES = {
     "Ulamog, the Ceaseless Hunger": (r"^Gargantuan aberration", [], [r"Scimitar", r"Shortbow", r"Nimble Escape"]),
-    "Gonti, Night Minister": (r"humanoid \(aetherborn\)", [], [r"Gore", r"Hooves", r"Petrifying", r"Death Hunger"]),
+    "Gonti, Night Minister": (r"humanoid \(aetherborn(, \w+)*\)", [], [r"Gore", r"Hooves", r"Petrifying", r"Death Hunger"]),
     "Sedgemoor Witch": (r"humanoid", [r"warlock spells|eldritch blast", r"Call Pest"], [r"Divine Eminence", r"Priest"]),
-    "Lone Rider // It That Rides as One": (r"humanoid \(human\)", [r"It That Rides as One"], []),
+    "Lone Rider // It That Rides as One": (r"humanoid \(human(, \w+)*\)", [r"It That Rides as One"], []),
     "Extricator of Sin // Extricator of Flesh": (r"humanoid", [r"Call Eldrazi Horror"], []),
     "Gisa, Glorious Resurrector": (r"humanoid", [r"(?i)animate dead|zombie|undead"], []),
     "Lotleth Giant": (r"^(Huge|Large) undead", [], []),
     "Shivan Dragon": (r"^(Large|Huge) dragon", [r"(?i)fire"], []),
-    "Llanowar Elves": (r"humanoid \(elf\)", [], [r"[3-9](rd|th) level \("]),  # CR 1 at most: 2nd-level slots
+    "Llanowar Elves": (r"humanoid \(elf(, \w+)*\)", [], [r"[3-9](rd|th) level \("]),  # CR 1 at most: 2nd-level slots
     # Ravnica: shape and identity checks
     "Skarrgan Hellkite": (r"^(Large|Huge) dragon", [r"(?i)fire"], []),
     "Isperia, Supreme Judge": (r"^Large monstrosity", [], [r"Corrosive"]),
@@ -44,7 +44,7 @@ CASES = {
     "Niv-Mizzet Reborn": (r"^(Large|Huge|Gargantuan) dragon", [r"Breath \(Recharge", r"Multiattack", r"Legend Lore"], [r"acid damage"]),
     # Official Niv-Mizzet (Guildmasters' Guide to Ravnica p. 241): Gargantuan dragon, CR 26.
     "Niv-Mizzet, Parun": (r"^Gargantuan dragon", [r"Breath \(Recharge", r"Legendary Resistance"], [r"Dagger"], "26"),
-    "Deathrite Shaman": (r"humanoid \(elf\)", [], [r"[3-9](rd|th) level \("]),  # CR 1: 2nd-level slots at most
+    "Deathrite Shaman": (r"humanoid \(elf(, \w+)*\)", [], [r"[3-9](rd|th) level \("]),  # CR 1: 2nd-level slots at most
 }
 
 

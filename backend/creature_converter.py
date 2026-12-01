@@ -645,6 +645,7 @@ class CardConverter:
             creature[field] = trim_spells(creature[field], cr_key)
 
         self._price_check(creature, cr_key)
+        self._merge_keen(creature, row, cr_key)
         self._fix_multiattack(creature)
         creature["Actions"] = weapon_riders(creature["Actions"], (creature.get("meta") or "Medium").split()[0], card.get("colors"),
                                             self.colour_identity(card)["damage"], creature.get("STR_mod", 0),
@@ -887,7 +888,8 @@ class CardConverter:
         score += min(self.NOTABLE_CAP, score * (self.NOTABLE_GOLD * gold + self.NOTABLE_RARITY * rank
                                                  + self.NOTABLE_LEGEND * legendary))
         words = card.get("type_line", "").split(" — ")[-1].split()
-        return score * max([self.TYPE_FACTOR[w] for w in words if w in self.TYPE_FACTOR] + [1.0])
+        score *= max([self.TYPE_FACTOR[w] for w in words if w in self.TYPE_FACTOR] + [1.0])
+        return score if score <= 30 else 30 + (score - 30) / 2  # past the DMG table, half steps: titans, not gods
 
     # ------------------------------------------------------------------
     # Ability score calculation (improved)
@@ -1315,6 +1317,17 @@ class CardConverter:
                "<br>".join("%s: <i>%s</i>" % (k, ", ".join(v)) for k, v in tiers.items()))))
         creature["Traits"] = creature["Traits"].replace(m.group(0), html, 1)
 
+    def _merge_keen(self, creature: Dict[str, Any], row: Dict[str, Any], cr_key: str) -> None:
+        """Keen Sight + Keen Smell + Keen Sight and Smell are one sense: the SRD Pseudodragon's Keen Senses."""
+        keen = [b.group(0) for b in _FULL_BLOCK_RE.finditer(creature["Traits"]) if re.match(r"<property-block><h4>Keen ", b.group(0))]
+        if len(keen) < 2:
+            return
+        for b in keen:
+            creature["Traits"] = creature["Traits"].replace(b, "", 1)
+        got = self._donor(["Pseudodragon", "Keen Senses."], row, cr_key)
+        if got:
+            self._append_blocks(creature, "Traits", got[1], "merged keen senses: Pseudodragon's Keen Senses")
+
     def _add_signature(self, creature: Dict[str, Any], card: Dict[str, Any], row: Dict[str, Any], cr_key: str) -> None:
         """The faction trait of the card's colours on its plane (Golgari regrowth, Jund fire): borrowed from an
         SRD monster, and the first optional block the price check drops."""
@@ -1387,7 +1400,10 @@ class CardConverter:
                        "the first time it is reduced to half its hit points or fewer")
         if card.get("layout") == "modal_dfc":
             trigger = "as an action"
-        kind = back["type_line"].split(" — ")[-1] if " — " in back["type_line"] else "creature"
+        back_words = back["type_line"].split(" — ")[-1].split() if " — " in back["type_line"] else []
+        shape = next((BODIES[w] for w in back_words if w in BODIES and BODIES[w].get("kind") != "humanoid"), None)
+        race = next((w for w in back_words if w in BODIES and BODIES[w].get("kind") == "humanoid"), None)
+        kind = shape["kind"] if shape else "humanoid (%s)" % race.lower() if race else "humanoid"  # 5e type, not MTG's
         fp, bp = _num(front.get("power")), _num(back.get("power"))
         bonus = ""
         if bp > fp:
@@ -1396,21 +1412,24 @@ class CardConverter:
         front_kw = {k.lower() for k in re.findall(r"[A-Za-z ]+", (ftext.split("\n")[0]))}
         gained = [k for k in KEYWORDS if k.lower() in (back.get("oracle_text") or "").lower()
                   and k.lower() not in " ".join(front_kw)]
-        rule = ("<property-block><h4>Transformation.</h4><p>%s, the creature transforms into %s (%s).%s "
-                "It keeps its hit points%s and keeps the form until it finishes a long rest.</p></property-block>"
-                % (trigger[0].upper() + trigger[1:], back["name"], kind.lower(),
-                   " In that form it gains: %s." % ", ".join(k.lower() for k in gained) if gained else "",
-                   "," + bonus.rstrip(",") if bonus else ""))
-        self._append_blocks(creature, "Traits", rule, "back face: %s" % back["name"])
         vkey = {k.lower(): k for k in VARIANTS}
         ctx = compose.context(back)
+        titles = []
         for k in gained:  # the back face's keywords borrow donor blocks like the front's (no hand-written text)
             v = compose.pick([x for x in VARIANTS.get(vkey.get(k.lower()), []) if x.get("donor")], ctx)
             got = self._donor(v["donor"], CHALLENGE_RATINGS[cr_key], cr_key) if v else None
             if got:
+                title = _BLOCK_RE.match(got[1]).group(1).rstrip(".")
+                titles.append(title)
                 self._append_blocks(creature, "Traits", origin="back face keyword: %s (%s's %s)" % (
                     k, v["donor"][0], v["donor"][1].rstrip(".")), html=re.sub(
                     r"<h4>(.*?)\.</h4>", r"<h4>\1 (Transformed Only).</h4>", got[1], count=1))
+        rule = ("<property-block><h4>Transformation.</h4><p>%s, the creature transforms into %s, a%s %s.%s "
+                "It keeps its hit points%s and keeps the form until it finishes a long rest.</p></property-block>"
+                % (trigger[0].upper() + trigger[1:], back["name"], "n" if kind[0] in "aeiou" else "", kind,
+                   " In that form it gains %s (below)." % ", ".join(titles) if titles else "",
+                   "," + bonus.rstrip(",") if bonus else ""))
+        self._append_blocks(creature, "Traits", rule, "back face: %s" % back["name"])
 
     _SIZES = ("Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan")
     _SLOTS = {1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1, 9: 1}
@@ -1440,6 +1459,13 @@ class CardConverter:
         size = max((by_toughness if b.get("scales") or not b.get("size") else b["size"]
                     for _, b in bodies if not (b.get("kind") == "humanoid" and len(bodies) > 1)),
                    key=self._SIZES.index, default="Medium")
+        race = next((b for _, b in bodies if b.get("kind") == "humanoid" and b.get("size") and not b.get("folk")), None)
+        if race and self._SIZES.index(size) < self._SIZES.index(race["size"]):
+            size = race["size"]  # a Human Horror is at least human-sized, whatever its toughness
+        cr_n = float(Fraction(cr_key))
+        floor = "Gargantuan" if cr_n >= 25 else "Huge" if cr_n >= 17 else None  # titans are titan-sized
+        if floor and body.get("kind") != "humanoid" and self._SIZES.index(size) < self._SIZES.index(floor):
+            size = floor
         dragon = self._dragon_base(card)
         cp = self._counterpart(card)[0]
         if cp:  # a D&D counterpart is its published size
@@ -1452,7 +1478,9 @@ class CardConverter:
                           if c in (card.get("colors") or []) and c in body.get("alignment_by_color", {})), alignment)
         colour_kind = next((body.get("kind_by_color", {})[c] for c, _ in self._DRAGON_COLOURS
                             if c in (card.get("colors") or []) and c in body.get("kind_by_color", {})), None)
-        kind = colour_kind or (body.get("kind", "monstrosity") + (" (%s)" % name.lower() if body.get("kind") == "humanoid" else ""))
+        classes = [t.lower() for t in words if t in ROLES]  # 5e writes the class in the tag: (human, warlock)
+        kind = colour_kind or (body.get("kind", "monstrosity") + (" (%s)" % ", ".join([name.lower()] + classes)
+                                                                  if body.get("kind") == "humanoid" else ""))
         creature["meta"] = "%s %s, %s" % (size, kind, alignment)
         if cp:  # size, type and alignment as published
             creature["meta"] = self.base_creatures[cp]["meta"]
