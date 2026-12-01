@@ -359,6 +359,7 @@ class CardConverter:
         self.ability_stats: Counter = Counter()
         self._nudges: Dict[str, int] = {}
         self.identity: Dict[str, tuple] = {}  # card key -> (role, body, clause) from the MTG Wiki intro
+        self.tokens: Dict[tuple, tuple] = {}  # (token name lower, power, toughness) -> (oracle_id, CR key, name)
         path = Path(__file__).resolve().parent.parent / "data" / "wiki" / "planes.json"
         planes = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         self.planes = {k: (v or {}).get("name") for k, v in planes.items()}  # set code -> plane
@@ -1362,20 +1363,26 @@ class CardConverter:
         kind = m.group(5).strip()
         p = int(m.group(2)) if (m.group(2) or "").isdigit() else 1
         t = int(m.group(3)) if (m.group(3) or "").isdigit() else 1
-        token_cr = snap_cr(StatBlockCalculator.calculate_card_cr(max(1.0, (p + t) / 2), p, t))
+        # The token is a stat block of its own (main.py converts Scryfall's token cards): same name and P/T,
+        # else the same name at the nearest P/T.
+        key = kind.lower()
+        same = [(abs(kp - p) + abs(kt - t), v) for (kn, kp, kt), v in self.tokens.items() if kn == key]
+        token = min(same, key=lambda x: x[0])[1] if same else None
+        token_cr = token[1] if token else snap_cr(StatBlockCalculator.calculate_card_cr(max(1.0, (p + t) / 2), p, t))
         xp = lambda k: int(re.search(r"\(([\d,]+) XP\)", CHALLENGE_RATINGS[k]["Challenge"]).group(1).replace(",", ""))
-        while CR_KEYS.index(token_cr) > 0 and xp(token_cr) * 2 > xp(cr_key) // 2:
+        while not token and CR_KEYS.index(token_cr) > 0 and xp(token_cr) * 2 > xp(cr_key) // 2:
             token_cr = CR_KEYS[CR_KEYS.index(token_cr) - 1]
         count = self._COUNTS.get(m.group(1).lower(), 0) or 2
         count = max(1, min(count, xp(cr_key) // 2 // max(1, xp(token_cr))))
         plural = kind if count == 1 else (kind[:-1] + "ies" if kind.endswith("y") else kind + "s")
         extra = " They have %s." % m.group(6).strip().lower() if m.group(6) else ""
         recharge = "1/Day" if CR_KEYS.index(cr_key) < CR_KEYS.index("1") else "Recharge 5–6"
-        html = ("<property-block><h4>Call %s (%s).</h4><p>The creature calls %s %s (CR %s) into unoccupied "
+        sheet = ("; stat block: <a href=\"?card=%s\">%s token</a>" % (token[0], token[2])) if token else ""
+        html = ("<property-block><h4>Call %s (%s).</h4><p>The creature calls %s %s (CR %s%s) into unoccupied "
                 "spaces within 30 feet of it. They act right after it in initiative, obey its commands, and "
                 "disappear after 1 minute or when it dies.%s</p></property-block>"
                 % (plural.strip(), recharge, "one" if count == 1 else ("up to %d" % count), plural.strip().lower(),
-                   token_cr, extra))
+                   token_cr, sheet, "" if token else extra))
         self._append_blocks(creature, "Actions", html, origin or "card text: creates %s tokens" % kind)
 
     _TRANSFORM_TRIGGERS = (

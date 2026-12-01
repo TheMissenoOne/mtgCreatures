@@ -49,7 +49,13 @@ function copyClean(from, to) {
     if (n.nodeType === Node.TEXT_NODE) {
       to.append(n.textContent);
     } else if (n.nodeType === Node.ELEMENT_NODE && !DROPPED.has(n.tagName)) {
-      if (ALLOWED.has(n.tagName)) {
+      const href = n.tagName === 'A' ? n.getAttribute('href') || '' : '';
+      if (/^\?card=[0-9a-f-]{36}$/.test(href)) { // only links to another stat block on this site
+        const link = document.createElement('a');
+        link.href = href;
+        copyClean(n, link);
+        to.append(link);
+      } else if (ALLOWED.has(n.tagName)) {
         const clean = document.createElement(n.tagName.toLowerCase()); // rebuilt: no attributes survive
         copyClean(n, clean);
         to.append(clean);

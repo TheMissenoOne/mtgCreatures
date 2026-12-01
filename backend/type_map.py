@@ -270,6 +270,7 @@ BODIES.update({
     "Nightstalker": B("Shadow", "undead", "Medium", damage="necrotic"),
     "Lhurgoyf": B(None, "monstrosity", scales=True, natural=[GORE, TAIL]),
     "Atog": B(None, "monstrosity", "Medium", [BITE]),
+    "Head": B(None, "construct", "Medium", [SLAM]),  # Unfinity's robot heads
     "Hippo": B("Hippopotamus", "beast", "Large", [BITE]),  # SRD 5.2
     "Volver": B(None, "monstrosity", scales=True, natural=[BITE]),
     "Mongoose": B("Weasel", "beast", "Small"),
@@ -284,6 +285,7 @@ BODIES.update({
     "Halfling": H(None, size="Small"),
 })
 ROLES.update({
+    "Reveler": R(None, "CHA", ("Club", "bludgeoning")),  # Theros' revelling nymphs and satyrs
     "Ally": R("Veteran", "STR", ("Longsword", "slashing")),
     "Rebel": R("Bandit", "DEX", ("Scimitar", "slashing")),
     "Nomad": R("Scout", "DEX", ("Shortsword", "piercing")),

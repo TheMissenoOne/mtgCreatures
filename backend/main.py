@@ -73,7 +73,7 @@ TEXT_KEYS = ("meta", "Challenge", "Speed", "Senses", "Languages", "Skills",
              "Damage Immunities", "Damage Resistances", "Condition Immunities",
              "Traits", "Actions")
 RECORD_KEYS = {"id", "name", "type_line", "mana_cost", "cmc", "colors", "rarity",
-               "power", "toughness", "keywords", "set", "cn", "artist", "art", "wiki", "tactics", "plane", "sources",
+               "power", "toughness", "keywords", "set", "cn", "artist", "art", "wiki", "tactics", "plane", "sources", "token",
                "Armor Class", "Hit Points", "DC", "bonus", *ABILITIES, *TEXT_KEYS}
 INDEX_COLS = ["id", "name", "type", "colors", "cr", "rarity", "cmc", "set", "kw", "plane"]
 
@@ -269,6 +269,21 @@ def load_base_creatures() -> list:
     return load_json(SOURCE / "monsters_srd.json") + (load_json(extra) if extra.exists() else [])
 
 
+def load_tokens(ub: set) -> list:
+    """Scryfall's creature tokens (oracle bulk file), priced like a card with their P/T: mana value = (P+T)/2."""
+    out = []
+    bulk = CACHE / "oracle-cards.jsonl.gz"
+    if not bulk.exists():
+        return out
+    with gzip.open(bulk, "rt", encoding="utf-8") as fh:
+        for line in fh:
+            c = json.loads(line)
+            if (c.get("layout") == "token" and "Creature" in c.get("type_line", "") and c.get("oracle_id") not in ub
+                    and str(c.get("power", "")).isdigit() and str(c.get("toughness", "")).isdigit()):
+                out.append(dict(c, cmc=max(1.0, (int(c["power"]) + int(c["toughness"])) / 2)))
+    return out
+
+
 def _int(value, default=0) -> int:
     m = re.search(r"-?\d+", str(value))
     return int(m.group()) if m else default
@@ -322,6 +337,8 @@ def trim(rec: dict, pages: dict, planes: dict | None = None) -> dict:
         out["tactics"] = rec["tactics"]
     if rec.get("sources"):
         out["sources"] = rec["sources"]
+    if rec.get("token"):
+        out["token"] = True
     return out
 
 
@@ -380,7 +397,15 @@ def build(src: Path, force: bool, report_types: bool, report_matches: int = 0) -
     converter = CardConverter(base)
     staged = [c for c in read_staged() if c.get("oracle_id") not in ub]
     logger.info("Excluded %d Universes Beyond cards", len(ub))
-    converted = converter.convert_cards(staged)
+    # Tokens first: summons link to their stat blocks and use their CR (creature_converter._add_summons).
+    tokens = load_tokens(ub)
+    token_recs = converter.convert_cards(tokens)
+    for rec in token_recs.values():
+        rec["token"] = True
+        converter.tokens[(rec["name"].lower(), _int(rec.get("power")), _int(rec.get("toughness")))] = (
+            rec["oracle_id"], rec["Challenge"].split()[0], rec["name"])
+    logger.info("Converted %d creature tokens", len(token_recs))
+    converted = {**token_recs, **converter.convert_cards(staged)}
     pages = load_json(WIKI_CACHE) if WIKI_CACHE.exists() else {}
     planes = load_json(PLANES) if PLANES.exists() else {}
     records, preflavor = {}, {}
@@ -476,7 +501,7 @@ def selfcheck() -> int:
         for rid, rec in load_json(path).items():
             total += 1
             assert rid.startswith(path.stem) and rec["id"] == rid, f"{rid} in wrong shard {path.name}"
-            extra, missing = set(rec) - RECORD_KEYS, RECORD_KEYS - set(rec) - {"wiki", "tactics", "plane", "sources"}
+            extra, missing = set(rec) - RECORD_KEYS, RECORD_KEYS - set(rec) - {"wiki", "tactics", "plane", "sources", "token"}
             assert not extra and not missing, f"{rid}: extra keys {extra}, missing keys {missing}"
             assert type(rec["Armor Class"]) is int and type(rec["Hit Points"]) is int, rid
     index = load_json(INDEX)
