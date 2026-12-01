@@ -1454,7 +1454,10 @@ class CardConverter:
         t = int(m.group(3)) if (m.group(3) or "").isdigit() else 1
         # The token is a stat block of its own (main.py converts Scryfall's token cards): same name and P/T,
         # else the same name at the nearest P/T.
-        key = kind.lower()
+        key = re.sub(r" land$", "", kind.lower())  # "Forest Dryad land" -> forest dryad
+        names = {kn for kn, _, _ in self.tokens}
+        if key not in names:
+            key = next((k for k in (key[:-1], key[:-2], re.sub(r"ies$", "y", key)) if k in names), key)  # plurals
         same = [(abs(kp - p) + abs(kt - t), v) for (kn, kp, kt), v in self.tokens.items() if kn == key]
         token = min(same, key=lambda x: x[0])[1] if same else None
         token_cr = token[1] if token else snap_cr(StatBlockCalculator.calculate_card_cr(max(1.0, (p + t) / 2), p, t))

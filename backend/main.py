@@ -278,9 +278,11 @@ def load_tokens(ub: set) -> list:
     with gzip.open(bulk, "rt", encoding="utf-8") as fh:
         for line in fh:
             c = json.loads(line)
-            if (c.get("layout") == "token" and "Creature" in c.get("type_line", "") and c.get("oracle_id") not in ub
-                    and str(c.get("power", "")).isdigit() and str(c.get("toughness", "")).isdigit()):
-                out.append(dict(c, cmc=max(1.0, (int(c["power"]) + int(c["toughness"])) / 2)))
+            if c.get("layout") == "token" and "Creature" in c.get("type_line", "") and c.get("oracle_id") not in ub:
+                p, t = str(c.get("power", "")), str(c.get("toughness", ""))
+                if not (p.isdigit() and t.isdigit()) or int(p) + int(t) == 0:
+                    p = t = "2"  # X/X or 0/0 tokens grow with counters (amass, fractals): priced as a 2/2
+                out.append(dict(c, power=p, toughness=t, cmc=max(1.0, (int(p) + int(t)) / 2)))
     return out
 
 
