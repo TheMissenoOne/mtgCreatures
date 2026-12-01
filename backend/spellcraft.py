@@ -158,6 +158,8 @@ def build(card: dict, template: dict, how: str, family: str = "", plane: Optiona
     instant = "Instant" in (card.get("type_line") or "")
     casting = ("1 reaction, which you take in response to the effect it answers" if instant and family.startswith(ANSWERS)
                else "1 bonus action" if instant else "1 action")
+    if desc is None:  # the card's own effects, in the ability translator's rules, in a caster's voice
+        desc = card_prose(card, lvl, plane)
     if desc is None:  # nothing the parts can write: the SRD wording, under the card's name
         name = template["name"]
         desc = [re.sub(r"\b%s\b" % re.escape(name), card.get("name", ""), p, flags=re.I) for p in template.get("desc") or []]
@@ -190,6 +192,63 @@ def build(card: dict, template: dict, how: str, family: str = "", plane: Optiona
         "source": how + ("; level %d from mana value%s" % (lvl, ", the spell-level model rates it %d" % rated
                                                             if rated is not None else "") if custom else ""),
     }
+
+
+_TOKENS = re.compile(r"(?i:create) (a|an|one|two|three|four|five|x|that many|\w+) (?:tapped )?(\d+)/(\d+) [^.]*?((?:[A-Z][a-z]+ )+)"
+                     r"(?:artifact |enchantment )*creature tokens?")
+
+
+def _voice(clause: str) -> str:
+    """A creature's ability clause in a caster's words."""
+    out = (clause.replace("the creature it can see", "a creature you can see").replace("it can see", "you can see")
+           .replace("within 30 feet of it", "within 30 feet of you").replace("within 20 feet of it", "within 20 feet of you")
+           .replace("the creature has advantage", "you have advantage").replace("the creature regains", "you regain")
+           .replace("the creature's weapon attacks", "your weapon attacks").replace("the creature gains", "you gain")
+           .replace("the creature can see", "you can see").replace("under its control", "under your control")
+           .replace("it makes before the end of its next turn", "you make before the end of your next turn"))
+    out = re.sub(r"a DC 0 (\w+) saving throw", r"a \1 saving throw against your spell save DC", out)
+    return re.sub(r"\ba (?=[AEIOU])", "an ", out)
+
+
+def card_prose(card: dict, lvl: int, plane: Optional[str] = None) -> Optional[list]:
+    """Paragraphs for a spell whose effects the ability translator has rules for, or None.
+
+    Damage follows the DMG spell curve for *lvl*; summoned tokens are priced like a card of their P/T."""
+    import translate
+    from stats_calculator import StatBlockCalculator, snap_cr
+    text = re.sub(r"\([^)]*\)", "", card.get("oracle_text") or "")
+    avg = DAMAGE[max(0, lvl)][0] * 5.5
+    ctx = translate.Ctx(avg / 0.6, 0, 0, _damage_type(card, plane))
+    out, keys = [], set()
+    m = _TOKENS.search(text)
+    if m:
+        n = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}.get(m.group(1).lower(), 2)
+        p, t = int(m.group(2)), int(m.group(3))
+        cr = snap_cr(StatBlockCalculator.calculate_card_cr(max(1.0, (p + t) / 2), p, t))
+        kind = m.group(4).strip()
+        one = n == 1
+        out.append("You call %s %s (CR %s; see the %s token stat block) into %s you can see within 60 feet. %s right "
+                   "after you in initiative and %s your commands until %s to 0 hit points or 1 hour passes." % (
+                       "one" if one else "up to %d" % n, kind.lower() + ("" if one else "s"), cr, kind,
+                       "an unoccupied space" if one else "unoccupied spaces", "It acts" if one else "They act",
+                       "obeys" if one else "obey", "it drops" if one else "they drop"))
+        keys.add("tokens")
+    for sentence in re.split(r"(?<=\.)\s+", text.replace("\n", " ")):
+        low = sentence.lower()
+        for rx, key, fn in translate.EFFECTS:
+            if key in keys or key in ("anthem", "lord", "elusive", "dread"):
+                continue
+            mm = rx.search(low)
+            if mm:
+                clause = _voice(fn(ctx, mm, 0.15 if key in ("heal", "grow", "empower") else 0.6))  # life: a rider
+                out.append(clause[0].upper() + clause[1:] + ".")
+                keys.add(key)
+                break
+    if keys <= {"insight"}:  # pure card draw: the SRD divination (Augury, Legend Lore) says more
+        return None
+    if re.search(r"choose (?:one|two)", text, re.I) and len(out) > 1:  # modes are options, not a sequence
+        return ["Choose one of the following effects when you cast the spell:"] + ["\u2022 " + o for o in out]
+    return out or None
 
 
 _SIGNATURES = None
@@ -271,5 +330,5 @@ if __name__ == "__main__":
     assert "sphere" in quake["desc"][0] and "thunder" in quake["desc"][0] and quake["casting_time"] == "1 action", quake
     counter = build({"name": "Cancel", "cmc": 3, "mana_cost": "{1}{U}{U}", "colors": ["U"], "type_line": "Instant",
                      "oracle_text": "Counter target spell."}, srd["Counterspell"], "test", "counter")
-    assert not counter["custom"] and counter["desc"] and counter["casting_time"] == "1 reaction"
+    assert counter["custom"] and "spell fails" in counter["desc"][0] and counter["casting_time"].startswith("1 reaction"), counter
     print("spellcraft ok")
