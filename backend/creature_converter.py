@@ -595,7 +595,7 @@ class CardConverter:
             self._append_blocks(creature, field, html, "card text, translated: \u201c%s\u201d" % line[:90])
             for t in {t.lower() for f in ("Traits", "Actions") for t in _BLOCK_RE.findall(creature[f])} - before:
                 creature.setdefault("_prio", {})[t] = 2.6
-        creature["_pattern_text"] = "\n".join(tr["missing"])
+        creature["_pattern_text"] = "\n".join(tr["pattern"])
         creature["coverage"] = {"lines": tr["lines"], "translated": tr["done"], "missing": tr["missing"]}
         budget = self._apply_variants(creature, card, row, cr_key, traits["keywords"], traits["budget_left"])
         creature.pop("_pattern_text", None)
@@ -1201,6 +1201,8 @@ class CardConverter:
 
         def rank(t: str):
             """Lower goes first: base-monster extras, oracle-line matches, then card meanings by fit."""
+            if "breath" in t:  # a dragon's breath is its signature, not filler
+                return 3
             if hint.get(t, "").startswith("base monster"):
                 return 0
             if "matched to the card line" in origin.get(t, ""):
