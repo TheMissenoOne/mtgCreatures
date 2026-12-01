@@ -25,18 +25,20 @@ TAGS = [("art", t, "weapon", w) for t, w in [
     ("warhammer", "warhammer"), ("halberd", "halberd"), ("glaive", "glaive"), ("scythe", "glaive"), ("lance", "lance"),
     ("trident", "trident"), ("javelin", "javelin"), ("spear", "spear"), ("polearm", "halberd"), ("whip", "whip"),
     ("flail", "flail"), ("mace", "mace"), ("club", "club"), ("hammer", "warhammer"), ("axe", "battleaxe"),
-    ("staff", "quarterstaff"), ("crossbow", "light crossbow"), ("bow-weapon", "longbow"), ("arrow", "longbow"),
-    ("sling", "sling"), ("sword", "longsword")]]
+    ("crossbow", "light crossbow"), ("bow-weapon", "longbow"), ("arrow", "longbow"),
+    ("sling", "sling"), ("sword", "longsword"),
+    ("staff", "quarterstaff")]]  # last: a staff is often a caster's prop beside a real weapon
 TAGS += [("art", t, "anatomy", t) for t in ("wings", "tentacles", "horns", "tail", "claws", "beak", "fangs")]
 TAGS += [("art", t, "element", e) for t, e in [("lightning", "lightning"), ("ice", "cold"), ("fire", "fire"),
-                                               ("acid", "acid"), ("poison", "poison"), ("darkness", "necrotic")]]
+                                               ("acid", "acid"), ("poison", "poison"), ("venom", "poison"),
+                                               ("shadow", "necrotic")]]
 TAGS += [("art", t, "armor", t) for t in ("shield", "plate-armor", "armor", "helmet")]
 TAGS += [("art", t, "caster", True) for t in ("book", "orb", "glowing-hands", "wand", "spellcasting")]
 TAGS += [("otag", t, "function", t) for t in (
     "removal", "burn", "lifegain", "card-advantage", "draw", "ramp", "tutor", "anthem", "lord", "pump", "mill",
     "counterspell", "flicker", "reanimate", "token-generator", "sacrifice-outlet", "evasion", "protection", "discard",
     "tapper", "bounce", "gain-control", "cost-reducer", "recursion", "graveyard-hate", "fight", "lifelink-granter",
-    "untapper", "copy", "extra-combat", "blink", "pinger", "board-wipe", "drain")]
+    "untapper", "copy", "extra-combat", "blink", "pinger", "board-wipe", "life-drain")]
 
 
 def fetch(prefix: str, tag: str):
